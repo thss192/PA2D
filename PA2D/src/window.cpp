@@ -2,6 +2,7 @@
 #include "../include/canvas.h"
 #include <windowsx.h>
 #include <shellapi.h> 
+#include <utility>
 
 namespace pa2d {
 #define REAL_HWND(h) (reinterpret_cast<::HWND>(h))

@@ -20,3 +20,7 @@ set_target_properties(pa2d PROPERTIES
     ARCHIVE_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/lib
     DEBUG_POSTFIX "d"
 )
+# �?MSVC 编译器需要显式开�?AVX2 才能使用 _mm256_* / SVML 相关 intrinsic
+if(NOT MSVC)
+    target_compile_options(pa2d PRIVATE -mavx2 -mfma)
+endif()

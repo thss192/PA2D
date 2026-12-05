@@ -1,4 +1,5 @@
 #include"../include/draw.h"
+#include <cfloat>
 #include"internal/blend_utils.h"
 
 using namespace pa2d::utils;

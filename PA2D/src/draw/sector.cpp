@@ -4,6 +4,23 @@
 using namespace pa2d::utils;
 using namespace pa2d::utils::simd;
 
+#if !defined(_MSC_VER)
+// MSVC provides _mm_atan2_ps / _mm256_atan2_ps as SVML intrinsics.
+// GCC/Clang have no such intrinsics, so provide a scalar fallback with identical semantics.
+inline __m256 _mm256_atan2_ps(__m256 y, __m256 x) {
+    alignas(32) float ys[8], xs[8], rs[8];
+    _mm256_store_ps(ys, y); _mm256_store_ps(xs, x);
+    for (int i = 0; i < 8; ++i) rs[i] = std::atan2(ys[i], xs[i]);
+    return _mm256_load_ps(rs);
+}
+inline __m128 _mm_atan2_ps(__m128 y, __m128 x) {
+    alignas(16) float ys[4], xs[4], rs[4];
+    _mm_store_ps(ys, y); _mm_store_ps(xs, x);
+    for (int i = 0; i < 4; ++i) rs[i] = std::atan2(ys[i], xs[i]);
+    return _mm_load_ps(rs);
+}
+#endif
+
 namespace pa2d {
     void sector(
         pa2d::Buffer& buffer,

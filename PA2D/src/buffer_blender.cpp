@@ -1,6 +1,7 @@
 #include "../include/buffer_blender.h"
 #include "../include/buffer.h"
 #include <algorithm>
+#include <cstring>
 #include <immintrin.h>
 #include <emmintrin.h>
 

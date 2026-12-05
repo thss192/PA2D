@@ -1,5 +1,6 @@
 #include"../include/draw.h"
 #include"internal/blend_utils.h"
+#include <algorithm>
 
 using namespace pa2d::utils;
 using namespace pa2d::utils::simd;

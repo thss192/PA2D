@@ -5,6 +5,9 @@
 #include <windows.h>
 #endif
 #include <future>
+#include <vector>
+#include <string>
+#include <functional>
 #include"geometry/point.h"
 namespace pa2d {
 

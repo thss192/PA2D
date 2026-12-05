@@ -15,3 +15,7 @@ target_include_directories(extensions PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/filter/include
     ${CMAKE_CURRENT_SOURCE_DIR}/compiler/include
 )
+# �?MSVC 编译器需要显式开�?AVX2 才能使用 _mm256_* / SVML 相关 intrinsic
+if(NOT MSVC)
+    target_compile_options(extensions PRIVATE -mavx2 -mfma)
+endif()
