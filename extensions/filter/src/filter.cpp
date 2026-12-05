@@ -1,5 +1,5 @@
 #include "../include/filter.h"
-#include "../include/compiler_compat.h"
+#include "compiler/include/compiler_compat.h"
 #include <cmath>
 #include <vector>
 #include <algorithm>
@@ -18,6 +18,11 @@
 namespace pa2d {
 
 namespace {
+
+// 取第 y 行首像素指针。Buffer::getRow() 不在公共协议 pa2d.h 中，
+// 因此用协议暴露的原语（color + width）自行计算，保持只依赖公共头。
+inline Color*       rowOf(Buffer& b, int y)       { return b.color + (size_t)y * b.width; }
+inline const Color* rowOf(const Buffer& b, int y) { return b.color + (size_t)y * b.width; }
 
 // 将 FilterRect 解析为实际像素坐标，并裁剪到 buf 范围内
 struct Rect4 { int x0, y0, x1, y1; }; // [x0,x1) × [y0,y1)
@@ -71,8 +76,8 @@ void convolveH(const Buffer& src, Buffer& dst,
                const Rect4& rc) {
     int radius = (int)(kernel.size() / 2);
     for (int y = rc.y0; y < rc.y1; ++y) {
-        const Color* srcRow = src.getRow(y);
-        Color*       dstRow = dst.getRow(y);
+        const Color* srcRow = rowOf(src, y);
+        Color*       dstRow = rowOf(dst, y);
         for (int x = rc.x0; x < rc.x1; ++x) {
             float r = 0, g = 0, b = 0;
             for (int k = -(int)radius; k <= (int)radius; ++k) {
@@ -96,7 +101,7 @@ void convolveV(const Buffer& src, Buffer& dst,
                const Rect4& rc) {
     int radius = (int)(kernel.size() / 2);
     for (int y = rc.y0; y < rc.y1; ++y) {
-        Color* dstRow = dst.getRow(y);
+        Color* dstRow = rowOf(dst, y);
         for (int x = rc.x0; x < rc.x1; ++x) {
             float r = 0, g = 0, b = 0;
             for (int k = -(int)radius; k <= (int)radius; ++k) {
@@ -117,8 +122,8 @@ void convolveV(const Buffer& src, Buffer& dst,
 
 void copyRegion(const Buffer& src, Buffer& dst, const Rect4& rc) {
     for (int y = rc.y0; y < rc.y1; ++y) {
-        const Color* s = src.getRow(y) + rc.x0;
-        Color*       d = dst.getRow(y) + rc.x0;
+        const Color* s = rowOf(src, y) + rc.x0;
+        Color*       d = rowOf(dst, y) + rc.x0;
         std::memcpy(d, s, (rc.x1 - rc.x0) * sizeof(Color));
     }
 }
@@ -172,7 +177,7 @@ namespace filter {
 void grayscale(Buffer& buf, const FilterRect& region) {
     auto rc = resolveRect(buf, region);
     for (int y = rc.y0; y < rc.y1; ++y) {
-        Color* row = buf.getRow(y);
+        Color* row = rowOf(buf, y);
         for (int x = rc.x0; x < rc.x1; ++x) {
             uint8_t g = clamp8f(luminance(row[x]));
             row[x].r = row[x].g = row[x].b = g;
@@ -185,7 +190,7 @@ void grayscale(Buffer& buf, const FilterRect& region) {
 void invert(Buffer& buf, const FilterRect& region) {
     auto rc = resolveRect(buf, region);
     for (int y = rc.y0; y < rc.y1; ++y) {
-        Color* row = buf.getRow(y);
+        Color* row = rowOf(buf, y);
         for (int x = rc.x0; x < rc.x1; ++x) {
             row[x].r = 255 - row[x].r;
             row[x].g = 255 - row[x].g;
@@ -199,7 +204,7 @@ void invert(Buffer& buf, const FilterRect& region) {
 void brightness(Buffer& buf, float factor, const FilterRect& region) {
     auto rc = resolveRect(buf, region);
     for (int y = rc.y0; y < rc.y1; ++y) {
-        Color* row = buf.getRow(y);
+        Color* row = rowOf(buf, y);
         for (int x = rc.x0; x < rc.x1; ++x) {
             row[x].r = clamp8f(row[x].r * factor);
             row[x].g = clamp8f(row[x].g * factor);
@@ -213,7 +218,7 @@ void brightness(Buffer& buf, float factor, const FilterRect& region) {
 void contrast(Buffer& buf, float factor, const FilterRect& region) {
     auto rc = resolveRect(buf, region);
     for (int y = rc.y0; y < rc.y1; ++y) {
-        Color* row = buf.getRow(y);
+        Color* row = rowOf(buf, y);
         for (int x = rc.x0; x < rc.x1; ++x) {
             row[x].r = clamp8f((row[x].r - 128.f) * factor + 128.f);
             row[x].g = clamp8f((row[x].g - 128.f) * factor + 128.f);
@@ -227,7 +232,7 @@ void contrast(Buffer& buf, float factor, const FilterRect& region) {
 void saturation(Buffer& buf, float factor, const FilterRect& region) {
     auto rc = resolveRect(buf, region);
     for (int y = rc.y0; y < rc.y1; ++y) {
-        Color* row = buf.getRow(y);
+        Color* row = rowOf(buf, y);
         for (int x = rc.x0; x < rc.x1; ++x) {
             float r = row[x].r, g = row[x].g, b = row[x].b;
             float h, s, v;
@@ -246,7 +251,7 @@ void saturation(Buffer& buf, float factor, const FilterRect& region) {
 void hueRotate(Buffer& buf, float angle, const FilterRect& region) {
     auto rc = resolveRect(buf, region);
     for (int y = rc.y0; y < rc.y1; ++y) {
-        Color* row = buf.getRow(y);
+        Color* row = rowOf(buf, y);
         for (int x = rc.x0; x < rc.x1; ++x) {
             float r = row[x].r, g = row[x].g, b = row[x].b;
             float h, s, v;
@@ -268,7 +273,7 @@ void colorTint(Buffer& buf, const Color& tint, float intensity,
     auto   rc = resolveRect(buf, region);
     float  inv = 1.f - intensity;
     for (int y = rc.y0; y < rc.y1; ++y) {
-        Color* row = buf.getRow(y);
+        Color* row = rowOf(buf, y);
         for (int x = rc.x0; x < rc.x1; ++x) {
             row[x].r = clamp8f(row[x].r * inv + tint.r * intensity);
             row[x].g = clamp8f(row[x].g * inv + tint.g * intensity);
@@ -282,7 +287,7 @@ void colorTint(Buffer& buf, const Color& tint, float intensity,
 void sepia(Buffer& buf, float intensity, const FilterRect& region) {
     auto rc = resolveRect(buf, region);
     for (int y = rc.y0; y < rc.y1; ++y) {
-        Color* row = buf.getRow(y);
+        Color* row = rowOf(buf, y);
         for (int x = rc.x0; x < rc.x1; ++x) {
             float r = row[x].r, g = row[x].g, b = row[x].b;
             // 怀旧色调矩阵（来自 CSS sepia 标准）
@@ -301,7 +306,7 @@ void sepia(Buffer& buf, float intensity, const FilterRect& region) {
 void opacity(Buffer& buf, float factor, const FilterRect& region) {
     auto rc = resolveRect(buf, region);
     for (int y = rc.y0; y < rc.y1; ++y) {
-        Color* row = buf.getRow(y);
+        Color* row = rowOf(buf, y);
         for (int x = rc.x0; x < rc.x1; ++x) {
             row[x].a = clamp8f(row[x].a * factor);
         }
@@ -354,7 +359,7 @@ void radialBlur(Buffer& buf, float strength, int cx, int cy,
 
     const int SAMPLES = 8; // 采样数，越多越平滑，越慢
     for (int y = rc.y0; y < rc.y1; ++y) {
-        Color* dst = buf.getRow(y);
+        Color* dst = rowOf(buf, y);
         for (int x = rc.x0; x < rc.x1; ++x) {
             float dx = (float)(x - ocx);
             float dy = (float)(y - ocy);
@@ -385,8 +390,8 @@ void sharpen(Buffer& buf, float strength, const FilterRect& region) {
     gaussianBlur(blurred, 1.2f, region);
 
     for (int y = rc.y0; y < rc.y1; ++y) {
-        Color*       dst = buf.getRow(y);
-        const Color* src = blurred.getRow(y);
+        Color*       dst = rowOf(buf, y);
+        const Color* src = rowOf(blurred, y);
         for (int x = rc.x0; x < rc.x1; ++x) {
             // 原图 + strength × (原图 - 模糊图) = 锐化结果
             dst[x].r = clamp8f(dst[x].r + strength * (dst[x].r - src[x].r));
@@ -410,7 +415,7 @@ void edgeDetect(Buffer& buf, const FilterRect& region) {
     const int ky[3][3] = { {-1,-2,-1},{0,0,0},{1,2,1} };
 
     for (int y = rc.y0; y < rc.y1; ++y) {
-        Color* dst = buf.getRow(y);
+        Color* dst = rowOf(buf, y);
         for (int x = rc.x0; x < rc.x1; ++x) {
             float gx = 0, gy = 0;
             for (int ky2 = -1; ky2 <= 1; ++ky2) {
@@ -439,7 +444,7 @@ void emboss(Buffer& buf, float angle, float strength,
     int    dy    = (int)(-std::sin(rad) + 0.5f); // 光源 y 偏移（屏幕 y 向下）
 
     for (int y = rc.y0; y < rc.y1; ++y) {
-        Color* dst = buf.getRow(y);
+        Color* dst = rowOf(buf, y);
         for (int x = rc.x0; x < rc.x1; ++x) {
             // 取光源方向上下两个像素的亮度差
             int sx1 = std::max(rc.x0, std::min(rc.x1-1, x - dx));
@@ -468,8 +473,8 @@ void bloom(Buffer& buf, float threshold, int radius, float intensity,
     // Step 1：提取亮斑层
     Buffer bright(buf.width, buf.height, Color(0, 0, 0, 0));
     for (int y = rc.y0; y < rc.y1; ++y) {
-        const Color* src = buf.getRow(y);
-        Color*       dst = bright.getRow(y);
+        const Color* src = rowOf(buf, y);
+        Color*       dst = rowOf(bright, y);
         for (int x = rc.x0; x < rc.x1; ++x) {
             float lum = luminance(src[x]);
             if (lum >= thresh) {
@@ -489,8 +494,8 @@ void bloom(Buffer& buf, float threshold, int radius, float intensity,
 
     // Step 3：叠加回原图（加法混合，超出 255 截断）
     for (int y = rc.y0; y < rc.y1; ++y) {
-        Color*       dst = buf.getRow(y);
-        const Color* br  = bright.getRow(y);
+        Color*       dst = rowOf(buf, y);
+        const Color* br  = rowOf(bright, y);
         for (int x = rc.x0; x < rc.x1; ++x) {
             dst[x].r = clamp8(dst[x].r + (int)(br[x].r * intensity));
             dst[x].g = clamp8(dst[x].g + (int)(br[x].g * intensity));
@@ -512,7 +517,7 @@ void vignette(Buffer& buf, float strength, float innerRadius,
                                    (rc.y1-rc.y0)*(rc.y1-rc.y0))) * 0.5f;
 
     for (int y = rc.y0; y < rc.y1; ++y) {
-        Color* row = buf.getRow(y);
+        Color* row = rowOf(buf, y);
         for (int x = rc.x0; x < rc.x1; ++x) {
             float dx   = (x - cx) / maxR;
             float dy   = (y - cy) / maxR;
@@ -549,7 +554,7 @@ void pixelate(Buffer& buf, int blockSize, const FilterRect& region) {
             // 计算块内均色
             long sr = 0, sg = 0, sb = 0, sa = 0;
             for (int y = by; y < ey; ++y) {
-                const Color* row = buf.getRow(y);
+                const Color* row = rowOf(buf, y);
                 for (int x = bx; x < ex; ++x) {
                     sr += row[x].r; sg += row[x].g;
                     sb += row[x].b; sa += row[x].a;
@@ -563,7 +568,7 @@ void pixelate(Buffer& buf, int blockSize, const FilterRect& region) {
 
             // 用均色填充整个块
             for (int y = by; y < ey; ++y) {
-                Color* row = buf.getRow(y);
+                Color* row = rowOf(buf, y);
                 for (int x = bx; x < ex; ++x) row[x] = avg;
             }
         }
@@ -581,7 +586,7 @@ void scanlines(Buffer& buf, float strength, int spacing,
     for (int y = rc.y0; y < rc.y1; ++y) {
         // 只对偶数行（或间隔行）变暗
         if ((y / spacing) % 2 == 0) continue;
-        Color* row = buf.getRow(y);
+        Color* row = rowOf(buf, y);
         for (int x = rc.x0; x < rc.x1; ++x) {
             row[x].r = clamp8f(row[x].r * dark);
             row[x].g = clamp8f(row[x].g * dark);

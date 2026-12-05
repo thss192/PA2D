@@ -8,7 +8,7 @@
 
 ## 新增文件
 
-### `extensions/filter/filter.h`
+### `extensions/filter.h`
 滤镜系统的对外接口头文件，包含：
 - `pa2d::filter::` 命名空间下的滤镜函数
 - `FilterRect` 结构体，用于限定滤镜生效的局部区域
@@ -27,7 +27,7 @@
 
 ### `extensions/CMakeLists.txt`
 - GLOB 范围追加 `filter/filter.cpp`
-- 追加 `target_include_directories`，使 `#include "filter/filter.h"` 路径可正确解析
+- 追加 `target_include_directories`，使 `#include "filter.h"` 路径可正确解析
 
 ---
 
@@ -45,7 +45,7 @@
 ## 使用方式
 
 ```cpp
-#include "filter/filter.h"
+#include "filter.h"
 using namespace pa2d;
 
 // 直接调用命名空间函数

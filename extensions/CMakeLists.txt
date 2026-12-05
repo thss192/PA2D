@@ -11,4 +11,7 @@ add_executable(extensions ${SOURCE_FILES})
 # Á´½Ópa2d¾²Ì¬¿â
 target_link_libraries(extensions PRIVATE pa2d)
 
-target_include_directories(extensions PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+target_include_directories(extensions PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/filter/include
+    ${CMAKE_CURRENT_SOURCE_DIR}/compiler/include
+)

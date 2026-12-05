@@ -1,6 +1,5 @@
 #pragma once
-#include "buffer.h"
-#include "color.h"
+#include "pa2d.h"
 // ============================================================
 // filter.h  ©¤©¤ PA2D ÂË¾µÄ£¿é
 //
