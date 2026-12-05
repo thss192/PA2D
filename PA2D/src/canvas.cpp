@@ -118,6 +118,7 @@ namespace pa2d {
         default:
             break;
         }
+        return *this;
     }
 
     Canvas& Canvas::alphaBlend(const Canvas& src, int dstX, int dstY, int alpha) {
