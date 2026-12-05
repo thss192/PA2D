@@ -26,10 +26,10 @@ namespace pa2d {
     Style& Style::stroke(Color v) { stroke_ = v; return *this; }
     Style& Style::width(float v) { width_ = v; return *this; }
     Style& Style::radius(float v) { radius_ = v; return *this; }
-    Style& Style::arc(bool v) { arc_ = v; return *this; }
-    Style& Style::edges(bool v) { edges_ = v; return *this; }
+    Style& Style::arc(bool v) { arc_ = v ? 1 : 0; return *this; }
+    Style& Style::edges(bool v) { edges_ = v ? 1 : 0; return *this; }
     Style::Style(Color fill, Color stroke, float width,float radius, bool arc, bool edges)
-        : fill_(fill), stroke_(stroke), width_(width),radius_(radius), arc_(arc), edges_(edges) {}
+        : fill_(fill), stroke_(stroke), width_(width),radius_(radius), arc_(arc ? -1 : 0), edges_(edges ? -1 : 0) {}
 
     // ¼Ó·¨ÔËËã·û
     Style Style::operator+(const Style& other) const {
@@ -38,8 +38,8 @@ namespace pa2d {
         if (other.stroke_ != 0) result.stroke_ = other.stroke_;
         if (other.width_ != 1.0f) result.width_ = other.width_;
         if (other.radius_ != 0.0f) result.radius_ = other.radius_;
-        if (other.arc_ != true) result.arc_ = other.arc_;
-        if (other.edges_ != true) result.edges_ = other.edges_;
+        if (other.arc_ != -1) result.arc_ = other.arc_;
+        if (other.edges_ != -1) result.edges_ = other.edges_;
         return result;
     }
 
