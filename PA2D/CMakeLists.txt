@@ -11,7 +11,7 @@ add_library(pa2d STATIC ${SOURCES} )
 # ÉèÖÃ°üº¬Ä¿Â¼
 target_include_directories(pa2d
     PUBLIC 
-        $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include/pa2d.h>
+        $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
     PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/src
 )
