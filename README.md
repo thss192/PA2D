@@ -51,8 +51,23 @@ PA2D主要在 **Microsoft Visual Studio (MSVC)** 上开发和测试，部分代�
 2. 运行安装程序，自动配置开发环境
 3. 新建项目后直接使用 `#include <pa2d.h>` 即可
 
+**从源码构建（CMake）**：
+
+```bash
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build build
+cmake --install build --prefix <安装目录>
+```
+
+安装后可直接在自己的 CMake 工程中引用：
+
+```cmake
+find_package(pa2d 1.0 REQUIRED)
+target_link_libraries(your_target PRIVATE pa2d::pa2d)
+```
+
 **其他编译器用户**：
-需要手动对源码进行一些调整，以适应不同的编译环境。
+GCC / Clang（如 MinGW-w64）现已可直接编译核心库，CMake 会自动补上 `-mavx2 -mfma` 以及所需系统库（`gdiplus`、`ole32`、`windowscodecs`、`shell32` 等）。若手动调用编译器，需要自行添加这两个编译选项并链接上述库。
 
 ## 贡献者
 
@@ -115,8 +130,23 @@ PA2D is primarily developed and tested on **Microsoft Visual Studio (MSVC)**, wi
 2. Run the installer to automatically set up the development environment
 3. Simply use `#include <pa2d.h>` in your new project
 
+**Building from source (CMake)**:
+
+```bash
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build build
+cmake --install build --prefix <prefix>
+```
+
+Then in your own CMake project:
+
+```cmake
+find_package(pa2d 1.0 REQUIRED)
+target_link_libraries(your_target PRIVATE pa2d::pa2d)
+```
+
 **Other Compiler Users**:
-Manual adjustments to the source code may be needed to adapt to different compilation environments.
+GCC / Clang (e.g. MinGW-w64) can now build the core library directly; CMake adds `-mavx2 -mfma` and the required system libraries (`gdiplus`, `ole32`, `windowscodecs`, `shell32`, ...) automatically. If you invoke the compiler manually, add those options and link those libraries yourself.
 
 ## Contributors
 
