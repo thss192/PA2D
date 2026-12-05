@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>示例 · PrismArch PA2D</title>
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/site.css">
+<style>
+  .ex-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px; margin-top: 26px; }
+  .ex { border: 1px solid var(--line); border-radius: 16px; overflow: hidden; background: var(--panel); display: flex; flex-direction: column; }
+  .ex:hover { border-color: var(--line-2); }
+  .ex-preview { height: 190px; position: relative; overflow: hidden; }
+  .ex-preview .badge {
+    position: absolute; left: 14px; top: 12px; font: 11px/1 var(--mono);
+    padding: 5px 8px; border-radius: 6px; background: rgba(0,0,0,.45); color: #cbd5e1;
+    border: 1px solid rgba(255,255,255,.12);
+  }
+  .ex-body { padding: 18px 20px 20px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
+  .ex-body h3 { margin: 0; font-size: 17px; }
+  .ex-body p { margin: 0; color: var(--fg-dim); font-size: 13.5px; flex: 1; }
+  .ex-actions { display: flex; gap: 10px; margin-top: 6px; }
+  .ex-actions a { font-size: 13.5px; }
+  .p1 { background: radial-gradient(420px 220px at 30% 20%, #123, #0b0c10), radial-gradient(circle at 50% 60%, rgba(110,231,249,.25), transparent 60%); }
+  .p2 { background: linear-gradient(140deg, #0b0c10, #101426); }
+  .p2::after {
+    content: ""; position: absolute; inset: 0;
+    background:
+      radial-gradient(circle at 22% 38%, rgba(110,231,249,.55) 0 38px, transparent 39px),
+      radial-gradient(circle at 52% 62%, rgba(251,191,36,.5) 0 30px, transparent 31px),
+      radial-gradient(circle at 78% 34%, rgba(167,139,250,.55) 0 44px, transparent 45px);
+  }
+  .p3 { background: linear-gradient(120deg, #6ee7f9, #a78bfa 52%, #fbbf24); }
+  .p3::after {
+    content: ""; position: absolute; inset: 0;
+    clip-path: polygon(50% 18%, 76% 76%, 24% 76%);
+    background: #080a10;
+  }
+  .p4 { background: #0b0c10; }
+  .p5 { background: #0b0c10 url(../assets/shots/game.png) center/cover no-repeat; }
+  .p4::after {
+    content: ""; position: absolute; inset: 0;
+    background: repeating-linear-gradient(90deg, rgba(255,255,255,.08) 0 1px, transparent 1px 26px),
+                repeating-linear-gradient(0deg, rgba(255,255,255,.06) 0 1px, transparent 1px 26px);
+  }
+  @media (max-width: 760px) { .ex-grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+
+<nav class="nav">
+  <div class="wrap nav-in">
+    <a class="brand" href="../"><span class="brand-mark"></span>PrismArch</a>
+    <div class="nav-links">
+      <a href="../">首页</a>
+      <a href="../docs/">文档</a>
+      <a class="active" href="./">示例</a>
+      <a href="../playground/">Playground</a>
+      <a href="../#download">下载</a>
+      <a class="nav-cta" href="../playground/">开始写代码</a>
+    </div>
+  </div>
+</nav>
+
+<main class="wrap" style="padding:48px 0 70px">
+  <span class="eyebrow"><span class="dot"></span>Examples</span>
+  <h1 class="title" style="font-size:clamp(28px,3.6vw,42px)">跑起来的例子</h1>
+  <p class="lede">每个示例都是完整的 C++ 程序，点开即可在浏览器里运行，也可以直接改代码重新编译。</p>
+
+  <div class="ex-grid">
+    <article class="ex">
+      <div class="ex-preview p5"><span class="badge">game.cpp</span></div>
+      <div class="ex-body">
+        <h3>Prism Breaker · 打砖块</h3>
+        <p>完整的可玩游戏：挡板、球、砖块、计分与三条命，键盘操作。首页可以直接玩，也可以在 Playground 里改代码重新编译。</p>
+        <div class="ex-actions"><a href="../#lab">在首页试玩 →</a><a href="../playground/?ex=game">改代码 →</a></div>
+      </div>
+    </article>
+
+    <article class="ex">
+      <div class="ex-preview p1"><span class="badge">demo.cpp</span></div>
+      <div class="ex-body">
+        <h3>Prism · 动画与输入</h3>
+        <p>同心环 + 轨道粒子 + 鼠标光环。演示 <code>render()</code> 的帧节流与鼠标事件回传。</p>
+        <div class="ex-actions"><a href="../playground/?ex=demo">运行 →</a></div>
+      </div>
+    </article>
+
+    <article class="ex">
+      <div class="ex-preview p2"><span class="badge">tour.cpp</span></div>
+      <div class="ex-body">
+        <h3>Canvas API 巡览</h3>
+        <p>矩形、圆、椭圆、三角形、扇形、线段与四种字体样式，一屏看完主要绘图 API。</p>
+        <div class="ex-actions"><a href="../playground/?ex=tour">运行 →</a></div>
+      </div>
+    </article>
+
+    <article class="ex">
+      <div class="ex-preview p3"><span class="badge">image.cpp</span></div>
+      <div class="ex-body">
+        <h3>图片与变换</h3>
+        <p>浏览器解码 PNG，再用 <code>drawRotated</code> / <code>drawScaled</code> / <code>alphaBlend</code> 绘制。</p>
+        <div class="ex-actions"><a href="../playground/?ex=image">运行 →</a></div>
+      </div>
+    </article>
+
+    <article class="ex">
+      <div class="ex-preview p4"><span class="badge">你的代码</span></div>
+      <div class="ex-body">
+        <h3>在浏览器里写一个新的</h3>
+        <p>打开 Playground，把示例改成你的程序，按 Ctrl+Enter 交给服务器编译并直接运行。</p>
+        <div class="ex-actions"><a href="../playground/">打开 Playground →</a></div>
+      </div>
+    </article>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap foot-in">
+    <span>© 2026 PrismArch · PA2D 1.0</span>
+    <span class="foot-links"><a href="../">首页</a><a href="../docs/">文档</a><a href="../devlog/">开发日志</a><a href="/">旧版站点</a></span>
+  </div>
+</footer>
+</body>
+</html>

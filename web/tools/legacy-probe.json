@@ -1,0 +1,1 @@
+{"code":"#include <pa2d.h>\nusing namespace pa2d;\nint main(){Window w(320,200,\"legacy\");Canvas c(320,200,0xFF101010);w.show();\nwhile(!w.isClosed()){c.clear(0xFF101010);c.circle(160,100,60,0xFF22D3EE_fill);w.render(c);}\nreturn 0;}","mode":"legacy"}

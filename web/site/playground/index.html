@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Playground · PrismArch PA2D</title>
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+
+<nav class="nav">
+  <div class="wrap nav-in">
+    <a class="brand" href="../"><span class="brand-mark"></span>PrismArch</a>
+    <div class="nav-links">
+      <a href="../">首页</a>
+      <a href="../docs/">文档</a>
+      <a href="../examples/">示例</a>
+      <a class="active" href="./">Playground</a>
+      <a href="../#download">下载</a>
+      <a class="nav-cta" href="./">开始写代码</a>
+    </div>
+  </div>
+</nav>
+
+<main class="wrap pg">
+  <div class="pg-bar">
+    <select id="examples"></select>
+    <button class="primary" id="run">运行 (Ctrl+Enter)</button>
+    <button id="reset">恢复示例</button>
+    <button id="share">复制分享链接</button>
+    <span class="spacer"></span>
+    <span class="pg-build" id="pg-build" hidden></span>
+    <span class="fps-pill" id="pg-fps">– fps</span>
+    <span class="pg-status" id="pg-status">准备中…</span>
+  </div>
+
+  <div class="pg-tools" id="pg-tools">
+    <span class="pg-tools-label">插入</span>
+    <button type="button" class="chip" data-snippet="circle">圆</button>
+    <button type="button" class="chip" data-snippet="rect">矩形</button>
+    <button type="button" class="chip" data-snippet="text">文字</button>
+    <button type="button" class="chip" data-snippet="line">线</button>
+    <button type="button" class="chip" data-snippet="gradient">渐变</button>
+    <button type="button" class="chip" data-snippet="key">键盘输入</button>
+    <span class="pg-tools-divider"></span>
+    <span class="pg-tools-label">模板</span>
+    <button type="button" class="chip" data-snippet="loop">主循环</button>
+    <span class="spacer"></span>
+    <span class="pg-tools-hint">Tab 缩进 · Ctrl+Enter 运行 · 报错可在下方点行号定位</span>
+  </div>
+
+  <div class="check-banner" id="check-banner" hidden>
+    <span class="check-dot"></span>
+    <span id="check-text">检查中…</span>
+    <span class="check-actions">
+      <button class="mini" id="check-jump">定位错误</button>
+      <button class="mini" id="check-now">立即检查</button>
+    </span>
+  </div>
+
+  <div class="pg-main">
+    <div class="editor-wrap">
+      <div class="gutter" id="gutter" aria-hidden="true"><div id="gutter-inner"></div></div>
+      <textarea class="editor" id="editor" spellcheck="false" autocomplete="off"></textarea>
+      <div class="err-layer" id="err-layer" aria-hidden="true"></div>
+    </div>
+    <div class="pg-right">
+      <div class="pg-canvas-wrap">
+        <canvas id="screen" width="800" height="600" tabindex="0"></canvas>
+      </div>
+      <div class="pg-touch" id="pg-touch">
+        <button type="button" data-key="37" aria-label="左移">←</button>
+        <button type="button" data-key="32" aria-label="发球 / 重开">发球</button>
+        <button type="button" data-key="39" aria-label="右移">→</button>
+      </div>
+      <pre class="pg-log" id="pg-log"></pre>
+    </div>
+  </div>
+
+  <div class="diag" id="diag" hidden>
+    <div class="diag-head">
+      <span class="diag-title" id="diag-title">诊断</span>
+      <span class="diag-count" id="diag-count"></span>
+    </div>
+    <ul class="diag-list" id="diag-list"></ul>
+  </div>
+  <button class="run-fab primary" id="run-fab" type="button">▶ 运行</button>
+</main>
+
+<footer>
+  <div class="wrap foot-in">
+    <span>© 2026 PrismArch · PA2D 1.0</span>
+    <span class="foot-links"><a href="../">首页</a><a href="../docs/">文档</a><a href="../devlog/">开发日志</a><a href="/">旧版站点</a></span>
+  </div>
+</footer>
+
+<script type="module" src="../assets/playground.js"></script>
+</body>
+</html>

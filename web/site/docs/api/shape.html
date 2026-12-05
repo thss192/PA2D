@@ -1,0 +1,1014 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shape 类 API 文档 · PA2D 文档</title>
+<link rel="icon" href="/new/assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<link rel="stylesheet" href="../../assets/api-docs.css">
+</head>
+<body>
+<nav class="nav">
+  <div class="wrap nav-in">
+    <a class="brand" href="../../"><span class="brand-mark"></span>PrismArch</a>
+    <div class="nav-links">
+      <a href="../../">首页</a>
+      <a class="active" href="../../docs/">文档</a>
+      <a href="../../examples/">示例</a>
+      <a href="../../playground/">Playground</a>
+      <a href="../../#download">下载</a>
+      <a class="nav-cta" href="../../playground/">开始写代码</a>
+    </div>
+  </div>
+</nav>
+<main class="wrap api-page">
+  <aside class="api-side">
+    <div class="api-side-box">
+      <a class="api-home" href="../">← 文档首页</a>
+      <h4>本页目录</h4>
+      <nav class="api-toc">
+        <a href="#overview">文档概览</a>
+        <a href="#style-system">Style 样式配置</a>
+        <a href="#shape-system">Shape 几何图形系统</a>
+        <a href="#path-builder">Path 路径构建器</a>
+      </nav>
+      <h4>其他类</h4>
+      <nav class="api-toc"><a href="./canvas.html">Canvas 类 API 文档</a><a href="./window.html">Window 类 API 文档</a></nav>
+      <a class="api-legacy" href="/page/shape_api.html">旧版页面 ↗</a>
+    </div>
+  </aside>
+  <article class="api-body">
+
+                    
+                    <!-- 文档概览 -->
+                    <section id="overview" class="api-section">
+                        <h2> 文档概览</h2>
+                        <p>此文档详细介绍了 pa2d 库中的几何图形系统，包含基础几何结构、图形类继承体系、变换操作和样式系统。该模块提供面向对象的几何图形表示和操作能力。</p>
+                        <p>主要分为三个核心模块：<br>
+                        <strong>Style 样式配置</strong> - 控制图形的绘制样式，如颜色、线宽、圆角等<br>
+                        <strong>Shape 几何图形系统</strong> - 包含所有几何图形类，从基础的 Point 到复杂的扇形<br>
+                        <strong>Path 路径构建器</strong> - 提供链式操作创建复杂路径的工具
+                        </p>
+                    </section>
+
+                    <!-- 样式系统 -->
+                    <section id="style-system" class="api-section">
+                        <h2> Style 样式配置</h2>
+                        <p>几何图形的绘制样式配置，支持流式接口和字面量语法。</p>
+                        
+                        <h3 id="style-structure"> Style 结构</h3>
+                        
+                        <div class="api-table-wrapper">
+                            <table class="api-table" aria-label="Style 结构属性">
+                                <thead>
+                                    <tr>
+                                        <th>属性</th>
+                                        <th>类型</th>
+                                        <th>设置方法</th>
+                                        <th>默认值</th>
+                                        <th>说明</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td>fill_</td>
+                                        <td><code><span class="func">Color</span></code></td>
+                                        <td><code><span class="func">fill</span>(<span class="func">Color</span>)</code></td>
+                                        <td><code>0</code></td>
+                                        <td>填充颜色</td>
+                                    </tr>
+                                    <tr>
+                                        <td>stroke_</td>
+                                        <td><code><span class="func">Color</span></code></td>
+                                        <td><code><span class="func">stroke</span>(<span class="func">Color</span>)</code></td>
+                                        <td><code>0</code></td>
+                                        <td>描边颜色</td>
+                                    </tr>
+                                    <tr>
+                                        <td>width_</td>
+                                        <td><code><span class="type">float</span></code></td>
+                                        <td><code><span class="func">width</span>(<span class="type">float</span>)</code></td>
+                                        <td><code>1.0f</code></td>
+                                        <td>线宽</td>
+                                    </tr>
+                                    <tr>
+                                        <td>radius_</td>
+                                        <td><code><span class="type">float</span></code></td>
+                                        <td><code><span class="func">radius</span>(<span class="type">float</span>)</code></td>
+                                        <td><code>0.0f</code></td>
+                                        <td>圆角半径</td>
+                                    </tr>
+                                    <tr>
+                                        <td>arc_</td>
+                                        <td><code><span class="type">bool</span></code></td>
+                                        <td><code><span class="func">arc</span>(<span class="type">bool</span>)</code></td>
+                                        <td><code>true</code></td>
+                                        <td>是否绘制圆弧（扇形）</td>
+                                    </tr>
+                                    <tr>
+                                        <td>edges_</td>
+                                        <td><code><span class="type">bool</span></code></td>
+                                        <td><code><span class="func">edges</span>(<span class="type">bool</span>)</code></td>
+                                        <td><code>true</code></td>
+                                        <td>是否绘制边（扇形）</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        
+                        <div class="api-tip" id="literal-syntax" role="note" aria-label="字面量语法">
+                            <h4> 字面量语法</h4>
+                            <p>使用用户定义字面量创建样式，需要包含头文件且未定义 <code>PA2D_DISABLE_LITERALS</code>。</p>
+                            
+                            <div class="api-table-wrapper">
+                                <table class="api-table" aria-label="字面量语法说明">
+                                    <thead>
+                                        <tr>
+                                            <th>字面量</th>
+                                            <th>类型</th>
+                                            <th>示例</th>
+                                            <th>说明</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr>
+                                            <td>颜色字面量</td>
+                                            <td><code><span class="type">FillTag</span></code></td>
+                                            <td><code>0xFFFF0000_fill</code><br><code>"#FF0000"_fill</code></td>
+                                            <td>填充颜色，支持十六进制或CSS颜色字符串</td>
+                                        </tr>
+                                        <tr>
+                                            <td>颜色字面量</td>
+                                            <td><code><span class="type">StrokeTag</span></code></td>
+                                            <td><code>0xFF00FF00_stroke</code><br><code>"#00FF00"_stroke</code></td>
+                                            <td>描边颜色</td>
+                                        </tr>
+                                        <tr>
+                                            <td>线宽字面量</td>
+                                            <td><code><span class="type">WidthTag</span></code></td>
+                                            <td><code>2.0_w</code><br><code>5_w</code></td>
+                                            <td>线宽，支持浮点和整数</td>
+                                        </tr>
+                                        <tr>
+                                            <td>半径字面量</td>
+                                            <td><code><span class="type">RadiusTag</span></code></td>
+                                            <td><code>10.5_r</code><br><code>8_r</code></td>
+                                            <td>圆角半径</td>
+                                        </tr>
+                                        <tr>
+                                            <td>预定义样式</td>
+                                            <td><code><span class="type">Style</span></code></td>
+                                            <td><code>pa2d::arc</code><br><code>pa2d::no_arc</code></td>
+                                            <td>圆弧控制标志</td>
+                                        </tr>
+                                        <tr>
+                                            <td>预定义样式</td>
+                                            <td><code><span class="type">Style</span></code></td>
+                                            <td><code>pa2d::edges</code><br><code>pa2d::no_edges</code></td>
+                                            <td>边控制标志</td>
+                                        </tr>
+                                        <tr>
+                                            <td>预定义颜色样式</td>
+                                            <td><code><span class="type">Style</span></code></td>
+                                            <td><code>pa2d::Red_fill</code><br><code>pa2d::Blue_stroke</code></td>
+                                            <td>预定义颜色的填充/描边样式</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- 几何图形系统 -->
+                    <section id="shape-system" class="api-section">
+                        <h2> Shape 几何图形系统</h2>
+                        <p>包含所有几何图形类的完整系统，从基础的点结构到复杂的图形类。</p>
+                        
+                        <h3 id="point-structure"> Point 结构</h3>
+                        <p>基础二维点结构，是所有图形的基础。</p>
+                        
+                        <div class="api-table-wrapper">
+<table class="api-table" aria-label="Point 结构核心方法">
+    <thead>
+        <tr>
+            <th>方法</th>
+            <th>说明</th>
+        </tr>
+    </thead>
+    <tbody>
+        <tr>
+            <td><code><span class="func">Point</span>()</code><br>
+                <code><span class="func">Point</span>(<span class="type">float</span> <span class="param">x</span>, <span class="type">float</span> <span class="param">y</span>)</code></td>
+            <td>构造函数</td>
+        </tr>
+        <tr>
+            <td><code><span class="type">float</span> <span class="param">x</span></code>, <code><span class="type">float</span> <span class="param">y</span></code></td>
+            <td>公共成员变量，可直接访问</td>
+        </tr>
+        <tr>
+            <td><code><span class="func">operator+</span></code>, <code><span class="func">operator-</span></code>, <br>
+                <code><span class="func">operator*</span></code>, <code><span class="func">operator/</span></code></td>
+            <td>支持点与点、点与标量的所有算术运算</td>
+        </tr>
+        <tr>
+            <td><code><span class="func">operator+=</span></code>, <code><span class="func">operator-=</span></code>, <br>
+                <code><span class="func">operator*=</span></code>, <code><span class="func">operator/=</span></code></td>
+            <td>复合赋值运算</td>
+        </tr>
+        <tr>
+            <td><code><span class="func">operator==</span></code>, <code><span class="func">operator!=</span></code></td>
+            <td>相等性比较</td>
+        </tr>
+        <tr>
+            <td><code><span class="func">translate</span>(<span class="type">float</span> <span class="param">dx</span>, <span class="type">float</span> <span class="param">dy</span>)</code></td>
+            <td>平移变换</td>
+        </tr>
+        <tr>
+            <td><code><span class="func">scale</span>(<span class="type">float</span> <span class="param">scale</span>)</code><br>
+                <code><span class="func">scale</span>(<span class="type">float</span> <span class="param">scaleX</span>, <span class="type">float</span> <span class="param">scaleY</span>)</code></td>
+            <td>缩放变换(基于原点)</td>
+        </tr>
+        <tr>
+            <td><code><span class="func">rotate</span>(<span class="type">float</span> <span class="param">angle</span>, <span class="type">float</span> <span class="param">centerX</span> = 0, <span class="type">float</span> <span class="param">centerY</span> = 0)</code></td>
+            <td>旋转变换（centerX/Y默认0，基于原点）</td>
+        </tr>
+        <tr>
+            <td><code><span class="type">friend</span> <span class="func">Point</span> <span class="func">operator*</span>(<span class="type">float</span> <span class="param">scalar</span>, <span class="type">const</span> <span class="func">Point</span>&amp; <span class="param">point</span>)</code></td>
+            <td>标量在前乘法的友元函数</td>
+        </tr>
+    </tbody>
+</table>
+                        </div>
+                        
+                        <h3 id="shape-base-class"> Shape 抽象基类</h3>
+                        <p>所有几何图形的基类，定义统一接口。所有具体图形类都继承自此类。</p>
+                        
+                        <div class="api-table-wrapper">
+<table class="api-table" aria-label="Shape 基类方法">
+    <thead>
+        <tr>
+            <th>方法</th>
+            <th>说明</th>
+        </tr>
+    </thead>
+    <tbody>
+        <tr>
+            <td><code><span class="type">GeometryType</span> <span class="func">getType</span>() <span class="type">const</span></code></td>
+            <td>获取几何类型枚举值</td>
+        </tr>
+        <tr>
+            <td><code><span class="type">Shape</span>&amp; <span class="func">translate</span>(<span class="type">float</span> <span class="param">dx</span>, <span class="type">float</span> <span class="param">dy</span>)</code></td>
+            <td>相对平移变换</td>
+        </tr>
+        <tr>
+            <td><code><span class="type">Shape</span>&amp; <span class="func">translate</span>(<span class="type">Point</span> <span class="param">delta</span>)</code></td>
+            <td>使用点向量平移</td>
+        </tr>
+        <tr>
+            <td><code><span class="type">Shape</span>&amp; <span class="func">scale</span>(<span class="type">float</span> <span class="param">factor</span>)</code></td>
+            <td>等比例缩放（绕原点）</td>
+        </tr>
+        <tr>
+            <td><code><span class="type">Shape</span>&amp; <span class="func">scale</span>(<span class="type">float</span> <span class="param">factorX</span>, <span class="type">float</span> <span class="param">factorY</span>)</code></td>
+            <td>非均匀缩放（绕原点）</td>
+        </tr>
+        <tr>
+            <td><code><span class="type">Shape</span>&amp; <span class="func">scaleOnSelf</span>(<span class="type">float</span> <span class="param">factor</span>)</code></td>
+            <td>以自身为中心等比例缩放</td>
+        </tr>
+        <tr>
+            <td><code><span class="type">Shape</span>&amp; <span class="func">scaleOnSelf</span>(<span class="type">float</span> <span class="param">factorX</span>, <span class="type">float</span> <span class="param">factorY</span>)</code></td>
+            <td>以自身为中心非均匀缩放</td>
+        </tr>
+        <tr>
+            <td><code><span class="type">Shape</span>&amp; <span class="func">rotate</span>(<span class="type">float</span> <span class="param">angle</span>)</code></td>
+            <td>绕原点旋转</td>
+        </tr>
+        <tr>
+            <td><code><span class="type">Shape</span>&amp; <span class="func">rotate</span>(<span class="type">float</span> <span class="param">angle</span>, <span class="type">float</span> <span class="param">centerX</span>, <span class="type">float</span> <span class="param">centerY</span>)</code></td>
+            <td>绕指定点旋转</td>
+        </tr>
+        <tr>
+            <td><code><span class="type">Shape</span>&amp; <span class="func">rotate</span>(<span class="type">float</span> <span class="param">angle</span>, <span class="type">Point</span> <span class="param">center</span>)</code></td>
+            <td>绕指定点旋转</td>
+        </tr>
+        <tr>
+            <td><code><span class="type">Shape</span>&amp; <span class="func">rotateOnSelf</span>(<span class="type">float</span> <span class="param">angle</span>)</code></td>
+            <td>以自身为中心旋转</td>
+        </tr>
+        <tr>
+            <td><code><span class="type">bool</span> <span class="func">contains</span>(<span class="type">Point</span> <span class="param">point</span>) <span class="type">const</span></code></td>
+            <td>判断点是否在图形内</td>
+        </tr>
+        <tr>
+            <td><code><span class="type">Rect</span> <span class="func">getBoundingBox</span>() <span class="type">const</span></code></td>
+            <td>获取边界框（返回 Rect 对象）</td>
+        </tr>
+        <tr>
+            <td><code><span class="type">Point</span> <span class="func">getCenter</span>() <span class="type">const</span></code></td>
+            <td>获取中心点</td>
+        </tr>
+    </tbody>
+</table>
+                        </div>
+                        
+                        <h3 id="points-class"> Points 类</h3>
+                        <p>点集合，继承自 <code>Shape</code>，内部使用 <code>std::vector&lt;Point&gt;</code> 存储点。</p>
+                        
+                        <div class="api-table-wrapper">
+                            <table class="api-table" aria-label="Points 类构造方法">
+                                <thead>
+                                    <tr>
+                                        <th>方法</th>
+                                        <th>说明</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td><code><span class="func">Points</span>()</code></td>
+                                        <td>创建空点集</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">Points</span>(<span class="type">int</span> <span class="param">size</span>)</code></td>
+                                        <td>创建指定数量点集（默认构造的点）</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">Points</span>(std::vector&lt;<span class="func">Point</span>&gt;&amp; <span class="param">points</span>)</code></td>
+                                        <td>从向量构造（引用）</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code>std::vector&lt;<span class="func">Point</span>&gt; points</code></td>
+                                        <td>点数据存储（公开访问）</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        
+                        <h3 id="line-class"> Line 类</h3>
+                        <p>直线段，由起点和终点定义。</p>
+                        
+                        <div class="api-table-wrapper">
+                            <table class="api-table" aria-label="Line 类方法">
+                                <thead>
+                                    <tr>
+                                        <th>方法</th>
+                                        <th>说明</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td><code><span class="func">Line</span>()</code></td>
+                                        <td>默认构造，起点终点为(0,0)</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">Line</span>(<span class="type">float</span> <span class="param">x0</span>, <span class="type">float</span> <span class="param">y0</span>, <span class="type">float</span> <span class="param">x1</span>, <span class="type">float</span> <span class="param">y1</span>)</code></td>
+                                        <td>坐标构造</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">Line</span>(<span class="type">const</span> <span class="func">Point</span>&amp; <span class="param">start</span>, <span class="type">const</span> <span class="func">Point</span>&amp; <span class="param">end</span>)</code></td>
+                                        <td>点构造</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">Line</span>&amp; <span class="func">start</span>(<span class="type">float</span> <span class="param">x</span>, <span class="type">float</span> <span class="param">y</span>)</code></td>
+                                        <td>设置起点坐标</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">Line</span>&amp; <span class="func">start</span>(<span class="type">const</span> <span class="func">Point</span>&amp; <span class="param">start</span>)</code></td>
+                                        <td>设置起点</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">Line</span>&amp; <span class="func">end</span>(<span class="type">float</span> <span class="param">x</span>, <span class="type">float</span> <span class="param">y</span>)</code></td>
+                                        <td>设置终点坐标</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">Line</span>&amp; <span class="func">end</span>(<span class="type">const</span> <span class="func">Point</span>&amp; <span class="param">end</span>)</code></td>
+                                        <td>设置终点</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">Point</span>&amp; <span class="func">start</span>()</code></td>
+                                        <td>获取起点引用</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">Point</span> <span class="func">start</span>() <span class="type">const</span></code></td>
+                                        <td>获取起点值</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">Point</span>&amp; <span class="func">end</span>()</code></td>
+                                        <td>获取终点引用</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">Point</span> <span class="func">end</span>() <span class="type">const</span></code></td>
+                                        <td>获取终点值</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="type">operator</span> std::vector&lt;<span class="func">Point</span>&gt;() <span class="type">const</span></code></td>
+                                        <td>转换为点向量[起点, 终点]</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        
+                        <h3 id="polygon-class"> Polygon 类</h3>
+                        <p>多边形，内部使用 Points 存储顶点。</p>
+                        
+                        <div class="api-table-wrapper">
+                            <table class="api-table" aria-label="Polygon 类方法">
+                                <thead>
+                                    <tr>
+                                        <th>方法</th>
+                                        <th>说明</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td><code><span class="func">Polygon</span>()</code></td>
+                                        <td>默认构造</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">Polygon</span>(<span class="type">const</span> std::vector&lt;<span class="func">Point</span>&gt;&amp; <span class="param">points</span>)</code></td>
+                                        <td>从点集构造</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code>std::vector&lt;<span class="func">Point</span>&gt;&amp; <span class="func">getPoints</span>()</code></td>
+                                        <td>获取顶点集合引用</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="type">const</span> std::vector&lt;<span class="func">Point</span>&gt;&amp; <span class="func">getPoints</span>() <span class="type">const</span></code></td>
+                                        <td>获取顶点集合常量引用</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">Polygon</span>&amp; <span class="func">operator=</span>(<span class="type">const</span> std::vector&lt;<span class="func">Point</span>&gt;&amp; <span class="param">vec</span>)</code></td>
+                                        <td>从点向量赋值</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="type">operator</span> std::vector&lt;<span class="func">Point</span>&gt;() <span class="type">const</span></code></td>
+                                        <td>转换为点向量</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="type">operator</span> <span class="type">const</span> std::vector&lt;<span class="func">Point</span>&gt;&amp;() <span class="type">const</span></code></td>
+                                        <td>转换为点向量常量引用</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        
+                        <!-- 修改：为矩形添加图标 -->
+                        <h3 id="rect-class"> Rect 类</h3>
+                        <p>矩形，支持旋转和中心点操作，内部缓存顶点以提高性能。</p>
+                        
+                        <div class="api-table-wrapper">
+                            <table class="api-table" aria-label="Rect 类方法">
+                                <thead>
+                                    <tr>
+                                        <th>方法</th>
+                                        <th>说明</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td><code><span class="func">Rect</span>()</code></td>
+                                        <td>默认构造，中心(0,0)，宽高0，不旋转</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">Rect</span>(<span class="type">float</span> <span class="param">centerX</span>, <span class="type">float</span> <span class="param">centerY</span>, <span class="type">float</span> <span class="param">width</span>, <span class="type">float</span> <span class="param">height</span>, <span class="type">float</span> <span class="param">rotation</span> = 0.0f)</code></td>
+                                        <td>中心点构造</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">Rect</span>(<span class="type">const</span> std::vector&lt;<span class="func">Point</span>&gt;&amp; <span class="param">points</span>)</code></td>
+                                        <td>从4个顶点构造（按顺序：左上、右上、右下、左下）</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">Rect</span>&amp; <span class="func">center</span>(<span class="type">const</span> <span class="func">Point</span>&amp; <span class="param">center</span>)</code></td>
+                                        <td>设置中心点</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">Rect</span>&amp; <span class="func">center</span>(<span class="type">float</span> <span class="param">x</span>, <span class="type">float</span> <span class="param">y</span>)</code></td>
+                                        <td>设置中心坐标</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">Rect</span>&amp; <span class="func">width</span>(<span class="type">float</span> <span class="param">width</span>)</code></td>
+                                        <td>设置宽度</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">Rect</span>&amp; <span class="func">height</span>(<span class="type">float</span> <span class="param">height</span>)</code></td>
+                                        <td>设置高度</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">Rect</span>&amp; <span class="func">rotation</span>(<span class="type">float</span> <span class="param">rotation</span>)</code></td>
+                                        <td>设置旋转角度（度）</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">Point</span> <span class="func">center</span>() <span class="type">const</span></code></td>
+                                        <td>获取中心点</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="type">float</span> <span class="func">width</span>() <span class="type">const</span></code></td>
+                                        <td>获取宽度</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="type">float</span> <span class="func">height</span>() <span class="type">const</span></code></td>
+                                        <td>获取高度</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="type">float</span> <span class="func">rotation</span>() <span class="type">const</span></code></td>
+                                        <td>获取旋转角度</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">begin</span>()</code><br><code><span class="func">end</span>()</code></td>
+                                        <td>获取迭代器，遍历4个顶点</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">Point</span>&amp; <span class="func">operator[]</span>(<span class="type">size_t</span> <span class="param">index</span>)</code></td>
+                                        <td>通过索引访问顶点（0-3）</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">Rect</span>&amp; <span class="func">operator=</span>(<span class="type">const</span> std::vector&lt;<span class="func">Point</span>&gt;&amp; <span class="param">points</span>)</code></td>
+                                        <td>从点向量赋值</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="type">operator</span> std::vector&lt;<span class="func">Point</span>&gt;() <span class="type">const</span></code></td>
+                                        <td>转换为点向量（4个顶点）</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        
+                        <h3 id="triangle-class"> Triangle 类</h3>
+                        <p>三角形，由三个顶点定义。</p>
+                        
+                        <div class="api-table-wrapper">
+                            <table class="api-table" aria-label="Triangle 类方法">
+                                <thead>
+                                    <tr>
+                                        <th>方法</th>
+                                        <th>说明</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td><code><span class="func">Triangle</span>()</code></td>
+                                        <td>默认构造，三个顶点为(0,0)</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">Triangle</span>(<span class="type">const</span> <span class="func">Point</span>&amp; <span class="param">p0</span>, <span class="type">const</span> <span class="func">Point</span>&amp; <span class="param">p1</span>, <span class="type">const</span> <span class="func">Point</span>&amp; <span class="param">p2</span>)</code></td>
+                                        <td>点构造</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">Triangle</span>(<span class="type">float</span> <span class="param">x0</span>, <span class="type">float</span> <span class="param">y0</span>, <span class="type">float</span> <span class="param">x1</span>, <span class="type">float</span> <span class="param">y1</span>, <span class="type">float</span> <span class="param">x2</span>, <span class="type">float</span> <span class="param">y2</span>)</code></td>
+                                        <td>坐标构造</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">Triangle</span>(<span class="type">const</span> std::vector&lt;<span class="func">Point</span>&gt;&amp; <span class="param">points</span>)</code></td>
+                                        <td>向量构造（必须恰好3个点）</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">begin</span>()</code><br><code><span class="func">end</span>()</code></td>
+                                        <td>获取迭代器，遍历3个顶点</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">Point</span>&amp; <span class="func">operator[]</span>(<span class="type">size_t</span> <span class="param">index</span>)</code></td>
+                                        <td>通过索引访问顶点（0-2）</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">Triangle</span>&amp; <span class="func">operator=</span>(<span class="type">const</span> std::vector&lt;<span class="func">Point</span>&gt;&amp; <span class="param">points</span>)</code></td>
+                                        <td>从点向量赋值</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="type">operator</span> std::vector&lt;<span class="func">Point</span>&gt;() <span class="type">const</span></code></td>
+                                        <td>转换为点向量（3个顶点）</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        
+                        <h3 id="circle-class"> Circle 类</h3>
+                        <p>圆形，由中心和半径定义。</p>
+                        
+                        <div class="api-table-wrapper">
+                            <table class="api-table" aria-label="Circle 类方法">
+                                <thead>
+                                    <tr>
+                                        <th>方法</th>
+                                        <th>说明</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td><code><span class="func">Circle</span>()</code></td>
+                                        <td>默认构造，中心(0,0)，半径0</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">Circle</span>(<span class="type">float</span> <span class="param">centerX</span>, <span class="type">float</span> <span class="param">centerY</span>, <span class="type">float</span> <span class="param">radius</span>)</code></td>
+                                        <td>坐标构造</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">Circle</span>(<span class="type">const</span> <span class="func">Point</span>&amp; <span class="param">center</span>, <span class="type">float</span> <span class="param">radius</span>)</code></td>
+                                        <td>点构造</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">Circle</span>&amp; <span class="func">x</span>(<span class="type">float</span> <span class="param">x</span>)</code></td>
+                                        <td>设置中心X坐标</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">Circle</span>&amp; <span class="func">y</span>(<span class="type">float</span> <span class="param">y</span>)</code></td>
+                                        <td>设置中心Y坐标</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">Circle</span>&amp; <span class="func">center</span>(<span class="type">const</span> <span class="func">Point</span>&amp; <span class="param">center</span>)</code></td>
+                                        <td>设置中心点</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">Circle</span>&amp; <span class="func">center</span>(<span class="type">float</span> <span class="param">x</span>, <span class="type">float</span> <span class="param">y</span>)</code></td>
+                                        <td>设置中心坐标</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">Circle</span>&amp; <span class="func">radius</span>(<span class="type">float</span> <span class="param">radius</span>)</code></td>
+                                        <td>设置半径</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="type">float</span> <span class="func">x</span>() <span class="type">const</span></code></td>
+                                        <td>获取中心X坐标</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="type">float</span> <span class="func">y</span>() <span class="type">const</span></code></td>
+                                        <td>获取中心Y坐标</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">Point</span>&amp; <span class="func">center</span>()</code></td>
+                                        <td>获取中心点引用</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">Point</span> <span class="func">center</span>() <span class="type">const</span></code></td>
+                                        <td>获取中心点值</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="type">float</span> <span class="func">radius</span>() <span class="type">const</span></code></td>
+                                        <td>获取半径</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="type">operator</span> <span class="func">Point</span>() <span class="type">const</span></code></td>
+                                        <td>转换为点（获取中心点）</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        
+                        <h3 id="elliptic-class"> Elliptic 类</h3>
+                        <p>椭圆，支持旋转。</p>
+                        
+                        <div class="api-table-wrapper">
+                            <table class="api-table" aria-label="Elliptic 类方法">
+                                <thead>
+                                    <tr>
+                                        <th>方法</th>
+                                        <th>说明</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td><code><span class="func">Elliptic</span>()</code></td>
+                                        <td>默认构造，中心(0,0)，宽高0，不旋转</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">Elliptic</span>(<span class="type">float</span> <span class="param">centerX</span>, <span class="type">float</span> <span class="param">centerY</span>, <span class="type">float</span> <span class="param">width</span>, <span class="type">float</span> <span class="param">height</span>, <span class="type">float</span> <span class="param">rotation</span> = 0.0f)</code></td>
+                                        <td>完整构造</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">Elliptic</span>&amp; <span class="func">x</span>(<span class="type">float</span> <span class="param">x</span>)</code></td>
+                                        <td>设置中心X坐标</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">Elliptic</span>&amp; <span class="func">y</span>(<span class="type">float</span> <span class="param">y</span>)</code></td>
+                                        <td>设置中心Y坐标</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">Elliptic</span>&amp; <span class="func">center</span>(<span class="type">const</span> <span class="func">Point</span>&amp; <span class="param">center</span>)</code></td>
+                                        <td>设置中心点</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">Elliptic</span>&amp; <span class="func">center</span>(<span class="type">float</span> <span class="param">x</span>, <span class="type">float</span> <span class="param">y</span>)</code></td>
+                                        <td>设置中心坐标</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">Elliptic</span>&amp; <span class="func">width</span>(<span class="type">float</span> <span class="param">width</span>)</code></td>
+                                        <td>设置宽度（长轴直径）</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">Elliptic</span>&amp; <span class="func">height</span>(<span class="type">float</span> <span class="param">height</span>)</code></td>
+                                        <td>设置高度（短轴直径）</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">Elliptic</span>&amp; <span class="func">rotation</span>(<span class="type">float</span> <span class="param">rotation</span>)</code></td>
+                                        <td>设置旋转角度（度）</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="type">float</span> <span class="func">x</span>() <span class="type">const</span></code></td>
+                                        <td>获取中心X坐标</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="type">float</span> <span class="func">y</span>() <span class="type">const</span></code></td>
+                                        <td>获取中心Y坐标</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">Point</span>&amp; <span class="func">center</span>()</code></td>
+                                        <td>获取中心点引用</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">Point</span> <span class="func">center</span>() <span class="type">const</span></code></td>
+                                        <td>获取中心点值</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="type">float</span> <span class="func">width</span>() <span class="type">const</span></code></td>
+                                        <td>获取宽度</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="type">float</span> <span class="func">height</span>() <span class="type">const</span></code></td>
+                                        <td>获取高度</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="type">float</span> <span class="func">rotation</span>() <span class="type">const</span></code></td>
+                                        <td>获取旋转角度</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="type">operator</span> <span class="func">Point</span>() <span class="type">const</span></code></td>
+                                        <td>转换为点（获取中心点）</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        
+                        <h3 id="ray-class"> Ray 类</h3>
+                        <p>射线，由起点、终点、长度和角度定义，支持动态操作。</p>
+                        
+                        <div class="api-table-wrapper">
+                            <table class="api-table" aria-label="Ray 类方法">
+                                <thead>
+                                    <tr>
+                                        <th>方法</th>
+                                        <th>说明</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td><code><span class="func">Ray</span>()</code></td>
+                                        <td>默认构造，起点终点为(0,0)</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">Ray</span>(<span class="type">float</span> <span class="param">x1</span>, <span class="type">float</span> <span class="param">y1</span>, <span class="type">float</span> <span class="param">x2</span>, <span class="type">float</span> <span class="param">y2</span>)</code></td>
+                                        <td>两点坐标构造</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">Ray</span>(<span class="type">const</span> <span class="func">Point</span>&amp; <span class="param">start</span>, <span class="type">const</span> <span class="func">Point</span>&amp; <span class="param">end</span>)</code></td>
+                                        <td>两点构造</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">Ray</span>(<span class="type">const</span> <span class="func">Point</span>&amp; <span class="param">start</span>, <span class="type">float</span> <span class="param">length</span> = 0.0f, <span class="type">float</span> <span class="param">angle</span> = 0.0f)</code></td>
+                                        <td>极坐标构造</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">Ray</span>&amp; <span class="func">start</span>(<span class="type">float</span> <span class="param">x</span>, <span class="type">float</span> <span class="param">y</span>)</code></td>
+                                        <td>设置起点坐标</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">Ray</span>&amp; <span class="func">start</span>(<span class="type">const</span> <span class="func">Point</span>&amp; <span class="param">start</span>)</code></td>
+                                        <td>设置起点</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">Ray</span>&amp; <span class="func">end</span>(<span class="type">float</span> <span class="param">x</span>, <span class="type">float</span> <span class="param">y</span>)</code></td>
+                                        <td>设置终点坐标</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">Ray</span>&amp; <span class="func">end</span>(<span class="type">const</span> <span class="func">Point</span>&amp; <span class="param">end</span>)</code></td>
+                                        <td>设置终点</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">Ray</span>&amp; <span class="func">angle</span>(<span class="type">float</span> <span class="param">angle</span>)</code></td>
+                                        <td>设置角度（度，0-360）</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">Ray</span>&amp; <span class="func">length</span>(<span class="type">float</span> <span class="param">length</span>)</code></td>
+                                        <td>设置长度</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">Point</span> <span class="func">start</span>() <span class="type">const</span></code></td>
+                                        <td>获取起点</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">Point</span> <span class="func">end</span>() <span class="type">const</span></code></td>
+                                        <td>获取终点</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="type">float</span> <span class="func">length</span>() <span class="type">const</span></code></td>
+                                        <td>获取长度</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="type">float</span> <span class="func">angle</span>() <span class="type">const</span></code></td>
+                                        <td>获取角度</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">Ray</span>&amp; <span class="func">toEnd</span>()</code></td>
+                                        <td>根据起点、长度、角度更新终点</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">Ray</span>&amp; <span class="func">stretch</span>(<span class="type">float</span> <span class="param">factor</span>)</code></td>
+                                        <td>按比例拉伸长度</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">Ray</span>&amp; <span class="func">spin</span>(<span class="type">float</span> <span class="param">angle</span>)</code></td>
+                                        <td>旋转指定角度</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="type">operator</span> std::vector&lt;<span class="func">Point</span>&gt;() <span class="type">const</span></code></td>
+                                        <td>转换为点向量[起点, 终点]</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        
+                        <!-- 修改：为扇形添加图标 -->
+                        <h3 id="sector-class"> Sector 类</h3>
+                        <p>扇形，由中心、半径和角度范围定义。</p>
+                        
+                        <div class="api-table-wrapper">
+                            <table class="api-table" aria-label="Sector 类方法">
+                                <thead>
+                                    <tr>
+                                        <th>方法</th>
+                                        <th>说明</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td><code><span class="func">Sector</span>()</code></td>
+                                        <td>默认构造，中心(0,0)，半径0，角度0-360</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">Sector</span>(<span class="type">Point</span> <span class="param">center</span>, <span class="type">float</span> <span class="param">radius</span>, <span class="type">float</span> <span class="param">startAngle</span> = 0.0f, <span class="type">float</span> <span class="param">endAngle</span> = 360.0f)</code></td>
+                                        <td>点构造</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">Sector</span>(<span class="type">float</span> <span class="param">centerX</span>, <span class="type">float</span> <span class="param">centerY</span>, <span class="type">float</span> <span class="param">radius</span>, <span class="type">float</span> <span class="param">startAngle</span> = 0.0f, <span class="type">float</span> <span class="param">endAngle</span> = 360.0f)</code></td>
+                                        <td>坐标构造</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">Sector</span>&amp; <span class="func">x</span>(<span class="type">float</span> <span class="param">x</span>)</code></td>
+                                        <td>设置中心X坐标</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">Sector</span>&amp; <span class="func">y</span>(<span class="type">float</span> <span class="param">y</span>)</code></td>
+                                        <td>设置中心Y坐标</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">Sector</span>&amp; <span class="func">center</span>(<span class="type">const</span> <span class="func">Point</span>&amp; <span class="param">center</span>)</code></td>
+                                        <td>设置中心点</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">Sector</span>&amp; <span class="func">center</span>(<span class="type">float</span> <span class="param">x</span>, <span class="type">float</span> <span class="param">y</span>)</code></td>
+                                        <td>设置中心坐标</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">Sector</span>&amp; <span class="func">radius</span>(<span class="type">float</span> <span class="param">radius</span>)</code></td>
+                                        <td>设置半径</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">Sector</span>&amp; <span class="func">startAngle</span>(<span class="type">float</span> <span class="param">startAngle</span>)</code></td>
+                                        <td>设置起始角度（度）</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">Sector</span>&amp; <span class="func">endAngle</span>(<span class="type">float</span> <span class="param">endAngle</span>)</code></td>
+                                        <td>设置结束角度（度）</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="type">float</span> <span class="func">x</span>() <span class="type">const</span></code></td>
+                                        <td>获取中心X坐标</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="type">float</span> <span class="func">y</span>() <span class="type">const</span></code></td>
+                                        <td>获取中心Y坐标</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">Point</span>&amp; <span class="func">center</span>()</code></td>
+                                        <td>获取中心点引用</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">Point</span> <span class="func">center</span>() <span class="type">const</span></code></td>
+                                        <td>获取中心点值</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="type">float</span> <span class="func">radius</span>() <span class="type">const</span></code></td>
+                                        <td>获取半径</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="type">float</span> <span class="func">startAngle</span>() <span class="type">const</span></code></td>
+                                        <td>获取起始角度</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="type">float</span> <span class="func">endAngle</span>() <span class="type">const</span></code></td>
+                                        <td>获取结束角度</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="type">operator</span> <span class="func">Point</span>() <span class="type">const</span></code></td>
+                                        <td>转换为点（获取中心点）</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </section>
+
+                    <!-- 路径构建器 -->
+                    <section id="path-builder" class="api-section">
+                        <h2> Path 路径构建器</h2>
+                        <h3> Path 类</h3>
+                        <p>路径构建工具，支持链式操作创建复杂路径，使用 Builder 模式。</p>
+                        <div class="api-table-wrapper">
+                            <table class="api-table" aria-label="Path 类方法">
+                                <thead>
+                                    <tr>
+                                        <th>方法</th>
+                                        <th>说明</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td><code><span class="type">static</span> <span class="func">Builder</span> <span class="func">from</span>(<span class="type">float</span> <span class="param">x</span>, <span class="type">float</span> <span class="param">y</span>)</code></td>
+                                        <td>从坐标开始创建路径</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="type">static</span> <span class="func">Builder</span> <span class="func">from</span>(<span class="type">const</span> <span class="func">Point</span>&amp; <span class="param">start</span>)</code></td>
+                                        <td>从点开始创建路径</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">Builder</span>&amp;&amp; <span class="func">move</span>(<span class="type">float</span> <span class="param">dx</span>, <span class="type">float</span> <span class="param">dy</span>)&amp;&amp;</code></td>
+                                        <td>相对移动（添加新点）</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">Builder</span>&amp;&amp; <span class="func">moveTo</span>(<span class="type">float</span> <span class="param">x</span>, <span class="type">float</span> <span class="param">y</span>)&amp;&amp;</code></td>
+                                        <td>绝对移动（添加新点）</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">Builder</span>&amp;&amp; <span class="func">translate</span>(<span class="type">float</span> <span class="param">dx</span>, <span class="type">float</span> <span class="param">dy</span>)&amp;&amp;</code></td>
+                                        <td>平移整个路径</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">Builder</span>&amp;&amp; <span class="func">scale</span>(<span class="type">float</span> <span class="param">scale</span>)&amp;&amp;</code></td>
+                                        <td>等比例缩放整个路径（绕原点）</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">Builder</span>&amp;&amp; <span class="func">scale</span>(<span class="type">float</span> <span class="param">scaleX</span>, <span class="type">float</span> <span class="param">scaleY</span>)&amp;&amp;</code></td>
+                                        <td>非均匀缩放整个路径（绕原点）</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">Builder</span>&amp;&amp; <span class="func">scaleOnSelf</span>(<span class="type">float</span> <span class="param">scale</span>)&amp;&amp;</code></td>
+                                        <td>以路径自身为中心等比例缩放</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">Builder</span>&amp;&amp; <span class="func">scaleOnSelf</span>(<span class="type">float</span> <span class="param">scaleX</span>, <span class="type">float</span> <span class="param">scaleY</span>)&amp;&amp;</code></td>
+                                        <td>以路径自身为中心非均匀缩放</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">Builder</span>&amp;&amp; <span class="func">rotate</span>(<span class="type">float</span> <span class="param">angle</span>)&amp;&amp;</code></td>
+                                        <td>绕原点旋转整个路径</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">Builder</span>&amp;&amp; <span class="func">rotate</span>(<span class="type">float</span> <span class="param">angle</span>, <span class="type">float</span> <span class="param">centerX</span>, <span class="type">float</span> <span class="param">centerY</span>)&amp;&amp;</code></td>
+                                        <td>绕指定点旋转整个路径</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">Builder</span>&amp;&amp; <span class="func">rotateOnSelf</span>(<span class="type">float</span> <span class="param">angle</span>)&amp;&amp;</code></td>
+                                        <td>以路径自身为中心旋转</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="type">template</span>&lt;<span class="type">typename</span> T&gt; T <span class="func">to</span>()&amp;&amp;</code></td>
+                                        <td>转换为指定类型的几何对象</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="type">template</span>&lt;<span class="type">typename</span> T&gt; <span class="type">operator</span> T()&amp;&amp;</code></td>
+                                        <td>隐式转换为几何对象（移动语义）</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="type">template</span>&lt;<span class="type">typename</span> T&gt; <span class="type">operator</span> T()&amp;</code></td>
+                                        <td>隐式转换为几何对象（复制语义）</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <div class="code"><button class="copy" type="button">复制</button><pre><code class="language-cpp"><span class="hljs-comment">// 创建简单路径</span>
+pa2d::Polygon polygon = pa2d::Path::<span class="hljs-built_in">from</span>(<span class="hljs-number">0</span>, <span class="hljs-number">0</span>)
+    .<span class="hljs-built_in">moveTo</span>(<span class="hljs-number">100</span>, <span class="hljs-number">100</span>)
+    .<span class="hljs-built_in">move</span>(<span class="hljs-number">50</span>, <span class="hljs-number">0</span>)
+    .<span class="hljs-built_in">move</span>(<span class="hljs-number">0</span>, <span class="hljs-number">50</span>);</code></pre></div>
+                    </section>
+                    
+                
+  </article>
+</main>
+<footer>
+  <div class="wrap foot-in">
+    <span>© 2026 PrismArch · PA2D 1.0</span>
+    <span class="foot-links"><a href="../../">首页</a><a href="../../docs/">文档</a><a href="../../devlog/">开发日志</a><a href="/">旧版站点</a></span>
+  </div>
+</footer>
+<script src="../../assets/api-docs.js" defer></script>
+</body>
+</html>

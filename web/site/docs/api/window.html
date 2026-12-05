@@ -1,0 +1,1158 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Window 类 API 文档 · PA2D 文档</title>
+<link rel="icon" href="/new/assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<link rel="stylesheet" href="../../assets/api-docs.css">
+</head>
+<body>
+<nav class="nav">
+  <div class="wrap nav-in">
+    <a class="brand" href="../../"><span class="brand-mark"></span>PrismArch</a>
+    <div class="nav-links">
+      <a href="../../">首页</a>
+      <a class="active" href="../../docs/">文档</a>
+      <a href="../../examples/">示例</a>
+      <a href="../../playground/">Playground</a>
+      <a href="../../#download">下载</a>
+      <a class="nav-cta" href="../../playground/">开始写代码</a>
+    </div>
+  </div>
+</nav>
+<main class="wrap api-page">
+  <aside class="api-side">
+    <div class="api-side-box">
+      <a class="api-home" href="../">← 文档首页</a>
+      <h4>本页目录</h4>
+      <nav class="api-toc">
+        <a href="#overview">文档概览</a>
+        <a href="#window-class">Window 窗口类</a>
+        <a href="#event-structures">事件结构体</a>
+        <a href="#handle-types">句柄类型</a>
+        <a href="#system-functions">系统函数</a>
+      </nav>
+      <h4>其他类</h4>
+      <nav class="api-toc"><a href="./canvas.html">Canvas 类 API 文档</a><a href="./shape.html">Shape 类 API 文档</a></nav>
+      <a class="api-legacy" href="/page/window_api.html">旧版页面 ↗</a>
+    </div>
+  </aside>
+  <article class="api-body">
+
+                    
+                    <!-- 文档概览 -->
+                    <section id="overview" class="api-section">
+                        <h2> 文档概览</h2>
+                        <p>此文档详细介绍了 pa2d 库中的窗口管理系统，采用线程每窗口架构，支持多窗口、事件处理和渲染功能。Window 类提供完整的用户交互界面。</p>
+                        <div class="api-tip" role="note" aria-label="重要提示">
+                            <h4> 重要特性说明</h4>
+                            <p>
+                                <strong>线程每窗口架构</strong>: 每个窗口运行在独立的消息循环线程中<br>
+                                <strong>多窗口支持</strong>: 可同时创建和管理多个窗口<br>
+                                <strong>显式渲染</strong>: 窗口默认隐藏，需要调用 <code>show()</code> 显示和 <code>render()</code> 更新内容<br>
+                                <strong>避免并发访问</strong>: 避免跨线程并发访问 Canvas<br>
+                                <strong>裁剪处理</strong>: 调整窗口尺寸可能裁剪内容，需监听 <code>onResize</code> 事件重新渲染
+                            </p>
+                        </div>
+                        <p>主要分为四个核心模块：<br>
+                        <strong>Window 窗口类</strong>: 完整的窗口管理和渲染功能<br>
+                        <strong>事件结构体</strong>: 键盘和鼠标事件定义<br>
+                        <strong>句柄类型</strong>: Windows 系统句柄包装<br>
+                        <strong>系统函数</strong>: 全局系统信息查询
+                        </p>
+                    </section>
+
+                    <!-- Window 类 -->
+                    <section id="window-class" class="api-section">
+                        <h2> Window 窗口类</h2>
+                        <p>线程每窗口架构（后台消息循环），支持多窗口。窗口默认隐藏，必须显式调用 <code>show()</code> 和 <code>render()</code>。</p>
+                        
+                        <h3 id="window-constructors"> 构造与析构</h3>
+                        
+                        <div class="api-table-wrapper">
+                            <table class="api-table" aria-label="Window 构造与析构方法">
+                                <thead>
+                                    <tr>
+                                        <th>方法</th>
+                                        <th>说明</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td><code><span class="func">Window</span>(<span class="type">int</span> <span class="param">width</span> = -1, <span class="type">int</span> <span class="param">height</span> = -1, <span class="type">const</span> <span class="type">char</span>* <span class="param">title</span> = "PA2D")</code></td>
+                                        <td>构造指定尺寸和标题的窗口</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">Window</span>(<span class="type">const</span> <span class="func">Window</span>&amp; <span class="param">rhs</span>)</code></td>
+                                        <td>复制构造（支持窗口管理）</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">Window</span>(<span class="func">Window</span>&amp;&amp; <span class="param">rhs</span>) <span class="type">noexcept</span></code></td>
+                                        <td>移动构造</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">~Window</span>()</code></td>
+                                        <td>析构函数（自动关闭窗口）</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">Window</span>&amp; <span class="func">operator=</span>(<span class="type">const</span> <span class="func">Window</span>&amp; <span class="param">rhs</span>)</code></td>
+                                        <td>复制赋值</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">Window</span>&amp; <span class="func">operator=</span>(<span class="func">Window</span>&amp;&amp; <span class="param">rhs</span>) <span class="type">noexcept</span></code></td>
+                                        <td>移动赋值</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        
+                        <h3 id="window-handle-access"> 句柄访问</h3>
+                        
+                        <div class="api-table-wrapper">
+                            <table class="api-table" aria-label="Window 句柄访问方法">
+                                <thead>
+                                    <tr>
+                                        <th>方法</th>
+                                        <th>返回类型</th>
+                                        <th>说明</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td><code><span class="func">getHandle</span>() <span class="type">const</span></code></td>
+                                        <td><code><span class="func">HWND</span></code></td>
+                                        <td>获取底层窗口句柄</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        
+                        <h3 id="window-state"> 窗口状态</h3>
+                        
+                        <div class="api-table-wrapper">
+                            <table class="api-table" aria-label="Window 状态查询方法">
+                                <thead>
+                                    <tr>
+                                        <th>方法</th>
+                                        <th>返回类型</th>
+                                        <th>说明</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td><code><span class="func">width</span>() <span class="type">const</span></code></td>
+                                        <td><code><span class="type">int</span></code></td>
+                                        <td>获取窗口客户区宽度</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">height</span>() <span class="type">const</span></code></td>
+                                        <td><code><span class="type">int</span></code></td>
+                                        <td>获取窗口客户区高度</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">isOpen</span>() <span class="type">const</span></code></td>
+                                        <td><code><span class="type">bool</span></code></td>
+                                        <td>检查窗口是否打开</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">isClosed</span>() <span class="type">const</span></code></td>
+                                        <td><code><span class="type">bool</span></code></td>
+                                        <td>检查窗口是否已关闭</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">isVisible</span>() <span class="type">const</span></code></td>
+                                        <td><code><span class="type">bool</span></code></td>
+                                        <td>检查窗口是否可见</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">isMaximized</span>() <span class="type">const</span></code></td>
+                                        <td><code><span class="type">bool</span></code></td>
+                                        <td>检查窗口是否最大化</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">isMinimized</span>() <span class="type">const</span></code></td>
+                                        <td><code><span class="type">bool</span></code></td>
+                                        <td>检查窗口是否最小化</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">isFullscreen</span>() <span class="type">const</span></code></td>
+                                        <td><code><span class="type">bool</span></code></td>
+                                        <td>检查窗口是否全屏</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        
+                        <h3 id="window-operations"> 窗口操作</h3>
+                        
+                        <div class="api-table-wrapper">
+                            <table class="api-table" aria-label="Window 基本操作方法">
+                                <thead>
+                                    <tr>
+                                        <th>方法</th>
+                                        <th>返回类型</th>
+                                        <th>说明</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td><code><span class="func">show</span>()</code></td>
+                                        <td><code><span class="func">Window</span>&amp;</code></td>
+                                        <td>显示窗口（必须调用）</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">hide</span>()</code></td>
+                                        <td><code><span class="func">Window</span>&amp;</code></td>
+                                        <td>隐藏窗口</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">close</span>()</code></td>
+                                        <td><code><span class="func">Window</span>&amp;</code></td>
+                                        <td>关闭窗口</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">setVisible</span>(<span class="type">bool</span> <span class="param">visible</span>)</code></td>
+                                        <td><code><span class="func">Window</span>&amp;</code></td>
+                                        <td>设置窗口可见性</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">focus</span>()</code></td>
+                                        <td><code><span class="func">Window</span>&amp;</code></td>
+                                        <td>将焦点设置到窗口</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        
+                        <h3 id="window-waiting"> 阻塞等待</h3>
+                        
+                        <div class="api-table-wrapper">
+                            <table class="api-table" aria-label="Window 等待方法">
+                                <thead>
+                                    <tr>
+                                        <th>方法</th>
+                                        <th>说明</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td><code><span class="func">waitForClose</span>()</code></td>
+                                        <td>阻塞当前线程直到窗口关闭</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        
+                        <h3 id="window-size-position"> 尺寸与位置</h3>
+                        
+                        <div class="api-table-wrapper">
+                            <table class="api-table" aria-label="Window 尺寸与位置方法">
+                                <thead>
+                                    <tr>
+                                        <th>方法</th>
+                                        <th>返回类型</th>
+                                        <th>说明</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td><code><span class="func">setPosition</span>(<span class="type">int</span> <span class="param">x</span>, <span class="type">int</span> <span class="param">y</span>)</code></td>
+                                        <td><code><span class="func">Window</span>&amp;</code></td>
+                                        <td>设置窗口位置（屏幕坐标）</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">getPosition</span>() <span class="type">const</span></code></td>
+                                        <td><code><span class="func">PointInt</span></code></td>
+                                        <td>获取窗口位置</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">setClientSize</span>(<span class="type">int</span> <span class="param">width</span>, <span class="type">int</span> <span class="param">height</span>)</code></td>
+                                        <td><code><span class="func">Window</span>&amp;</code></td>
+                                        <td>设置客户区尺寸</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">getClientSize</span>() <span class="type">const</span></code></td>
+                                        <td><code><span class="func">Size</span></code></td>
+                                        <td>获取客户区尺寸</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">setWindowSize</span>(<span class="type">int</span> <span class="param">width</span>, <span class="type">int</span> <span class="param">height</span>)</code></td>
+                                        <td><code><span class="func">Window</span>&amp;</code></td>
+                                        <td>设置窗口整体尺寸（包括边框）</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">getWindowSize</span>() <span class="type">const</span></code></td>
+                                        <td><code><span class="func">Size</span></code></td>
+                                        <td>获取窗口整体尺寸</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        
+                        <h3 id="window-rendering"> 渲染功能</h3>
+                        
+                        <div class="api-table-wrapper">
+                            <table class="api-table" aria-label="Window 渲染方法">
+                                <thead>
+                                    <tr>
+                                        <th>方法</th>
+                                        <th>说明</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td><code><span class="func">render</span>(<span class="type">const</span> <span class="func">Canvas</span>&amp; <span class="param">canvas</span>, <span class="type">int</span> <span class="param">destX</span> = 0, <span class="type">int</span> <span class="param">destY</span> = 0, <span class="type">int</span> <span class="param">srcX</span> = 0, <span class="type">int</span> <span class="param">srcY</span> = 0, <span class="type">int</span> <span class="param">width</span> = -1, <span class="type">int</span> <span class="param">height</span> = -1, <span class="type">bool</span> <span class="param">clearBackground</span> = true, <span class="func">COLORREF</span> <span class="param">bgColor</span> = 0)</code></td>
+                                        <td>渲染 Canvas 到窗口</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">render</span>(<span class="type">const</span> <span class="func">Buffer</span>&amp; <span class="param">buffer</span>, <span class="type">int</span> <span class="param">destX</span> = 0, <span class="type">int</span> <span class="param">destY</span> = 0, <span class="type">int</span> <span class="param">srcX</span> = 0, <span class="type">int</span> <span class="param">srcY</span> = 0, <span class="type">int</span> <span class="param">width</span> = -1, <span class="type">int</span> <span class="param">height</span> = -1, <span class="type">bool</span> <span class="param">clearBackground</span> = true, <span class="func">COLORREF</span> <span class="param">bgColor</span> = 0)</code></td>
+                                        <td>渲染 Buffer 到窗口</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">renderCentered</span>(<span class="type">const</span> <span class="func">Canvas</span>&amp; <span class="param">canvas</span>, <span class="type">bool</span> <span class="param">clearBackground</span> = true, <span class="func">COLORREF</span> <span class="param">bgColor</span> = 0)</code></td>
+                                        <td>居中渲染 Canvas</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">renderCentered</span>(<span class="type">const</span> <span class="func">Buffer</span>&amp; <span class="param">buffer</span>, <span class="type">bool</span> <span class="param">clearBackground</span> = true, <span class="func">COLORREF</span> <span class="param">bgColor</span> = 0)</code></td>
+                                        <td>居中渲染 Buffer</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        
+                        <div class="code"><button class="copy" type="button">复制</button><pre><code class="language-cpp"><span class="hljs-comment">// 创建窗口</span>
+<span class="hljs-function">pa2d::Window <span class="hljs-title">window</span><span class="hljs-params">(<span class="hljs-number">800</span>, <span class="hljs-number">600</span>, <span class="hljs-string">"PA2D 示例窗口"</span>)</span></span>;
+ 
+<span class="hljs-comment">// 创建画布并绘制内容</span>
+<span class="hljs-function">pa2d::Canvas <span class="hljs-title">canvas</span><span class="hljs-params">(<span class="hljs-number">800</span>, <span class="hljs-number">600</span>, pa2d::White)</span></span>;
+canvas.<span class="hljs-built_in">circle</span>(<span class="hljs-number">400</span>, <span class="hljs-number">300</span>, <span class="hljs-number">200</span>, pa2d::Red_fill + <span class="hljs-number">2.0</span>_w)
+      .<span class="hljs-built_in">textCentered</span>(<span class="hljs-number">400</span>, <span class="hljs-number">300</span>, <span class="hljs-string">L"Hello PA2D!"</span>, <span class="hljs-number">36</span>, pa2d::Black);
+ 
+<span class="hljs-comment">// 显示窗口（必须先显示）</span>
+window.<span class="hljs-built_in">show</span>();
+ 
+<span class="hljs-comment">// 渲染内容到窗口</span>
+window.<span class="hljs-built_in">render</span>(canvas);
+ 
+<span class="hljs-comment">// 更新内容并重新渲染</span>
+canvas.<span class="hljs-built_in">circle</span>(<span class="hljs-number">400</span>, <span class="hljs-number">300</span>, <span class="hljs-number">150</span>, pa2d::Blue_fill + <span class="hljs-number">2.0</span>_w);
+window.<span class="hljs-built_in">render</span>(canvas); <span class="hljs-comment">// 需要再次调用 render() 更新显示</span>
+ 
+<span class="hljs-comment">// 居中渲染</span>
+<span class="hljs-function">pa2d::Canvas <span class="hljs-title">smallCanvas</span><span class="hljs-params">(<span class="hljs-number">400</span>, <span class="hljs-number">300</span>, pa2d::Green)</span></span>;
+window.<span class="hljs-built_in">renderCentered</span>(smallCanvas);
+ 
+<span class="hljs-comment">// 阻塞等待窗口关闭</span>
+window.<span class="hljs-built_in">waitForClose</span>();</code></pre></div>
+                        
+                        <h3 id="window-event-callbacks"> 事件回调</h3>
+                        
+                        <div class="api-table-wrapper">
+                            <table class="api-table" aria-label="Window 事件回调方法">
+                                <thead>
+                                    <tr>
+                                        <th>方法</th>
+                                        <th>说明</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td><code><span class="func">onKey</span>(<span class="func">KeyCallback</span> <span class="param">cb</span>)</code></td>
+                                        <td>设置键盘事件回调</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">onMouse</span>(<span class="func">MouseCallback</span> <span class="param">cb</span>)</code></td>
+                                        <td>设置鼠标事件回调</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">onResize</span>(<span class="func">ResizeCallback</span> <span class="param">cb</span>)</code></td>
+                                        <td>设置窗口尺寸改变回调</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">onClose</span>(<span class="func">CloseCallback</span> <span class="param">cb</span>)</code></td>
+                                        <td>设置窗口关闭回调（返回 false 可阻止关闭）</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">onChar</span>(<span class="func">CharCallback</span> <span class="param">cb</span>)</code></td>
+                                        <td>设置字符输入回调</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">onFocus</span>(<span class="func">FocusCallback</span> <span class="param">cb</span>)</code></td>
+                                        <td>设置焦点变化回调</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">onMenu</span>(<span class="func">MenuCallback</span> <span class="param">cb</span>)</code></td>
+                                        <td>设置菜单项点击回调</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">onFileDrop</span>(<span class="func">FileListCallback</span> <span class="param">cb</span>)</code></td>
+                                        <td>设置文件拖放回调</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">onClipboardFiles</span>(<span class="func">FileListCallback</span> <span class="param">cb</span>)</code></td>
+                                        <td>设置剪贴板文件变化回调</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">disableClipboardFiles</span>()</code></td>
+                                        <td>禁用剪贴板文件监听</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        
+                        <div class="code"><button class="copy" type="button">复制</button><pre><code class="language-cpp"><span class="hljs-function">pa2d::Window <span class="hljs-title">window</span><span class="hljs-params">(<span class="hljs-number">800</span>, <span class="hljs-number">600</span>, <span class="hljs-string">"事件处理示例"</span>)</span></span>;
+ 
+<span class="hljs-comment">// 键盘事件处理</span>
+window.<span class="hljs-built_in">onKey</span>([](<span class="hljs-type">const</span> pa2d::KeyEvent&amp; event) {
+    <span class="hljs-keyword">if</span> (event.pressed) {
+        std::cout &lt;&lt; <span class="hljs-string">"按键按下: "</span> &lt;&lt; event.key &lt;&lt; std::endl;
+        <span class="hljs-keyword">if</span> (event.key == VK_ESCAPE) {
+            std::cout &lt;&lt; <span class="hljs-string">"ESC 键被按下"</span> &lt;&lt; std::endl;
+        }
+    } <span class="hljs-keyword">else</span> {
+        std::cout &lt;&lt; <span class="hljs-string">"按键释放: "</span> &lt;&lt; event.key &lt;&lt; std::endl;
+    }
+});
+ 
+<span class="hljs-comment">// 鼠标事件处理</span>
+window.<span class="hljs-built_in">onMouse</span>([](<span class="hljs-type">const</span> pa2d::MouseEvent&amp; event) {
+    <span class="hljs-keyword">if</span> (event.button == <span class="hljs-number">-2</span>) { <span class="hljs-comment">// 鼠标移动</span>
+        std::cout &lt;&lt; <span class="hljs-string">"鼠标移动到: ("</span> &lt;&lt; event.x &lt;&lt; <span class="hljs-string">", "</span> &lt;&lt; event.y &lt;&lt; <span class="hljs-string">")"</span> &lt;&lt; std::endl;
+    } <span class="hljs-keyword">else</span> <span class="hljs-keyword">if</span> (event.button == <span class="hljs-number">0</span>) { <span class="hljs-comment">// 左键</span>
+        <span class="hljs-keyword">if</span> (event.pressed) {
+            std::cout &lt;&lt; <span class="hljs-string">"左键按下 at ("</span> &lt;&lt; event.x &lt;&lt; <span class="hljs-string">", "</span> &lt;&lt; event.y &lt;&lt; <span class="hljs-string">")"</span> &lt;&lt; std::endl;
+        } <span class="hljs-keyword">else</span> {
+            std::cout &lt;&lt; <span class="hljs-string">"左键释放 at ("</span> &lt;&lt; event.x &lt;&lt; <span class="hljs-string">", "</span> &lt;&lt; event.y &lt;&lt; <span class="hljs-string">")"</span> &lt;&lt; std::endl;
+        }
+    } <span class="hljs-keyword">else</span> <span class="hljs-keyword">if</span> (event.button == <span class="hljs-number">-1</span>) { <span class="hljs-comment">// 滚轮</span>
+        std::cout &lt;&lt; <span class="hljs-string">"滚轮滚动: "</span> &lt;&lt; event.wheelDelta &lt;&lt; std::endl;
+    }
+});
+ 
+<span class="hljs-comment">// 窗口尺寸变化处理</span>
+window.<span class="hljs-built_in">onResize</span>([](<span class="hljs-type">int</span> width, <span class="hljs-type">int</span> height) {
+    std::cout &lt;&lt; <span class="hljs-string">"窗口尺寸改变: "</span> &lt;&lt; width &lt;&lt; <span class="hljs-string">" x "</span> &lt;&lt; height &lt;&lt; std::endl;
+    <span class="hljs-comment">// 需要重新渲染内容以适应新尺寸</span>
+});
+ 
+<span class="hljs-comment">// 窗口关闭确认</span>
+window.<span class="hljs-built_in">onClose</span>([]() {
+    std::cout &lt;&lt; <span class="hljs-string">"确认关闭窗口吗？"</span> &lt;&lt; std::endl;
+    <span class="hljs-comment">// 返回 false 可阻止窗口关闭</span>
+    <span class="hljs-keyword">return</span> <span class="hljs-literal">true</span>; <span class="hljs-comment">// 允许关闭</span>
+});
+ 
+<span class="hljs-comment">// 字符输入</span>
+window.<span class="hljs-built_in">onChar</span>([](<span class="hljs-type">wchar_t</span> ch) {
+    std::wcout &lt;&lt; <span class="hljs-string">L"输入字符: "</span> &lt;&lt; ch &lt;&lt; std::endl;
+});
+ 
+<span class="hljs-comment">// 文件拖放支持</span>
+window.<span class="hljs-built_in">enableFileDrop</span>();
+window.<span class="hljs-built_in">onFileDrop</span>([](<span class="hljs-type">const</span> std::vector&amp; files) {
+    std::cout &lt;&lt; <span class="hljs-string">"拖放了 "</span> &lt;&lt; files.<span class="hljs-built_in">size</span>() &lt;&lt; <span class="hljs-string">" 个文件:"</span> &lt;&lt; std::endl;
+    <span class="hljs-keyword">for</span> (<span class="hljs-type">const</span> <span class="hljs-keyword">auto</span>&amp; file : files) {
+        std::cout &lt;&lt; <span class="hljs-string">"  - "</span> &lt;&lt; file &lt;&lt; std::endl;
+    }
+});
+ 
+window.<span class="hljs-built_in">show</span>();
+window.<span class="hljs-built_in">waitForClose</span>();</code></pre></div>
+                        
+                        <h3 id="window-input-state"> 输入状态</h3>
+                        
+                        <div class="api-table-wrapper">
+                            <table class="api-table" aria-label="Window 输入状态查询方法">
+                                <thead>
+                                    <tr>
+                                        <th>方法</th>
+                                        <th>返回类型</th>
+                                        <th>说明</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td><code><span class="func">getMousePosition</span>() <span class="type">const</span></code></td>
+                                        <td><code><span class="func">Point</span></code></td>
+                                        <td>获取鼠标在窗口内的位置</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">isMouseInWindow</span>() <span class="type">const</span></code></td>
+                                        <td><code><span class="type">bool</span></code></td>
+                                        <td>检查鼠标是否在窗口内</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">isMouseButtonPressed</span>(<span class="type">int</span> <span class="param">button</span>) <span class="type">const</span></code></td>
+                                        <td><code><span class="type">bool</span></code></td>
+                                        <td>检查鼠标按钮是否按下（0=左键,1=右键,2=中键）</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">isKeyPressed</span>(<span class="type">int</span> <span class="param">vkCode</span>) <span class="type">const</span></code></td>
+                                        <td><code><span class="type">bool</span></code></td>
+                                        <td>检查指定虚拟键码是否按下</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">isShiftPressed</span>() <span class="type">const</span></code></td>
+                                        <td><code><span class="type">bool</span></code></td>
+                                        <td>检查 Shift 键是否按下</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">isCtrlPressed</span>() <span class="type">const</span></code></td>
+                                        <td><code><span class="type">bool</span></code></td>
+                                        <td>检查 Ctrl 键是否按下</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">isAltPressed</span>() <span class="type">const</span></code></td>
+                                        <td><code><span class="type">bool</span></code></td>
+                                        <td>检查 Alt 键是否按下</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        
+                        <h3 id="window-control"> 窗口控制</h3>
+                        
+                        <div class="api-table-wrapper">
+                            <table class="api-table" aria-label="Window 控制方法">
+                                <thead>
+                                    <tr>
+                                        <th>方法</th>
+                                        <th>返回类型</th>
+                                        <th>说明</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td><code><span class="func">maximize</span>()</code></td>
+                                        <td><code><span class="func">Window</span>&amp;</code></td>
+                                        <td>最大化窗口</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">minimize</span>()</code></td>
+                                        <td><code><span class="func">Window</span>&amp;</code></td>
+                                        <td>最小化窗口</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">restore</span>()</code></td>
+                                        <td><code><span class="func">Window</span>&amp;</code></td>
+                                        <td>恢复窗口正常状态</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">flash</span>(<span class="type">bool</span> <span class="param">flashTitleBar</span> = true)</code></td>
+                                        <td><code><span class="func">Window</span>&amp;</code></td>
+                                        <td>闪烁窗口标题栏或任务栏图标</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">setResizable</span>(<span class="type">bool</span> <span class="param">resizable</span>)</code></td>
+                                        <td><code><span class="func">Window</span>&amp;</code></td>
+                                        <td>设置窗口是否可调整大小</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">setAlwaysOnTop</span>(<span class="type">bool</span> <span class="param">onTop</span>)</code></td>
+                                        <td><code><span class="func">Window</span>&amp;</code></td>
+                                        <td>设置窗口是否始终置顶</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">setBorderless</span>(<span class="type">bool</span> <span class="param">borderless</span>)</code></td>
+                                        <td><code><span class="func">Window</span>&amp;</code></td>
+                                        <td>设置窗口无边框</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">setTitlebarless</span>(<span class="type">bool</span> <span class="param">titlebarless</span>)</code></td>
+                                        <td><code><span class="func">Window</span>&amp;</code></td>
+                                        <td>设置窗口无标题栏</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">setFullscreen</span>(<span class="type">bool</span> <span class="param">fullscreen</span>)</code></td>
+                                        <td><code><span class="func">Window</span>&amp;</code></td>
+                                        <td>设置全屏模式</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">setMinSize</span>(<span class="type">int</span> <span class="param">minWidth</span>, <span class="type">int</span> <span class="param">minHeight</span>)</code></td>
+                                        <td><code><span class="func">Window</span>&amp;</code></td>
+                                        <td>设置窗口最小尺寸</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">setMaxSize</span>(<span class="type">int</span> <span class="param">maxWidth</span>, <span class="type">int</span> <span class="param">maxHeight</span>)</code></td>
+                                        <td><code><span class="func">Window</span>&amp;</code></td>
+                                        <td>设置窗口最大尺寸</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">setMinimizeButton</span>(<span class="type">bool</span> <span class="param">show</span>)</code></td>
+                                        <td><code><span class="func">Window</span>&amp;</code></td>
+                                        <td>显示/隐藏最小化按钮</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">setMaximizeButton</span>(<span class="type">bool</span> <span class="param">show</span>)</code></td>
+                                        <td><code><span class="func">Window</span>&amp;</code></td>
+                                        <td>显示/隐藏最大化按钮</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">setCloseButton</span>(<span class="type">bool</span> <span class="param">show</span>)</code></td>
+                                        <td><code><span class="func">Window</span>&amp;</code></td>
+                                        <td>显示/隐藏关闭按钮</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        
+                        <h3 id="window-appearance"> 外观设置</h3>
+                        
+                        <div class="api-table-wrapper">
+                            <table class="api-table" aria-label="Window 外观设置方法">
+                                <thead>
+                                    <tr>
+                                        <th>方法</th>
+                                        <th>返回类型</th>
+                                        <th>说明</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td><code><span class="func">setTitle</span>(<span class="type">const</span> <span class="type">char</span>* <span class="param">title</span>)</code></td>
+                                        <td><code><span class="func">Window</span>&amp;</code></td>
+                                        <td>设置窗口标题（多字节）</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">setTitle</span>(<span class="type">const</span> <span class="type">wchar_t</span>* <span class="param">title</span>)</code></td>
+                                        <td><code><span class="func">Window</span>&amp;</code></td>
+                                        <td>设置窗口标题（宽字符）</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">getTitle</span>() <span class="type">const</span></code></td>
+                                        <td><code>std::string</code></td>
+                                        <td>获取窗口标题</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">setCursor</span>(<span class="func">HCURSOR</span> <span class="param">cursor</span>)</code></td>
+                                        <td><code><span class="func">Window</span>&amp;</code></td>
+                                        <td>设置自定义光标</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">setCursorDefault</span>()</code></td>
+                                        <td><code><span class="func">Window</span>&amp;</code></td>
+                                        <td>设置默认箭头光标</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">setCursorWait</span>()</code></td>
+                                        <td><code><span class="func">Window</span>&amp;</code></td>
+                                        <td>设置等待（沙漏）光标</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">setCursorCross</span>()</code></td>
+                                        <td><code><span class="func">Window</span>&amp;</code></td>
+                                        <td>设置十字光标</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">setCursorHand</span>()</code></td>
+                                        <td><code><span class="func">Window</span>&amp;</code></td>
+                                        <td>设置手形光标</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">setCursorText</span>()</code></td>
+                                        <td><code><span class="func">Window</span>&amp;</code></td>
+                                        <td>设置文本输入（I-beam）光标</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">setCursorVisibility</span>(<span class="type">bool</span> <span class="param">visible</span>)</code></td>
+                                        <td><code><span class="func">Window</span>&amp;</code></td>
+                                        <td>设置光标可见性</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">setCursorPosition</span>(<span class="type">int</span> <span class="param">x</span>, <span class="type">int</span> <span class="param">y</span>)</code></td>
+                                        <td><code><span class="func">Window</span>&amp;</code></td>
+                                        <td>设置光标位置（窗口坐标）</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">setIcon</span>(<span class="func">HICON</span> <span class="param">icon</span>)</code></td>
+                                        <td><code><span class="func">Window</span>&amp;</code></td>
+                                        <td>设置窗口图标</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">setIconFromResource</span>(<span class="type">int</span> <span class="param">resourceId</span>)</code></td>
+                                        <td><code><span class="func">Window</span>&amp;</code></td>
+                                        <td>从资源设置窗口图标</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        
+                        <h3 id="window-input"> 输入控制</h3>
+                        
+                        <div class="api-table-wrapper">
+                            <table class="api-table" aria-label="Window 输入控制方法">
+                                <thead>
+                                    <tr>
+                                        <th>方法</th>
+                                        <th>返回类型</th>
+                                        <th>说明</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td><code><span class="func">setMouseCapture</span>(<span class="type">bool</span> <span class="param">capture</span>)</code></td>
+                                        <td><code><span class="func">Window</span>&amp;</code></td>
+                                        <td>设置鼠标捕获（锁定鼠标到窗口）</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        
+                        <h3 id="window-clipboard"> 剪贴板</h3>
+                        
+                        <div class="api-table-wrapper">
+                            <table class="api-table" aria-label="Window 剪贴板方法">
+                                <thead>
+                                    <tr>
+                                        <th>方法</th>
+                                        <th>返回类型</th>
+                                        <th>说明</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td><code><span class="func">setClipboardText</span>(<span class="type">const</span> std::string&amp; <span class="param">text</span>)</code></td>
+                                        <td><code><span class="type">bool</span></code></td>
+                                        <td>设置剪贴板文本（多字节）</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">getClipboardText</span>()</code></td>
+                                        <td><code>std::string</code></td>
+                                        <td>获取剪贴板文本（多字节）</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">setClipboardText</span>(<span class="type">const</span> std::wstring&amp; <span class="param">text</span>)</code></td>
+                                        <td><code><span class="type">bool</span></code></td>
+                                        <td>设置剪贴板文本（宽字符）</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">getClipboardTextW</span>()</code></td>
+                                        <td><code>std::wstring</code></td>
+                                        <td>获取剪贴板文本（宽字符）</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">hasClipboardText</span>() <span class="type">const</span></code></td>
+                                        <td><code><span class="type">bool</span></code></td>
+                                        <td>检查剪贴板是否有文本</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">getClipboardFiles</span>()</code></td>
+                                        <td><code>std::vector&lt;std::string&gt;</code></td>
+                                        <td>获取剪贴板中的文件列表</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">hasClipboardFiles</span>() <span class="type">const</span></code></td>
+                                        <td><code><span class="type">bool</span></code></td>
+                                        <td>检查剪贴板是否有文件</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">enableFileDrop</span>(<span class="type">bool</span> <span class="param">enable</span> = true)</code></td>
+                                        <td><code><span class="func">Window</span>&amp;</code></td>
+                                        <td>启用文件拖放支持</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        
+                        <h3 id="window-menu"> 菜单系统</h3>
+                        
+                        <div class="api-table-wrapper">
+                            <table class="api-table" aria-label="Window 菜单方法">
+                                <thead>
+                                    <tr>
+                                        <th>方法</th>
+                                        <th>返回类型</th>
+                                        <th>说明</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td><code><span class="func">setMenu</span>(<span class="func">HMENU</span> <span class="param">menu</span>)</code></td>
+                                        <td><code><span class="func">Window</span>&amp;</code></td>
+                                        <td>设置窗口菜单</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">createMenu</span>()</code></td>
+                                        <td><code><span class="func">HMENU</span></code></td>
+                                        <td>创建菜单</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">createPopupMenu</span>()</code></td>
+                                        <td><code><span class="func">HMENU</span></code></td>
+                                        <td>创建弹出菜单</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">appendMenuItem</span>(<span class="func">HMENU</span> <span class="param">menu</span>, <span class="type">const</span> <span class="type">char</span>* <span class="param">text</span>, <span class="type">int</span> <span class="param">id</span>, <span class="type">bool</span> <span class="param">enabled</span> = true)</code></td>
+                                        <td><code><span class="func">Window</span>&amp;</code></td>
+                                        <td>向菜单添加菜单项</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">appendMenuSeparator</span>(<span class="func">HMENU</span> <span class="param">menu</span>)</code></td>
+                                        <td><code><span class="func">Window</span>&amp;</code></td>
+                                        <td>向菜单添加分隔符</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">appendMenuPopup</span>(<span class="func">HMENU</span> <span class="param">menu</span>, <span class="type">const</span> <span class="type">char</span>* <span class="param">text</span>, <span class="func">HMENU</span> <span class="param">popupMenu</span>)</code></td>
+                                        <td><code><span class="func">Window</span>&amp;</code></td>
+                                        <td>向菜单添加子菜单</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">destroyMenu</span>(<span class="func">HMENU</span> <span class="param">menu</span>)</code></td>
+                                        <td><code><span class="func">Window</span>&amp;</code></td>
+                                        <td>销毁菜单</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        
+                        <div class="code"><button class="copy" type="button">复制</button><pre><code class="language-cpp"><span class="hljs-function">pa2d::Window <span class="hljs-title">window</span><span class="hljs-params">(<span class="hljs-number">800</span>, <span class="hljs-number">600</span>, <span class="hljs-string">"菜单示例"</span>)</span></span>;
+ 
+<span class="hljs-comment">// 创建主菜单</span>
+pa2d::Window::HMENU mainMenu = window.<span class="hljs-built_in">createMenu</span>();
+ 
+<span class="hljs-comment">// 创建文件子菜单</span>
+pa2d::Window::HMENU fileMenu = window.<span class="hljs-built_in">createPopupMenu</span>();
+window.<span class="hljs-built_in">appendMenuItem</span>(fileMenu, <span class="hljs-string">"新建(&amp;N)"</span>, <span class="hljs-number">1001</span>)
+      .<span class="hljs-built_in">appendMenuItem</span>(fileMenu, <span class="hljs-string">"打开(&amp;O)"</span>, <span class="hljs-number">1002</span>)
+      .<span class="hljs-built_in">appendMenuSeparator</span>(fileMenu)
+      .<span class="hljs-built_in">appendMenuItem</span>(fileMenu, <span class="hljs-string">"保存(&amp;S)"</span>, <span class="hljs-number">1003</span>)
+      .<span class="hljs-built_in">appendMenuItem</span>(fileMenu, <span class="hljs-string">"另存为(&amp;A)"</span>, <span class="hljs-number">1004</span>)
+      .<span class="hljs-built_in">appendMenuSeparator</span>(fileMenu)
+      .<span class="hljs-built_in">appendMenuItem</span>(fileMenu, <span class="hljs-string">"退出(&amp;X)"</span>, <span class="hljs-number">1005</span>);
+ 
+<span class="hljs-comment">// 创建编辑子菜单</span>
+pa2d::Window::HMENU editMenu = window.<span class="hljs-built_in">createPopupMenu</span>();
+window.<span class="hljs-built_in">appendMenuItem</span>(editMenu, <span class="hljs-string">"撤销(&amp;U)"</span>, <span class="hljs-number">2001</span>)
+      .<span class="hljs-built_in">appendMenuItem</span>(editMenu, <span class="hljs-string">"重做(&amp;R)"</span>, <span class="hljs-number">2002</span>)
+      .<span class="hljs-built_in">appendMenuSeparator</span>(editMenu)
+      .<span class="hljs-built_in">appendMenuItem</span>(editMenu, <span class="hljs-string">"剪切(&amp;T)"</span>, <span class="hljs-number">2003</span>)
+      .<span class="hljs-built_in">appendMenuItem</span>(editMenu, <span class="hljs-string">"复制(&amp;C)"</span>, <span class="hljs-number">2004</span>)
+      .<span class="hljs-built_in">appendMenuItem</span>(editMenu, <span class="hljs-string">"粘贴(&amp;P)"</span>, <span class="hljs-number">2005</span>);
+ 
+<span class="hljs-comment">// 将子菜单添加到主菜单</span>
+window.<span class="hljs-built_in">appendMenuPopup</span>(mainMenu, <span class="hljs-string">"文件(&amp;F)"</span>, fileMenu)
+      .<span class="hljs-built_in">appendMenuPopup</span>(mainMenu, <span class="hljs-string">"编辑(&amp;E)"</span>, editMenu);
+ 
+<span class="hljs-comment">// 设置窗口菜单</span>
+window.<span class="hljs-built_in">setMenu</span>(mainMenu);
+ 
+<span class="hljs-comment">// 菜单项点击处理</span>
+window.<span class="hljs-built_in">onMenu</span>([](<span class="hljs-type">int</span> menuId) {
+    <span class="hljs-keyword">switch</span> (menuId) {
+        <span class="hljs-keyword">case</span> <span class="hljs-number">1001</span>: std::cout &lt;&lt; <span class="hljs-string">"新建文件"</span> &lt;&lt; std::endl; <span class="hljs-keyword">break</span>;
+        <span class="hljs-keyword">case</span> <span class="hljs-number">1002</span>: std::cout &lt;&lt; <span class="hljs-string">"打开文件"</span> &lt;&lt; std::endl; <span class="hljs-keyword">break</span>;
+        <span class="hljs-keyword">case</span> <span class="hljs-number">1003</span>: std::cout &lt;&lt; <span class="hljs-string">"保存文件"</span> &lt;&lt; std::endl; <span class="hljs-keyword">break</span>;
+        <span class="hljs-keyword">case</span> <span class="hljs-number">1005</span>: std::cout &lt;&lt; <span class="hljs-string">"退出程序"</span> &lt;&lt; std::endl; <span class="hljs-keyword">break</span>;
+        <span class="hljs-keyword">case</span> <span class="hljs-number">2003</span>: std::cout &lt;&lt; <span class="hljs-string">"剪切"</span> &lt;&lt; std::endl; <span class="hljs-keyword">break</span>;
+        <span class="hljs-keyword">case</span> <span class="hljs-number">2004</span>: std::cout &lt;&lt; <span class="hljs-string">"复制"</span> &lt;&lt; std::endl; <span class="hljs-keyword">break</span>;
+        <span class="hljs-keyword">case</span> <span class="hljs-number">2005</span>: std::cout &lt;&lt; <span class="hljs-string">"粘贴"</span> &lt;&lt; std::endl; <span class="hljs-keyword">break</span>;
+    }
+});
+ 
+window.<span class="hljs-built_in">show</span>();
+window.<span class="hljs-built_in">waitForClose</span>();
+ 
+<span class="hljs-comment">// 清理菜单</span>
+window.<span class="hljs-built_in">destroyMenu</span>(mainMenu);</code></pre></div>
+                    </section>
+
+                    <!-- 事件结构体 -->
+                    <section id="event-structures" class="api-section">
+                        <h2> 事件结构体</h2>
+                        <p>定义键盘和鼠标事件的数据结构，用于事件回调函数。</p>
+                        
+                        <h3 id="keyevent-structure"> KeyEvent 键盘事件</h3>
+                        
+                        <div class="api-table-wrapper">
+                            <table class="api-table" aria-label="KeyEvent 结构体">
+                                <thead>
+                                    <tr>
+                                        <th>成员</th>
+                                        <th>类型</th>
+                                        <th>说明</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td><code><span class="param">key</span></code></td>
+                                        <td><code><span class="type">int</span></code></td>
+                                        <td>虚拟键码（如 VK_ESCAPE, VK_SPACE 等）</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="param">pressed</span></code></td>
+                                        <td><code><span class="type">bool</span></code></td>
+                                        <td>按键状态：true=按下，false=释放</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        
+                        <div class="code"><button class="copy" type="button">复制</button><pre><code class="language-cpp"><span class="hljs-comment">// Windows 虚拟键码（部分常用）</span>
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;windows.h&gt;</span>    <span class="hljs-comment">// 或包含 Windows 头文件以获取 VK_ 常量</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">define</span> VK_LBUTTON    0x01    <span class="hljs-comment">// 鼠标左键</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">define</span> VK_RBUTTON    0x02    <span class="hljs-comment">// 鼠标右键</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">define</span> VK_MBUTTON    0x04    <span class="hljs-comment">// 鼠标中键</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">define</span> VK_BACK       0x08    <span class="hljs-comment">// Backspace 键</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">define</span> VK_TAB        0x09    <span class="hljs-comment">// Tab 键</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">define</span> VK_RETURN     0x0D    <span class="hljs-comment">// Enter 键</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">define</span> VK_SHIFT      0x10    <span class="hljs-comment">// Shift 键</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">define</span> VK_CONTROL    0x11    <span class="hljs-comment">// Ctrl 键</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">define</span> VK_MENU       0x12    <span class="hljs-comment">// Alt 键</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">define</span> VK_ESCAPE     0x1B    <span class="hljs-comment">// Esc 键</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">define</span> VK_SPACE      0x20    <span class="hljs-comment">// 空格键</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">define</span> VK_PRIOR      0x21    <span class="hljs-comment">// Page Up</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">define</span> VK_NEXT       0x22    <span class="hljs-comment">// Page Down</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">define</span> VK_END        0x23    <span class="hljs-comment">// End 键</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">define</span> VK_HOME       0x24    <span class="hljs-comment">// Home 键</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">define</span> VK_LEFT       0x25    <span class="hljs-comment">// 左箭头</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">define</span> VK_UP         0x26    <span class="hljs-comment">// 上箭头</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">define</span> VK_RIGHT      0x27    <span class="hljs-comment">// 右箭头</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">define</span> VK_DOWN       0x28    <span class="hljs-comment">// 下箭头</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">define</span> VK_INSERT     0x2D    <span class="hljs-comment">// Insert 键</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">define</span> VK_DELETE     0x2E    <span class="hljs-comment">// Delete 键</span></span>
+ 
+<span class="hljs-comment">// 字母键 'A' - 'Z' 对应 0x41 - 0x5A</span>
+<span class="hljs-comment">// 数字键 '0' - '9' 对应 0x30 - 0x39</span>
+<span class="hljs-comment">// 功能键 F1 - F24 对应 0x70 - 0x87</span></code></pre></div>
+                        
+                        <h3 id="mouseevent-structure"> MouseEvent 鼠标事件</h3>
+                        
+                        <div class="api-table-wrapper">
+                            <table class="api-table" aria-label="MouseEvent 结构体">
+                                <thead>
+                                    <tr>
+                                        <th>成员</th>
+                                        <th>类型</th>
+                                        <th>说明</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td><code><span class="param">x</span>, <span class="param">y</span></code></td>
+                                        <td><code><span class="type">int</span></code></td>
+                                        <td>鼠标位置（窗口坐标）</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="param">button</span></code></td>
+                                        <td><code><span class="type">int</span></code></td>
+                                        <td>按钮标识符：0=左键, 1=右键, 2=中键, -1=滚轮, -2=移动, -3=离开</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="param">pressed</span></code></td>
+                                        <td><code><span class="type">bool</span></code></td>
+                                        <td>按钮按下/释放状态（对滚轮和移动事件无效）</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="param">wheelDelta</span></code></td>
+                                        <td><code><span class="type">int</span></code></td>
+                                        <td>滚轮增量（正值向前，负值向后）</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        
+                        <h3 id="event-callbacks"> 事件回调类型</h3>
+                        
+                        <div class="api-table-wrapper">
+                            <table class="api-table" aria-label="事件回调类型定义">
+                                <thead>
+                                    <tr>
+                                        <th>回调类型</th>
+                                        <th>函数签名</th>
+                                        <th>说明</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td><code><span class="func">KeyCallback</span></code></td>
+                                        <td><code>std::function&lt;void(<span class="type">const</span> <span class="func">KeyEvent</span>&amp;)&gt;</code></td>
+                                        <td>键盘事件回调</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">MouseCallback</span></code></td>
+                                        <td><code>std::function&lt;void(<span class="type">const</span> <span class="func">MouseEvent</span>&amp;)&gt;</code></td>
+                                        <td>鼠标事件回调</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">ResizeCallback</span></code></td>
+                                        <td><code>std::function&lt;void(<span class="type">int</span>, <span class="type">int</span>)&gt;</code></td>
+                                        <td>窗口尺寸改变回调</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">CloseCallback</span></code></td>
+                                        <td><code>std::function&lt;<span class="type">bool</span>()&gt;</code></td>
+                                        <td>窗口关闭回调（返回 false 阻止关闭）</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">CharCallback</span></code></td>
+                                        <td><code>std::function&lt;void(<span class="type">wchar_t</span>)&gt;</code></td>
+                                        <td>字符输入回调</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">FocusCallback</span></code></td>
+                                        <td><code>std::function&lt;void(<span class="type">bool</span>)&gt;</code></td>
+                                        <td>焦点变化回调（true=获得焦点，false=失去焦点）</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">MenuCallback</span></code></td>
+                                        <td><code>std::function&lt;void(<span class="type">int</span>)&gt;</code></td>
+                                        <td>菜单项点击回调</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">FileListCallback</span></code></td>
+                                        <td><code>std::function&lt;void(<span class="type">const</span> std::vector&lt;std::string&gt;&amp;)&gt;</code></td>
+                                        <td>文件列表回调（用于拖放和剪贴板）</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </section>
+
+                    <!-- 句柄类型 -->
+                    <section id="handle-types" class="api-section">
+                        <h2> 句柄类型</h2>
+                        <p>Windows 系统句柄的包装类型，避免与 windows.h 头文件冲突。</p>
+                        
+                        <h3 id="window-handle-types"> 窗口句柄类型</h3>
+                        
+                        <div class="api-table-wrapper">
+                            <table class="api-table" aria-label="Window 句柄类型定义">
+                                <thead>
+                                    <tr>
+                                        <th>类型别名</th>
+                                        <th>底层类型</th>
+                                        <th>说明</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td><code><span class="func">HWND</span></code></td>
+                                        <td><code><span class="type">void</span>*</code></td>
+                                        <td>窗口句柄</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">HMENU</span></code></td>
+                                        <td><code><span class="type">void</span>*</code></td>
+                                        <td>菜单句柄</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">HICON</span></code></td>
+                                        <td><code><span class="type">void</span>*</code></td>
+                                        <td>图标句柄</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">HCURSOR</span></code></td>
+                                        <td><code><span class="type">void</span>*</code></td>
+                                        <td>光标句柄</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">COLORREF</span></code></td>
+                                        <td><code><span class="type">unsigned</span> <span class="type">long</span></code></td>
+                                        <td>颜色引用（RGB 值）</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        
+                        <div class="code"><button class="copy" type="button">复制</button><pre><code class="language-cpp"><span class="hljs-comment">// 获取窗口句柄</span>
+<span class="hljs-function">pa2d::Window <span class="hljs-title">window</span><span class="hljs-params">(<span class="hljs-number">800</span>, <span class="hljs-number">600</span>)</span></span>;
+pa2d::Window::HWND hwnd = window.<span class="hljs-built_in">getHandle</span>();
+ 
+<span class="hljs-comment">// 使用系统函数时需要类型转换</span>
+<span class="hljs-meta">#<span class="hljs-keyword">ifdef</span> _WIN32</span>
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;windows.h&gt;</span></span>
+ 
+<span class="hljs-comment">// 将 pa2d::Window::HWND 转换为 Windows HWND</span>
+HWND winHwnd = <span class="hljs-built_in">static_cast</span>&lt;HWND&gt;(hwnd);
+ 
+<span class="hljs-comment">// 使用 Windows API</span>
+<span class="hljs-built_in">SetWindowTextW</span>(winHwnd, <span class="hljs-string">L"新的窗口标题"</span>);
+ 
+<span class="hljs-comment">// 将 Windows COLORREF 转换为 pa2d::Window::COLORREF</span>
+pa2d::Window::COLORREF bgColor = <span class="hljs-built_in">RGB</span>(<span class="hljs-number">255</span>, <span class="hljs-number">0</span>, <span class="hljs-number">0</span>); <span class="hljs-comment">// 红色背景</span>
+ 
+<span class="hljs-comment">// 渲染时使用颜色</span>
+window.<span class="hljs-built_in">render</span>(canvas, <span class="hljs-number">0</span>, <span class="hljs-number">0</span>, <span class="hljs-number">0</span>, <span class="hljs-number">0</span>, <span class="hljs-number">-1</span>, <span class="hljs-number">-1</span>, <span class="hljs-literal">true</span>, bgColor);
+<span class="hljs-meta">#<span class="hljs-keyword">endif</span></span></code></pre></div>
+                    </section>
+
+                    <!-- 系统函数 -->
+                    <section id="system-functions" class="api-section">
+                        <h2> 系统函数</h2>
+                        <p>全局系统信息查询函数。</p>
+                        
+                        <div class="api-table-wrapper">
+                            <table class="api-table" aria-label="系统函数">
+                                <thead>
+                                    <tr>
+                                        <th>函数</th>
+                                        <th>返回类型</th>
+                                        <th>说明</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td><code><span class="func">getGlobalMousePosition</span>()</code></td>
+                                        <td><code><span class="func">Point</span></code></td>
+                                        <td>获取全局鼠标位置（屏幕坐标）</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">getScreenSize</span>()</code></td>
+                                        <td><code><span class="func">Point</span></code></td>
+                                        <td>获取屏幕尺寸（像素）</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">getWorkAreaSize</span>()</code></td>
+                                        <td><code><span class="func">Point</span></code></td>
+                                        <td>获取工作区尺寸（排除任务栏）</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">getDpiScale</span>()</code></td>
+                                        <td><code><span class="type">double</span></code></td>
+                                        <td>获取 DPI 缩放比例</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        
+                        <div class="code"><button class="copy" type="button">复制</button><pre><code class="language-cpp"><span class="hljs-comment">// 获取系统信息</span>
+pa2d::Point mousePos = pa2d::<span class="hljs-built_in">getGlobalMousePosition</span>();
+std::cout &lt;&lt; <span class="hljs-string">"全局鼠标位置: ("</span> &lt;&lt; mousePos.x &lt;&lt; <span class="hljs-string">", "</span> &lt;&lt; mousePos.y &lt;&lt; <span class="hljs-string">")"</span> &lt;&lt; std::endl;
+ 
+pa2d::Point screenSize = pa2d::<span class="hljs-built_in">getScreenSize</span>();
+std::cout &lt;&lt; <span class="hljs-string">"屏幕尺寸: "</span> &lt;&lt; screenSize.x &lt;&lt; <span class="hljs-string">" x "</span> &lt;&lt; screenSize.y &lt;&lt; std::endl;
+ 
+pa2d::Point workArea = pa2d::<span class="hljs-built_in">getWorkAreaSize</span>();
+std::cout &lt;&lt; <span class="hljs-string">"工作区尺寸: "</span> &lt;&lt; workArea.x &lt;&lt; <span class="hljs-string">" x "</span> &lt;&lt; workArea.y &lt;&lt; std::endl;
+ 
+<span class="hljs-type">double</span> dpiScale = pa2d::<span class="hljs-built_in">getDpiScale</span>();
+std::cout &lt;&lt; <span class="hljs-string">"DPI 缩放比例: "</span> &lt;&lt; dpiScale &lt;&lt; std::endl;
+ 
+<span class="hljs-comment">// 根据屏幕尺寸创建窗口</span>
+<span class="hljs-type">int</span> windowWidth = <span class="hljs-built_in">static_cast</span>(screenSize.x * <span class="hljs-number">0.8</span>);
+<span class="hljs-type">int</span> windowHeight = <span class="hljs-built_in">static_cast</span>(screenSize.y * <span class="hljs-number">0.8</span>);
+<span class="hljs-function">pa2d::Window <span class="hljs-title">window</span><span class="hljs-params">(windowWidth, windowHeight, <span class="hljs-string">"自适应窗口"</span>)</span></span>;
+ 
+<span class="hljs-comment">// 将窗口居中</span>
+<span class="hljs-type">int</span> centerX = <span class="hljs-built_in">static_cast</span>((screenSize.x - windowWidth) / <span class="hljs-number">2</span>);
+<span class="hljs-type">int</span> centerY = <span class="hljs-built_in">static_cast</span>((screenSize.y - windowHeight) / <span class="hljs-number">2</span>);
+window.<span class="hljs-built_in">setPosition</span>(centerX, centerY);
+ 
+window.<span class="hljs-built_in">show</span>();
+window.<span class="hljs-built_in">waitForClose</span>();</code></pre></div>
+                    </section>
+                    
+                
+  </article>
+</main>
+<footer>
+  <div class="wrap foot-in">
+    <span>© 2026 PrismArch · PA2D 1.0</span>
+    <span class="foot-links"><a href="../../">首页</a><a href="../../docs/">文档</a><a href="../../devlog/">开发日志</a><a href="/">旧版站点</a></span>
+  </div>
+</footer>
+<script src="../../assets/api-docs.js" defer></script>
+</body>
+</html>

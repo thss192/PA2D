@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>开发日志 · PrismArch PA2D</title>
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/site.css">
+<style>
+  .log-entry { border: 1px solid var(--line); border-radius: 16px; background: var(--panel); padding: 26px 28px; margin-top: 26px; }
+  .log-head { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; border-bottom: 1px solid var(--line); padding-bottom: 16px; margin-bottom: 18px; }
+  .log-head h2 { margin: 0; font-size: 20px; }
+  .log-date { font: 12.5px var(--mono); color: var(--fg-dim); border: 1px solid var(--line); padding: 3px 8px; border-radius: 6px; }
+  .log-tag { font: 11.5px var(--mono); color: var(--c-cyan); border: 1px solid #23414a; background: #0d1a1e; padding: 3px 8px; border-radius: 6px; }
+  .log-entry h3 { font-size: 15px; margin: 22px 0 8px; color: #dbe3ec; }
+  .log-entry h3:first-of-type { margin-top: 4px; }
+  .log-entry p, .log-entry li { color: #b8c0cc; font-size: 14px; line-height: 1.75; }
+  .log-entry ul { padding-left: 20px; margin: 6px 0; }
+  .log-entry code { font-family: var(--mono); font-size: 12.5px; background: #141922; border: 1px solid var(--line); padding: 1px 5px; border-radius: 4px; }
+  .roadmap { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; margin-top: 10px; }
+  .roadmap div { border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; background: #0d1015; }
+  .roadmap strong { display: block; color: var(--fg); margin-bottom: 4px; font-size: 13.5px; }
+  .roadmap span { color: var(--fg-dim); font-size: 13px; line-height: 1.6; }
+  @media (max-width: 700px) { .roadmap { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+
+<nav class="nav">
+  <div class="wrap nav-in">
+    <a class="brand" href="../"><span class="brand-mark"></span>PrismArch</a>
+    <div class="nav-links">
+      <a href="../">首页</a>
+      <a href="../docs/">文档</a>
+      <a href="../examples/">示例</a>
+      <a href="../playground/">Playground</a>
+      <a href="../#download">下载</a>
+      <a class="nav-cta" href="../playground/">开始写代码</a>
+    </div>
+  </div>
+</nav>
+
+<main class="wrap" style="padding:48px 0 80px">
+  <span class="eyebrow"><span class="dot"></span>Changelog</span>
+  <h1 class="title" style="font-size:clamp(28px,3.4vw,40px)">开发日志</h1>
+  <p class="lede">版本发布、已知限制与下一步计划。旧版日志仍在 <a href="/devLogs.html">/devLogs.html</a>。</p>
+
+  <article class="log-entry">
+    <div class="log-head">
+      <h2>1.0.0-beta1 发布</h2>
+      <span class="log-date">2025-12-20</span>
+      <span class="log-tag">6 updates</span>
+    </div>
+
+    <h3>当前版本</h3>
+    <p>支持图形绘制、图像处理、文本渲染与窗口管理等基础功能，基本可以满足实验性的创意开发需求。</p>
+    <p>安装方式：可以用安装程序把 PA2D 配置进 Visual Studio，也可以直接用 lib 文件参与编译。
+      头文件可以从<a href="../#download">下载区</a>获取。</p>
+
+    <h3>版本规划</h3>
+    <div class="roadmap">
+      <div>
+        <strong>CMake 构建</strong>
+        <span>改用 CMake 管理多文件结构，便于维护和扩展。</span>
+      </div>
+      <div>
+        <strong>开源与贡献</strong>
+        <span>公开 CMake 组织好的源码，补齐库开发的各个组件，接受 issue 与 PR。</span>
+      </div>
+    </div>
+
+    <h3>使用须知</h3>
+    <ul>
+      <li><strong>API 尚不稳定</strong>：后续版本可能有较大变动，建议锁定当前 lib 版本，仅用于实验性开发。</li>
+      <li><strong>反馈</strong>：bug 与建议请提交到 <a href="https://github.com/thss192/PA2D/issues" target="_blank" rel="noopener">GitHub Issues</a>。</li>
+    </ul>
+  </article>
+</main>
+
+<footer>
+  <div class="wrap foot-in">
+    <span>© 2026 PrismArch · PA2D 1.0</span>
+    <span class="foot-links"><a href="../">首页</a><a href="../docs/">文档</a><a href="../devlog/">开发日志</a><a href="/">旧版站点</a></span>
+  </div>
+</footer>
+</body>
+</html>

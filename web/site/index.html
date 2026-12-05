@@ -1,0 +1,427 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PrismArch · PA2D — C++ 光栅库，直接跑在浏览器里</title>
+<meta name="description" content="PA2D 是一个 CPU 软件 2D 光栅库。通过 Emscripten + SIMDe，它现在可以在浏览器里以 60fps 运行真实的 C++ 代码。">
+<link rel="icon" href="./assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="./assets/site.css">
+</head>
+<body>
+
+<nav class="nav">
+  <div class="wrap nav-in">
+    <a class="brand" href="./"><span class="brand-mark"></span>PrismArch</a>
+    <div class="nav-links">
+      <a class="active" href="./">首页</a>
+      <a href="./docs/">文档</a>
+      <a href="./examples/">示例</a>
+      <a href="./playground/">Playground</a>
+      <a href="#download">下载</a>
+      <a class="nav-cta" href="./playground/">开始写代码</a>
+    </div>
+  </div>
+</nav>
+
+<header class="hero wrap">
+  <span class="eyebrow"><span class="dot"></span>PA2D 1.0 · Web Runtime</span>
+  <h1 class="title">把 C++ 光栅库<br><span class="g">直接放进浏览器</span></h1>
+  <p class="lede">
+    PA2D 是一个不依赖显卡的 CPU 软件 2D 光栅库 —— 画布、图形、文字、窗口。
+    现在它通过 Emscripten 与 wasm SIMD 运行在网页里：同一份 C++ 源码，同一套 API，
+    零后端渲染成本。
+  </p>
+  <div class="actions">
+    <a class="btn btn-primary" href="./playground/">打开 Playground →</a>
+    <a class="btn" href="./docs/">阅读文档</a>
+    <span class="hint">无需安装 · 浏览器直接运行</span>
+  </div>
+
+  <div class="stage-wrap" id="lab">
+    <div class="stage">
+      <div class="stage-bar">
+        <span class="lights"><i></i><i></i><i></i></span>
+        <span class="stage-tabs">
+          <button class="lab-tab on" data-view="game">游戏</button>
+          <button class="lab-tab" data-view="code">代码</button>
+        </span>
+        <span class="status" id="hero-status" data-kind="run">初始化中…</span>
+      </div>
+      <div class="stage-body">
+        <canvas id="hero-canvas" width="800" height="600" tabindex="0"></canvas>
+        <div class="stage-code" id="stage-code" hidden>
+          <div class="gutter"><div id="hero-gutter-inner"></div></div>
+          <textarea id="hero-editor" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>
+        </div>
+      </div>
+      <div class="stage-foot">
+        <span class="stage-hint" id="stage-hint">点击画面：← → 移动挡板，空格发球</span>
+        <span class="stage-tools">
+          <span class="fps-pill" id="hero-fps">– fps</span>
+          <button class="mini primary" id="stage-run" hidden>运行代码</button>
+          <button class="mini" id="stage-reset" hidden>恢复示例</button>
+          <button class="mini touch" data-key="37" aria-label="左移">←</button>
+          <button class="mini touch" data-key="39" aria-label="右移">→</button>
+          <button class="mini touch" data-key="32" aria-label="发球">发球</button>
+        </span>
+      </div>
+    </div>
+  </div>
+
+  <div class="metrics">
+    <div class="metric"><div class="n">54–60 fps</div><div class="l">800×600 实机渲染 · 页面右下角实时显示</div></div>
+    <div class="metric"><div class="n">0</div><div class="l">后端渲染开销</div></div>
+    <div class="metric"><div class="n">4 / 921,600</div><div class="l">与原生 AVX2 输出的通道差异</div></div>
+    <div class="metric"><div class="n">3×</div><div class="l">相对原生 AVX2 的帧耗时</div></div>
+  </div>
+</header>
+
+<section class="wrap">
+  <div class="section-head">
+    <h2>为网页重新接上的底层</h2>
+    <p>只替换了 4 个平台相关文件，核心光栅代码一行没改。</p>
+  </div>
+  <div class="grid-3">
+    <div class="card">
+      <span class="k">Raster</span>
+      <h3>CPU 软件光栅</h3>
+      <p>圆、圆角矩形、多边形、贝塞尔、渐变、混合模式全部在 CPU 上完成，不依赖 GPU，也不受 WebGL 驱动差异影响。</p>
+    </div>
+    <div class="card">
+      <span class="k">SIMD</span>
+      <h3>AVX2 → wasm SIMD</h3>
+      <p>用 SIMDe 把 105 个 AVX2 intrinsic 映射到 <code>-msimd128</code>。同一份源码，原生与浏览器共用。</p>
+    </div>
+    <div class="card">
+      <span class="k">Text</span>
+      <h3>真实系统字体</h3>
+      <p>GDI+ 换成 Canvas2D：中文、粗体、斜体、下划线、旋转都可用，不需要打包字体文件。</p>
+    </div>
+    <div class="card">
+      <span class="k">Window</span>
+      <h3>同步窗口语义</h3>
+      <p><code>render()</code> 会等页面真正画完再返回，<code>waitForClose()</code> 不会冻结标签页，示例代码无需改写。</p>
+    </div>
+    <div class="card">
+      <span class="k">Runtime</span>
+      <h3>Worker + 共享内存</h3>
+      <p>渲染跑在 Worker，帧通过 SharedArrayBuffer 交给主线程，输入通过环形缓冲回传，主线程始终可交互。</p>
+    </div>
+    <div class="card">
+      <span class="k">Deploy</span>
+      <h3>纯静态托管</h3>
+      <p>站点只需 nginx 与两个响应头（COOP/COEP）。没有渲染服务器，没有 GPU 队列。</p>
+    </div>
+  </div>
+</section>
+
+<section class="wrap">
+  <div class="split">
+    <div>
+      <div class="section-head">
+        <h2>你熟悉的 PA2D API</h2>
+        <p>桌面端写的代码，几乎可以原样搬进浏览器。</p>
+      </div>
+      <p style="color:var(--fg-dim)">
+        窗口、画布、事件回调和绘图调用保持不变。平台层在编译期被替换，
+        业务代码不需要 <code>#ifdef</code>。
+      </p>
+      <p><a href="./docs/">查看完整 API 文档 →</a></p>
+    </div>
+    <div class="code-card">
+      <div class="code-head">
+        <span>hello_window.cpp</span>
+        <button class="copy" data-copy="hello">复制</button>
+      </div>
+<pre class="code" id="hello"><code><span class="tok-c">// 桌面端与浏览器通用</span>
+#include &lt;pa2d.h&gt;
+using namespace pa2d;
+
+int main() {
+    Window win(800, 600, <span class="tok-s">"Prism"</span>);
+    Canvas canvas(800, 600, <span class="tok-n">0xFF0B0C10</span>);
+
+    <span class="tok-k">while</span> (!win.isClosed()) {
+        canvas.clear(<span class="tok-n">0xFF0B0C10</span>);
+        canvas.circle(<span class="tok-n">400</span>, <span class="tok-n">300</span>, <span class="tok-n">160</span>,
+                      <span class="tok-n">0xCC6EE7F9</span>_fill + 1_w);
+        canvas.text(<span class="tok-n">32</span>, <span class="tok-n">32</span>, <span class="tok-s">"Hello, PA2D"</span>,
+                    <span class="tok-n">32</span>, <span class="tok-n">0xFFF3F4F6</span>, FontStyle::Bold);
+        win.render(canvas);
+    }
+}</code></pre>
+    </div>
+  </div>
+</section>
+
+<section class="wrap" id="shots">
+  <div class="section-head">
+    <h2>真实运行效果</h2>
+    <p>下面都是 PA2D 在 Windows 上跑出来的窗口，不是设计稿。</p>
+  </div>
+  <div class="shots">
+    <figure class="shot">
+      <img src="./assets/shots/circle.png" alt="绘制一个圆的示例窗口" loading="lazy">
+      <figcaption>绘制一个圆 · 抗锯齿填充</figcaption>
+    </figure>
+    <figure class="shot">
+      <img src="./assets/shots/chain.png" alt="链式调用示例窗口" loading="lazy">
+      <figcaption>链式调用 · 样式与描边</figcaption>
+    </figure>
+    <figure class="shot">
+      <img src="./assets/shots/clock.png" alt="实时时钟示例窗口" loading="lazy">
+      <figcaption>实时时钟 · 逐帧重绘</figcaption>
+    </figure>
+    <figure class="shot">
+      <img src="./assets/shots/multi-window.gif" alt="多窗口示例动画" loading="lazy">
+      <figcaption>多窗口 · 每个窗口独立事件循环</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="wrap" id="download">
+  <div class="section-head">
+    <h2>下载</h2>
+    <p>桌面端是一个头文件加一个库；浏览器端不需要安装任何东西。</p>
+  </div>
+  <div class="grid-3">
+    <div class="card">
+      <span class="k">Header</span>
+      <h3>pa2d.h</h3>
+      <p>完整公开接口：Canvas、Window、Shape 与文本系统，C++14 起可用，无第三方依赖。</p>
+      <p style="margin-top:14px"><a class="btn-dl" href="./assets/downloads/pa2d.h" download>下载头文件</a></p>
+    </div>
+    <div class="card">
+      <span class="k">Windows</span>
+      <h3>1.0.0-beta1 示例包</h3>
+      <p>可直接双击运行的示例程序，用来对照文档里的绘制效果。</p>
+      <p style="margin-top:14px"><a class="btn-dl" href="/pa2d-1.0.0-beta1.exe" download>下载 .exe</a></p>
+    </div>
+    <div class="card">
+      <span class="k">Source</span>
+      <h3>源码与 Web 移植</h3>
+      <p>库源码、Emscripten 构建脚本，以及本站正在用的浏览器运行时。</p>
+      <p style="margin-top:14px"><a class="btn-dl" href="https://github.com/thss192/PA2D" target="_blank" rel="noopener">GitHub →</a></p>
+    </div>
+  </div>
+</section>
+
+<section class="wrap">
+  <div class="section-head">
+    <h2>下一步</h2>
+    <p>从示例开始，或者直接打开 Playground 改代码。</p>
+  </div>
+  <div class="grid-3">
+    <div class="card">
+      <span class="k">01</span>
+      <h3>快速开始</h3>
+      <p>下载 PA2D、编译第一个窗口，并了解 Web 端的构建参数。</p>
+      <p style="margin-top:12px"><a href="./docs/#quickstart">阅读 →</a></p>
+    </div>
+    <div class="card">
+      <span class="k">02</span>
+      <h3>API 参考</h3>
+      <p>Canvas、图形样式、文字排版、窗口事件与裁剪栈。</p>
+      <p style="margin-top:12px"><a href="./docs/#canvas">阅读 →</a></p>
+    </div>
+    <div class="card">
+      <span class="k">03</span>
+      <h3>在线实验</h3>
+      <p>在浏览器里改 C++、编译、运行，并把结果分享给别人。</p>
+      <p style="margin-top:12px"><a href="./playground/">打开 Playground →</a></p>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap foot-in">
+    <span>© 2026 PrismArch · PA2D 1.0</span>
+    <span class="foot-links">
+      <a href="./docs/">文档</a>
+      <a href="#download">下载</a>
+      <a href="./playground/">Playground</a>
+      <a href="./devlog/">开发日志</a><a href="/">旧版站点</a>
+    </span>
+  </div>
+</footer>
+
+<script type="module">
+  import { startPlayground, startLegacy } from './assets/runtime/main.js';
+
+  const canvas = document.getElementById('hero-canvas');
+  const statusEl = document.getElementById('hero-status');
+  const fpsEl = document.getElementById('hero-fps');
+  const editor = document.getElementById('hero-editor');
+  const codePanel = document.getElementById('stage-code');
+  const gutterInner = document.getElementById('hero-gutter-inner');
+  const hint = document.getElementById('stage-hint');
+  const runBtn = document.getElementById('stage-run');
+  const resetBtn = document.getElementById('stage-reset');
+  const tabs = [...document.querySelectorAll('.lab-tab')];
+  const touchBtns = [...document.querySelectorAll('.touch')];
+
+  let src = '';
+  let originalSrc = '';
+  let running = null;
+  let dirty = false;
+  let view = 'game';
+
+  // 旧设备可能没有 WASM SIMD / SharedArrayBuffer
+  const CAP = (() => {
+    let simd = false;
+    try {
+      simd = WebAssembly.validate(new Uint8Array([
+        0, 97, 115, 109, 1, 0, 0, 0, 1, 4, 1, 96, 0, 0, 3, 2, 1, 0,
+        10, 9, 1, 7, 0, 65, 0, 253, 15, 26, 11,
+      ]));
+    } catch {}
+    return { simd, sab: typeof SharedArrayBuffer !== 'undefined' };
+  })();
+  if (new URLSearchParams(location.search).has('nosimd')) CAP.simd = false;
+  const gameUrl = (ext) => `./assets/build/game${!CAP.sab ? '-legacy' : CAP.simd ? '' : '-scalar'}.${ext}`;
+  const start = (opts) => (CAP.sab ? startPlayground : startLegacy)(opts);
+
+  const setStatus = (text, kind = 'run') => {
+    statusEl.textContent = text;
+    statusEl.dataset.kind = kind;
+  };
+
+  function updateGutter() {
+    const n = editor.value.split('\n').length;
+    if (gutterInner.dataset.n === String(n)) return;
+    gutterInner.dataset.n = String(n);
+    let out = '';
+    for (let i = 1; i <= n; i++) out += i + '\n';
+    gutterInner.textContent = out;
+  }
+  const syncGutter = () => { gutterInner.style.transform = `translateY(${-editor.scrollTop}px)`; };
+  editor.addEventListener('scroll', syncGutter);
+  editor.addEventListener('input', () => {
+    dirty = editor.value.trim() !== src.trim();
+    updateGutter();
+  });
+
+  async function launch(jsUrl, wasmUrl) {
+    if (running && running.stop) { try { running.stop(); } catch {} }
+    setStatus(CAP.sab ? '启动中…' : '启动中（兼容模式）…');
+    running = await start({
+      canvas, status: null, jsUrl, wasmUrl, assets: [], onLog: () => {},
+      onFps: (fps) => { fpsEl.textContent = fps + ' fps'; },
+    });
+    running.worker.addEventListener('message', (e) => {
+      if (e.data.type === 'canvas') setStatus(`运行中 · ${e.data.w}×${e.data.h}`);
+      if (e.data.type === 'exit') setStatus(e.data.code === 0 ? '已退出' : `退出 ${e.data.code}`, 'err');
+    });
+    if (!CAP.sab) {
+      const h = document.getElementById('stage-hint');
+      if (h) h.textContent = '兼容模式：无共享内存，帧率较低（约 15–30fps），但可以正常玩';
+    }
+  }
+
+  async function compileAndRun() {
+    if (!dirty) return true;
+    setStatus('编译中…');
+    try {
+      const res = await fetch('./api/compile', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ code: editor.value, mode: !CAP.sab ? 'legacy' : CAP.simd ? 'simd' : 'scalar' }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setStatus(data.error || `编译失败 (${res.status})`, 'err');
+        if (data.log) console.warn(data.log);
+        return false;
+      }
+      src = editor.value;
+      dirty = false;
+      await launch(data.js, data.wasm);
+      return true;
+    } catch (e) {
+      setStatus('编译服务不可用', 'err');
+      return false;
+    }
+  }
+
+  async function show(next) {
+    view = next;
+    const isGame = next === 'game';
+    tabs.forEach((t) => t.classList.toggle('on', t.dataset.view === next));
+    canvas.hidden = !isGame;
+    codePanel.hidden = isGame;
+    runBtn.hidden = isGame;
+    resetBtn.hidden = isGame;
+    touchBtns.forEach((b) => { b.hidden = !isGame; });
+    if (isGame) {
+      hint.textContent = '点击画面：← → 移动挡板，空格发球';
+      if (dirty) {
+        const ok = await compileAndRun();
+        if (!ok) { await show('code'); return; }
+      }
+      canvas.focus();
+    } else {
+      hint.textContent = '改完代码，点「游戏」或「运行代码」重新编译运行';
+      updateGutter();
+      editor.focus();
+    }
+  }
+
+  tabs.forEach((t) => t.addEventListener('click', () => show(t.dataset.view)));
+  runBtn.addEventListener('click', async () => { await compileAndRun(); show('game'); });
+  resetBtn.addEventListener('click', () => {
+    editor.value = originalSrc;
+    dirty = editor.value.trim() !== src.trim();
+    updateGutter();
+    setStatus(dirty ? '已恢复示例 · 切回游戏会重新编译' : '已是最初的示例');
+  });
+
+  canvas.addEventListener('pointerdown', () => canvas.focus());
+
+  touchBtns.forEach((btn) => {
+    const vk = Number(btn.dataset.key);
+    let downAt = 0;
+    const down = (e) => {
+      e.preventDefault();
+      downAt = performance.now();
+      if (running && running.key) running.key(vk, true);
+    };
+    const up = (e) => {
+      e.preventDefault();
+      const release = () => { if (running && running.key) running.key(vk, false); };
+      const dt = performance.now() - downAt;
+      // 轻点也要至少保持 130ms，否则可能落在两帧之间、程序读不到按键
+      if (dt < 130) setTimeout(release, 130 - dt); else release();
+    };
+    btn.addEventListener('pointerdown', down);
+    btn.addEventListener('pointerup', up);
+    btn.addEventListener('pointerleave', up);
+    btn.addEventListener('pointercancel', up);
+  });
+
+  try {
+    const r = await fetch('./assets/game-src.txt', { cache: 'no-store' });
+    originalSrc = await r.text();
+    src = originalSrc;
+  } catch {
+    originalSrc = src = '// 示例源码加载失败，请刷新页面';
+  }
+  editor.value = originalSrc;
+  updateGutter();
+  try {
+    await launch(gameUrl('js'), gameUrl('wasm'));
+  } catch (e) {
+    setStatus('运行失败', 'err');
+    console.error(e);
+  }
+
+  const btn = document.querySelector('.copy');
+  btn && btn.addEventListener('click', async () => {
+    const text = document.getElementById('hello').innerText;
+    try { await navigator.clipboard.writeText(text); btn.textContent = '已复制'; }
+    catch { btn.textContent = '复制失败'; }
+    setTimeout(() => { btn.textContent = '复制'; }, 1400);
+  });
+</script>
+</body>
+</html>

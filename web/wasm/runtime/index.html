@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PA2D Playground</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; display: grid; place-items: center;
+    background: radial-gradient(1200px 700px at 20% -10%, #16203a 0%, #0a0c10 55%, #07080b 100%);
+    color: #e5e7eb; font: 14px/1.6 ui-sans-serif, "Segoe UI", "Microsoft YaHei", sans-serif;
+  }
+  .wrap { width: min(920px, 94vw); padding: 28px 0 40px; }
+  .head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 14px; }
+  .head h1 { font-size: 18px; margin: 0; letter-spacing: .04em; }
+  .head .sub { color: #6b7280; font-size: 12px; }
+  .bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+  #status { font-size: 12px; color: #9ca3af; display: inline-flex; align-items: center; gap: 8px; }
+  #status::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #6b7280; }
+  #status[data-kind="run"]::before { background: #34d399; box-shadow: 0 0 10px #34d399; }
+  #status[data-kind="err"]::before { background: #f87171; }
+  #status[data-kind="done"]::before { background: #60a5fa; }
+  button {
+    border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.04);
+    color: #e5e7eb; border-radius: 8px; padding: 6px 12px; font-size: 12px; cursor: pointer;
+  }
+  button:hover { background: rgba(255,255,255,.09); }
+  .stage {
+    position: relative; border-radius: 14px; overflow: hidden;
+    border: 1px solid rgba(255,255,255,.1);
+    box-shadow: 0 30px 80px -30px rgba(0,0,0,.9), 0 0 0 1px rgba(110,231,249,.05);
+    background: #0b0c10;
+  }
+  canvas { display: block; width: 100%; height: auto; outline: none; }
+  #log { max-height: 110px; overflow: auto; margin: 12px 0 0; font: 12px/1.5 ui-monospace, Consolas, monospace; color: #7d8590; white-space: pre-wrap; }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="head">
+      <h1>PA2D · Web Runtime</h1>
+      <span class="sub">真实光栅核心 / SharedArrayBuffer + wasm SIMD</span>
+    </div>
+    <div class="bar">
+      <span id="status">准备中…</span>
+      <button id="close">关闭窗口</button>
+    </div>
+    <div class="stage">
+      <canvas id="screen" width="800" height="600"></canvas>
+    </div>
+    <pre id="log"></pre>
+  </div>
+  <script type="module">
+    import { startPlayground } from './main.js';
+    const log = document.getElementById('log');
+    const onLog = (kind, text) => {
+      log.textContent += (kind === 'err' ? '! ' : '· ') + text + '\n';
+      log.scrollTop = log.scrollHeight;
+    };
+    window.__pa2d = await startPlayground({
+      canvas: document.getElementById('screen'),
+      status: document.getElementById('status'),
+      closeBtn: document.getElementById('close'),
+      jsUrl: '../../build/demo.js',
+      wasmUrl: '../../build/demo.wasm',
+      assets: [],
+      onLog,
+    }).catch((e) => onLog('err', String(e)));
+  </script>
+</body>
+</html>

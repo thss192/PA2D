@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>文档 · PrismArch PA2D</title>
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+
+<nav class="nav">
+  <div class="wrap nav-in">
+    <a class="brand" href="../"><span class="brand-mark"></span>PrismArch</a>
+    <div class="nav-links">
+      <a href="../">首页</a>
+      <a class="active" href="./">文档</a>
+      <a href="../examples/">示例</a>
+      <a href="../playground/">Playground</a>
+      <a href="../#download">下载</a>
+      <a class="nav-cta" href="../playground/">开始写代码</a>
+    </div>
+  </div>
+</nav>
+
+<div class="wrap docs">
+  <aside class="side">
+    <h4>开始</h4>
+    <a href="#quickstart">快速开始</a>
+    <a href="#web">在浏览器中运行</a>
+    <h4>绘图</h4>
+    <a href="#canvas">Canvas</a>
+    <a href="#shapes">图形与样式</a>
+    <a href="#text">文字</a>
+    <a href="#blend">图像与混合</a>
+    <h4>窗口</h4>
+    <a href="#window">Window</a>
+    <a href="#events">事件与输入</a>
+    <h4>参考</h4>
+    <a href="./api/">API 参考（逐方法）</a>
+    <a href="#api-ref">迁移说明</a>
+    <a href="#limits">限制与差异</a>
+  </aside>
+
+  <main class="doc">
+    <h2 id="quickstart">快速开始</h2>
+    <p>PA2D 是 header + source 的 C++ 库（C++14 起），没有任何第三方依赖。桌面端使用 Win32 + GDI+，Web 端使用 Emscripten + Canvas2D。</p>
+<pre><code>git clone https://github.com/thss192/PA2D
+# 或者直接下载 PASDK 压缩包
+
+mkdir build &amp;&amp; cd build
+cmake .. -DCMAKE_BUILD_TYPE=Release
+cmake --build . --config Release</code></pre>
+    <p>只想要头文件？<a href="../assets/downloads/pa2d.h" download>下载 pa2d.h</a>；Windows 可执行示例见
+      <a href="../#download">首页下载区</a>。</p>
+    <p>最小程序：</p>
+<pre><code>#include &lt;pa2d.h&gt;
+using namespace pa2d;
+
+int main() {
+    Window win(800, 600, "Hello");
+    Canvas canvas(800, 600, 0xFF0B0C10);
+    win.show();
+    while (!win.isClosed()) {
+        canvas.clear(0xFF0B0C10);
+        canvas.circle(400, 300, 120, 0xCC6EE7F9_fill + 1_w);
+        win.render(canvas);
+    }
+}</code></pre>
+
+    <h2 id="web">在浏览器中运行</h2>
+    <p>Web 端把平台相关的 4 个文件替换为浏览器实现，核心光栅代码完全不变：</p>
+    <table>
+      <tr><th>桌面</th><th>Web</th></tr>
+      <tr><td><code>window.cpp</code>（HWND）</td><td>Worker + SharedArrayBuffer，<code>&lt;canvas&gt;</code> 由主线程持有</td></tr>
+      <tr><td><code>draw_text.cpp</code>（GDI+）</td><td>OffscreenCanvas 2D，系统字体与中文回退</td></tr>
+      <tr><td><code>image_loader.cpp</code>（WIC）</td><td>浏览器解码，预先加载到 Worker 缓存</td></tr>
+      <tr><td><code>version.cpp</code>（CPUID）</td><td>no-op，wasm SIMD 由引擎保证</td></tr>
+    </table>
+    <div class="note">
+      页面必须返回 <code>Cross-Origin-Opener-Policy: same-origin</code> 与
+      <code>Cross-Origin-Embedder-Policy: require-corp</code>，否则 <code>SharedArrayBuffer</code> 不可用。
+    </div>
+    <p>编译参数（Emscripten）：</p>
+<pre><code>em++ -O2 -msimd128 -std=c++17 \
+  -include cstddef -I wasm/compat -I simde -I pa2d/include -I pa2d/src \
+  -sALLOW_MEMORY_GROWTH=1 -sEXPORTED_FUNCTIONS=['_main','_malloc','_free'] \
+  demo.cpp pa2d/src/*.cpp wasm/platform/*.cpp -o demo.js</code></pre>
+
+    <h2 id="canvas">Canvas</h2>
+    <p><code>Canvas</code> 持有一块 RGBA 缓冲区，所有绘制都是 CPU 上的立即操作，没有重绘队列。</p>
+    <table>
+      <tr><th>方法</th><th>说明</th></tr>
+      <tr><td><code>Canvas(w, h, bg)</code></td><td>创建画布，<code>bg</code> 为 ARGB 颜色</td></tr>
+      <tr><td><code>clear(color)</code></td><td>整块填充</td></tr>
+      <tr><td><code>at(x, y)</code></td><td>读写单个像素（<code>Color</code>）</td></tr>
+      <tr><td><code>blit(src, x, y)</code></td><td>直接拷贝，不混合</td></tr>
+      <tr><td><code>loadImage(path)</code></td><td>加载图片到画布</td></tr>
+      <tr><td><code>resize / crop / scaled / rotated</code></td><td>尺寸与几何变换</td></tr>
+      <tr><td><code>getBuffer()</code></td><td>访问底层 <code>Buffer</code></td></tr>
+    </table>
+
+    <h2 id="shapes">图形与样式</h2>
+    <p><code>Style</code> 同时描述填充与描边；<code>_fill</code> / <code>_stroke</code> 字面量让写法更短。</p>
+<pre><code>canvas.rect(40, 40, 200, 120, 0xCC6EE7F9_fill + 2_w);       // 填充 + 2px 描边
+canvas.circle(400, 300, 90, Style().stroke(0xFFFBBF24).width(3));
+canvas.triangle(500, 120, 620, 320, 380, 320, 0x99A78BFA_fill);
+canvas.line(60, 500, 740, 500, 0x66FFFFFF_fill + 1_w);
+canvas.sector(400, 300, 160, -30, 120, 0x55FBBF24_fill);</code></pre>
+    <table>
+      <tr><th>调用</th><th>说明</th></tr>
+      <tr><td><code>rect(x, y, w, h, style)</code></td><td>轴对齐矩形</td></tr>
+      <tr><td><code>rect(cx, cy, w, h, angle, style)</code></td><td>旋转矩形（角度制）</td></tr>
+      <tr><td><code>circle(cx, cy, r, style)</code></td><td>圆</td></tr>
+      <tr><td><code>ellipse(cx, cy, w, h[, angle], style)</code></td><td>椭圆</td></tr>
+      <tr><td><code>triangle(ax, ay, bx, by, cx, cy, style)</code></td><td>三角形</td></tr>
+      <tr><td><code>sector(cx, cy, r, start, end, style)</code></td><td>扇形，角度制</td></tr>
+      <tr><td><code>line / polyline / polygon</code></td><td>线段与折线、多边形</td></tr>
+    </table>
+
+    <h2 id="text">文字</h2>
+    <p>Web 端文字由 Canvas2D 光栅化后按 alpha 混合回 PA2D 缓冲区，因此颜色、透明度和裁剪都走同一套管线。</p>
+<pre><code>canvas.text(32, 32, "Hello, PA2D", 32, 0xFFF3F4F6, FontStyle::Bold);
+canvas.textCentered(400, 300, "居中对齐", 24, 0xFF9CA3AF);
+canvas.textInRect(40, 380, 320, 160, longText, 16, 0xFFE5E7EB);
+canvas.textFitRect(400, 380, 320, 160, title, 40, 0xFFFFFFFF, FontStyle::Bold);</code></pre>
+    <p><code>FontStyle</code> 支持组合：<code>Bold | Italic | Underline | Strikeout</code>，也可以用 <code>.italicAngle(deg)</code> 与 <code>.rotation(deg)</code>。</p>
+
+    <h2 id="blend">图像与混合</h2>
+    <p>所有混合函数都作用于整块 <code>Canvas</code>：</p>
+<pre><code>canvas.alphaBlend(src, x, y, 180);
+canvas.multiplyBlend(src, x, y);
+canvas.screenBlend(src, x, y);
+canvas.overlayBlend(src, x, y);</code></pre>
+    <p>几何绘制同理：<code>draw</code>、<code>drawRotated</code>、<code>drawScaled</code>、<code>drawTransformed</code> 以中心点定位。</p>
+
+    <h2 id="window">Window</h2>
+    <table>
+      <tr><th>方法</th><th>Web 行为</th></tr>
+      <tr><td><code>show()</code></td><td>同步画布尺寸与标题</td></tr>
+      <tr><td><code>render(canvas)</code></td><td>提交一帧并等待页面绘制完成（帧率由 rAF 决定）</td></tr>
+      <tr><td><code>waitForClose()</code></td><td>阻塞等待关闭请求，不冻结页面</td></tr>
+      <tr><td><code>isClosed()</code></td><td>关闭按钮或脚本关闭后为 true</td></tr>
+      <tr><td><code>setTitle / setClientSize</code></td><td>更新页面标题与画布尺寸</td></tr>
+      <tr><td><code>setFullscreen / setBorderless</code></td><td>记录状态，由宿主页面决定外观</td></tr>
+    </table>
+
+    <h2 id="events">事件与输入</h2>
+<pre><code>win.onKey([](const KeyEvent&amp; e) {
+    if (e.key == 'R' &amp;&amp; e.pressed) reset();
+});
+win.onMouse([](const MouseEvent&amp; e) {
+    // e.x, e.y, e.button, e.pressed, e.wheel
+});
+win.onResize([](int w, int h) { });
+win.onClose([] { return true; });   // 返回 false 可阻止关闭</code></pre>
+    <p>轮询风格同样可用：<code>isKeyPressed</code>、<code>isMouseButtonPressed</code>、<code>getMousePosition</code>、<code>isMouseInWindow</code>。</p>
+
+    <h2 id="api-ref">API 详细参考</h2>
+    <p>三个核心类的逐方法参考已经迁移到新站点，内容与原页面一致，样式换成新版：</p>
+    <ul>
+      <li><a href="./api/canvas.html">Canvas 类</a> —— 画布、图像操作、形状绘制、文字、混合模式</li>
+      <li><a href="./api/shape.html">Shape 类</a> —— Style、Point 与 Line / Circle / Rect 等图形对象</li>
+      <li><a href="./api/window.html">Window 类</a> —— 窗口、事件、输入状态、菜单与剪贴板</li>
+    </ul>
+    <p>旧版页面（<code>/page/*.html</code>）保持可访问，迁移期间两边内容同步维护；以新页为准。</p>
+    <div class="note">
+      Web 端行为差异（菜单 no-op、图片需预加载、<code>waitForClose()</code> 的阻塞语义）以上面的“限制与差异”为准。
+    </div>
+
+    <h2 id="limits">限制与差异</h2>
+    <ul>
+      <li><code>waitForClose()</code> 在浏览器里依赖 Worker 阻塞等待；页面隐藏时帧会暂停。</li>
+      <li>图片必须在页面加载时预先登记，Worker 内的 <code>loadImage</code> 才是同步的。</li>
+      <li>菜单、系统图标、剪贴板文件列表在 Web 端为 no-op；文本剪贴板保存在窗口对象内。</li>
+      <li>任意修改代码需要服务端编译（C++ 无法在浏览器内即时编译），结果按代码哈希缓存。</li>
+    </ul>
+  </main>
+</div>
+
+<footer>
+  <div class="wrap foot-in">
+    <span>© 2026 PrismArch · PA2D 1.0</span>
+    <span class="foot-links"><a href="../">首页</a><a href="../playground/">Playground</a><a href="../devlog/">开发日志</a><a href="/">旧版站点</a></span>
+  </div>
+</footer>
+</body>
+</html>

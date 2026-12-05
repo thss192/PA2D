@@ -1,0 +1,919 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Canvas 类 API 文档 · PA2D 文档</title>
+<link rel="icon" href="/new/assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<link rel="stylesheet" href="../../assets/api-docs.css">
+</head>
+<body>
+<nav class="nav">
+  <div class="wrap nav-in">
+    <a class="brand" href="../../"><span class="brand-mark"></span>PrismArch</a>
+    <div class="nav-links">
+      <a href="../../">首页</a>
+      <a class="active" href="../../docs/">文档</a>
+      <a href="../../examples/">示例</a>
+      <a href="../../playground/">Playground</a>
+      <a href="../../#download">下载</a>
+      <a class="nav-cta" href="../../playground/">开始写代码</a>
+    </div>
+  </div>
+</nav>
+<main class="wrap api-page">
+  <aside class="api-side">
+    <div class="api-side-box">
+      <a class="api-home" href="../">← 文档首页</a>
+      <h4>本页目录</h4>
+      <nav class="api-toc">
+        <a href="#overview">文档概览</a>
+        <a href="#canvas-class">Canvas 画布</a>
+        <a href="#color-structure">Color 结构体</a>
+        <a href="#buffer-class">Buffer 像素缓冲区</a>
+        <a href="#text-system">文本系统</a>
+      </nav>
+      <h4>其他类</h4>
+      <nav class="api-toc"><a href="./shape.html">Shape 类 API 文档</a><a href="./window.html">Window 类 API 文档</a></nav>
+      <a class="api-legacy" href="/page/canvas_api.html">旧版页面 ↗</a>
+    </div>
+  </aside>
+  <article class="api-body">
+
+                    
+                    <!-- 文档概览 -->
+                    <section id="overview" class="api-section">
+                        <h2> 文档概览</h2>
+                        <p>此文档详细介绍了 pa2d 库中的 Canvas 高级绘制接口，包含图像操作、形状绘制、文本渲染和混合模式功能。Canvas 作为 Buffer API 的代理层，每个 Canvas 包含一个内部 Buffer 并自动管理内存。</p>
+                        <p>主要分为四个核心模块：<br>
+                            <strong>Canvas 画布</strong>:高级绘制接口，提供完整的图像处理和图形绘制功能<br>
+                            <strong>Color 结构体</strong> :ARGB 颜色表示<br>
+                            <strong>Buffer 像素缓冲区</strong> : 底层像素数据容器<br>
+                            <strong>文本系统</strong> : 字体渲染配置，包含抗锯齿、编码和样式控制
+                            </p>
+                        <div class="api-tip" role="note" aria-label="重要提示">
+                            <h4> 重要提示</h4>
+                            <p>所有绘制操作默认使用抗锯齿。对于最佳性能，建议直接访问 Buffer 的颜色指针而非使用 at() 方法。所有渲染都是离屏到 Buffer 中，Window 将 Buffer 渲染到显示器。</p>
+                        </div>
+                    </section>
+
+                    <!-- Canvas 类 -->
+                    <section id="canvas-class" class="api-section">
+                        <h2> Canvas 画布</h2>
+                        <p>高级绘制接口（Buffer API 的代理），每个 Canvas 包含一个内部 Buffer 并自动管理内存。</p>
+                        
+                        <h3 id="canvas-constructors"> 构造与赋值</h3>
+                        
+                        <div class="api-table-wrapper">
+                            <table class="api-table" aria-label="Canvas 构造方法">
+                                <thead>
+                                    <tr>
+                                        <th>方法</th>
+                                        <th>说明</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td><code><span class="func">Canvas</span>()</code></td>
+                                        <td>默认构造，创建空画布</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">Canvas</span>(<span class="type">int</span> <span class="param">width</span>, <span class="type">int</span> <span class="param">height</span>, <span class="func">Color</span> <span class="param">background</span> = <span class="func">White</span>)</code></td>
+                                        <td>指定尺寸和背景色构造</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">Canvas</span>(<span class="type">const</span> <span class="func">Canvas</span>&amp; <span class="param">rhs</span>)</code></td>
+                                        <td>复制构造</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">Canvas</span>(<span class="func">Canvas</span>&amp;&amp; <span class="param">rhs</span>) <span class="type">noexcept</span></code></td>
+                                        <td>移动构造</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">Canvas</span>(<span class="type">const</span> <span class="func">Buffer</span>&amp; <span class="param">rhs</span>)</code></td>
+                                        <td>从 Buffer 构造</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">Canvas</span>(<span class="func">Buffer</span>&amp;&amp; <span class="param">rhs</span>) <span class="type">noexcept</span></code></td>
+                                        <td>从 Buffer 移动构造</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">Canvas</span>(<span class="type">const</span> <span class="type">char</span>* <span class="param">filePath</span>)</code></td>
+                                        <td>从图像文件构造</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">Canvas</span>(<span class="type">int</span> <span class="param">resourceID</span>)</code></td>
+                                        <td>从资源 ID 构造</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">Canvas</span>&amp; <span class="func">operator=</span>(<span class="type">const</span> <span class="func">Canvas</span>&amp; <span class="param">rhs</span>)</code></td>
+                                        <td>复制赋值</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">Canvas</span>&amp; <span class="func">operator=</span>(<span class="func">Canvas</span>&amp;&amp; <span class="param">rhs</span>) <span class="type">noexcept</span></code></td>
+                                        <td>移动赋值</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">Canvas</span>&amp; <span class="func">operator=</span>(<span class="type">const</span> <span class="func">Buffer</span>&amp; <span class="param">rhs</span>)</code></td>
+                                        <td>从 Buffer 赋值</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">Canvas</span>&amp; <span class="func">operator=</span>(<span class="func">Buffer</span>&amp;&amp; <span class="param">rhs</span>) <span class="type">noexcept</span></code></td>
+                                        <td>从 Buffer 移动赋值</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        
+                        <h3 id="canvas-size-access"> 尺寸与访问</h3>
+                        
+                        <div class="api-table-wrapper">
+                            <table class="api-table" aria-label="Canvas 尺寸与访问方法">
+                                <thead>
+                                    <tr>
+                                        <th>方法</th>
+                                        <th>返回类型</th>
+                                        <th>说明</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td><code><span class="func">width</span>() <span class="type">const</span></code></td>
+                                        <td><code><span class="type">int</span></code></td>
+                                        <td>获取画布宽度</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">height</span>() <span class="type">const</span></code></td>
+                                        <td><code><span class="type">int</span></code></td>
+                                        <td>获取画布高度</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">at</span>(<span class="type">int</span> <span class="param">x</span>, <span class="type">int</span> <span class="param">y</span>)</code></td>
+                                        <td><code><span class="func">Color</span>&amp;</code></td>
+                                        <td>访问指定位置的像素（引用）</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">at</span>(<span class="type">int</span> <span class="param">x</span>, <span class="type">int</span> <span class="param">y</span>) <span class="type">const</span></code></td>
+                                        <td><code><span class="type">const</span> <span class="func">Color</span>&amp;</code></td>
+                                        <td>访问指定位置的像素（常量引用）</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">getBuffer</span>()</code></td>
+                                        <td><code><span class="func">Buffer</span>&amp;</code></td>
+                                        <td>获取底层 Buffer 引用</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">getBuffer</span>() <span class="type">const</span></code></td>
+                                        <td><code><span class="type">const</span> <span class="func">Buffer</span>&amp;</code></td>
+                                        <td>获取底层 Buffer 常量引用</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        
+                        <h3 id="canvas-image-ops"> 图像操作</h3>
+                        
+                        <div class="api-table-wrapper">
+                            <table class="api-table" aria-label="Canvas 图像操作方法">
+                                <thead>
+                                    <tr>
+                                        <th>方法</th>
+                                        <th>返回类型</th>
+                                        <th>说明</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td><code><span class="func">loadImage</span>(<span class="type">const</span> <span class="type">char</span>* <span class="param">filePath</span>, <span class="type">int</span> <span class="param">width</span> = -1, <span class="type">int</span> <span class="param">height</span> = -1)</code></td>
+                                        <td><code><span class="type">bool</span></code></td>
+                                        <td>从文件加载图像（可指定目标尺寸）</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">loadImage</span>(<span class="type">int</span> <span class="param">resourceID</span>, <span class="type">int</span> <span class="param">width</span> = -1, <span class="type">int</span> <span class="param">height</span> = -1)</code></td>
+                                        <td><code><span class="type">bool</span></code></td>
+                                        <td>从资源 ID 加载图像</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">clear</span>(<span class="func">Color</span> <span class="param">color</span> = <span class="func">White</span>)</code></td>
+                                        <td><code><span class="func">Canvas</span>&amp;</code></td>
+                                        <td>清除画布为指定颜色</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">crop</span>(<span class="type">int</span> <span class="param">left</span>, <span class="type">int</span> <span class="param">top</span>, <span class="type">int</span> <span class="param">width</span>, <span class="type">int</span> <span class="param">height</span>)</code></td>
+                                        <td><code><span class="func">Canvas</span>&amp;</code></td>
+                                        <td>裁剪画布区域</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">resize</span>(<span class="type">int</span> <span class="param">width</span>, <span class="type">int</span> <span class="param">height</span>)</code></td>
+                                        <td><code><span class="func">Canvas</span>&amp;</code></td>
+                                        <td>调整画布尺寸</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">resizeBuffer</span>(<span class="type">int</span> <span class="param">newWidth</span>, <span class="type">int</span> <span class="param">newHeight</span>, <span class="type">uint32_t</span> <span class="param">color</span> = <span class="func">White</span>)</code></td>
+                                        <td><code><span class="func">Canvas</span>&amp;</code></td>
+                                        <td>调整底层 Buffer 尺寸</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        
+                        <h3 id="canvas-basic-shapes"> 基本图形绘制</h3>
+                        
+                        <div class="api-table-wrapper">
+                            <table class="api-table" aria-label="Canvas 基本图形绘制方法">
+                                <thead>
+                                    <tr>
+                                        <th>方法</th>
+                                        <th>说明</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td><code><span class="func">line</span>(<span class="type">float</span> <span class="param">startX</span>, <span class="type">float</span> <span class="param">startY</span>, <span class="type">float</span> <span class="param">endX</span>, <span class="type">float</span> <span class="param">endY</span>, <span class="type">const</span> <span class="func">Style</span>&amp; <span class="param">style</span>)</code></td>
+                                        <td>绘制直线段</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">polyline</span>(<span class="type">const</span> std::vector&lt;<span class="func">Point</span>&gt;&amp; <span class="param">points</span>, <span class="type">const</span> <span class="func">Style</span>&amp; <span class="param">style</span>, <span class="type">bool</span> <span class="param">closed</span> = false)</code></td>
+                                        <td>绘制折线（可选闭合）</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">polygon</span>(<span class="type">const</span> std::vector&lt;<span class="func">Point</span>&gt;&amp; <span class="param">vertices</span>, <span class="type">const</span> <span class="func">Style</span>&amp; <span class="param">style</span>)</code></td>
+                                        <td>绘制多边形</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">triangle</span>(<span class="type">float</span> <span class="param">x0</span>, <span class="type">float</span> <span class="param">y0</span>, <span class="type">float</span> <span class="param">x1</span>, <span class="type">float</span> <span class="param">y1</span>, <span class="type">float</span> <span class="param">x2</span>, <span class="type">float</span> <span class="param">y2</span>, <span class="type">const</span> <span class="func">Style</span>&amp; <span class="param">style</span>)</code></td>
+                                        <td>绘制三角形</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">rect</span>(<span class="type">float</span> <span class="param">left</span>, <span class="type">float</span> <span class="param">top</span>, <span class="type">float</span> <span class="param">width</span>, <span class="type">float</span> <span class="param">height</span>, <span class="type">const</span> <span class="func">Style</span>&amp; <span class="param">style</span>)</code></td>
+                                        <td>绘制矩形（左上角坐标）</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">rect</span>(<span class="type">float</span> <span class="param">centerX</span>, <span class="type">float</span> <span class="param">centerY</span>, <span class="type">float</span> <span class="param">width</span>, <span class="type">float</span> <span class="param">height</span>, <span class="type">float</span> <span class="param">angle</span>, <span class="type">const</span> <span class="func">Style</span>&amp; <span class="param">style</span>)</code></td>
+                                        <td>绘制旋转矩形（中心坐标）</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">circle</span>(<span class="type">float</span> <span class="param">centerX</span>, <span class="type">float</span> <span class="param">centerY</span>, <span class="type">float</span> <span class="param">radius</span>, <span class="type">const</span> <span class="func">Style</span>&amp; <span class="param">style</span>)</code></td>
+                                        <td>绘制圆形</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">ellipse</span>(<span class="type">float</span> <span class="param">centerX</span>, <span class="type">float</span> <span class="param">centerY</span>, <span class="type">float</span> <span class="param">width</span>, <span class="type">float</span> <span class="param">height</span>, <span class="type">const</span> <span class="func">Style</span>&amp; <span class="param">style</span>)</code></td>
+                                        <td>绘制椭圆</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">ellipse</span>(<span class="type">float</span> <span class="param">centerX</span>, <span class="type">float</span> <span class="param">centerY</span>, <span class="type">float</span> <span class="param">width</span>, <span class="type">float</span> <span class="param">height</span>, <span class="type">float</span> <span class="param">angle</span>, <span class="type">const</span> <span class="func">Style</span>&amp; <span class="param">style</span>)</code></td>
+                                        <td>绘制旋转椭圆</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">sector</span>(<span class="type">float</span> <span class="param">centerX</span>, <span class="type">float</span> <span class="param">centerY</span>, <span class="type">float</span> <span class="param">radius</span>, <span class="type">float</span> <span class="param">startAngle</span>, <span class="type">float</span> <span class="param">endAngle</span>, <span class="type">const</span> <span class="func">Style</span>&amp; <span class="param">style</span>)</code></td>
+                                        <td>绘制扇形</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        
+                        <h3 id="canvas-oo-drawing"> 面向对象绘制</h3>
+                        
+                        <div class="api-table-wrapper">
+                            <table class="api-table" aria-label="Canvas 面向对象绘制方法">
+                                <thead>
+                                    <tr>
+                                        <th>方法</th>
+                                        <th>说明</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td><code><span class="func">draw</span>(<span class="type">const</span> <span class="func">Shape</span>&amp; <span class="param">shape</span>, <span class="type">const</span> <span class="func">Style</span>&amp; <span class="param">style</span>)</code></td>
+                                        <td>绘制几何对象（支持所有 Shape 派生类）</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        
+                        <div class="code"><button class="copy" type="button">复制</button><pre><code class="language-cpp"><span class="hljs-comment">// 创建画布</span>
+<span class="hljs-function">pa2d::Canvas <span class="hljs-title">canvas</span><span class="hljs-params">(<span class="hljs-number">800</span>, <span class="hljs-number">600</span>)</span></span>;
+ 
+<span class="hljs-comment">// 创建几何对象</span>
+<span class="hljs-function">pa2d::Circle <span class="hljs-title">circle</span><span class="hljs-params">(<span class="hljs-number">400</span>, <span class="hljs-number">300</span>, <span class="hljs-number">100</span>)</span></span>;
+<span class="hljs-function">pa2d::Rect <span class="hljs-title">rect</span><span class="hljs-params">(<span class="hljs-number">400</span>, <span class="hljs-number">300</span>, <span class="hljs-number">150</span>, <span class="hljs-number">100</span>, <span class="hljs-number">45.0f</span>)</span></span>;
+<span class="hljs-function">pa2d::Triangle <span class="hljs-title">triangle</span><span class="hljs-params">(<span class="hljs-number">200</span>, <span class="hljs-number">200</span>, <span class="hljs-number">300</span>, <span class="hljs-number">100</span>, <span class="hljs-number">400</span>, <span class="hljs-number">200</span>)</span></span>;
+ 
+<span class="hljs-comment">// 创建样式</span>
+pa2d::Style circleStyle = pa2d::Red_fill + <span class="hljs-number">2.0</span>_w;
+pa2d::Style rectStyle = pa2d::<span class="hljs-built_in">Style</span>().<span class="hljs-built_in">fill</span>(<span class="hljs-number">0x8000FF00</span>).<span class="hljs-built_in">stroke</span>(<span class="hljs-number">0xFF00FF00</span>).<span class="hljs-built_in">width</span>(<span class="hljs-number">3.0f</span>);
+pa2d::Style triStyle = <span class="hljs-number">0xFFFFA500</span>_fill + <span class="hljs-number">0xFF000000</span>_stroke + <span class="hljs-number">1.5</span>_w;
+ 
+<span class="hljs-comment">// 绘制几何对象</span>
+canvas.<span class="hljs-built_in">draw</span>(circle, circleStyle)
+      .<span class="hljs-built_in">draw</span>(rect, rectStyle)
+      .<span class="hljs-built_in">draw</span>(triangle, triStyle);</code></pre></div>
+                        
+                        <h3 id="canvas-image-blending"> 图像混合</h3>
+                        
+                        <div class="api-table-wrapper">
+                            <table class="api-table" aria-label="Canvas 图像混合方法">
+                                <thead>
+                                    <tr>
+                                        <th>方法</th>
+                                        <th>说明</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td><code><span class="func">copy</span>(<span class="type">const</span> <span class="func">Canvas</span>&amp; <span class="param">src</span>, <span class="type">int</span> <span class="param">dstX</span> = 0, <span class="type">int</span> <span class="param">dstY</span> = 0)</code></td>
+                                        <td>直接复制（覆盖目标）</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">blend</span>(<span class="type">const</span> <span class="func">Canvas</span>&amp; <span class="param">src</span>, <span class="type">int</span> <span class="param">dstX</span> = 0, <span class="type">int</span> <span class="param">dstY</span> = 0, <span class="type">int</span> <span class="param">alpha</span> = 255, <span class="type">int</span> <span class="param">mode</span> = 0)</code></td>
+                                        <td>通用混合（指定混合模式）</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">alphaBlend</span>(<span class="type">const</span> <span class="func">Canvas</span>&amp; <span class="param">src</span>, <span class="type">int</span> <span class="param">dstX</span> = 0, <span class="type">int</span> <span class="param">dstY</span> = 0, <span class="type">int</span> <span class="param">alpha</span> = 255)</code></td>
+                                        <td>Alpha 混合（默认）</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">addBlend</span>(<span class="type">const</span> <span class="func">Canvas</span>&amp; <span class="param">src</span>, <span class="type">int</span> <span class="param">dstX</span> = 0, <span class="type">int</span> <span class="param">dstY</span> = 0, <span class="type">int</span> <span class="param">alpha</span> = 255)</code></td>
+                                        <td>加法混合（变亮）</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">multiplyBlend</span>(<span class="type">const</span> <span class="func">Canvas</span>&amp; <span class="param">src</span>, <span class="type">int</span> <span class="param">dstX</span> = 0, <span class="type">int</span> <span class="param">dstY</span> = 0, <span class="type">int</span> <span class="param">alpha</span> = 255)</code></td>
+                                        <td>乘法混合（变暗）</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">screenBlend</span>(<span class="type">const</span> <span class="func">Canvas</span>&amp; <span class="param">src</span>, <span class="type">int</span> <span class="param">dstX</span> = 0, <span class="type">int</span> <span class="param">dstY</span> = 0, <span class="type">int</span> <span class="param">alpha</span> = 255)</code></td>
+                                        <td>屏幕混合（变亮）</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">overlayBlend</span>(<span class="type">const</span> <span class="func">Canvas</span>&amp; <span class="param">src</span>, <span class="type">int</span> <span class="param">dstX</span> = 0, <span class="type">int</span> <span class="param">dstY</span> = 0, <span class="type">int</span> <span class="param">alpha</span> = 255)</code></td>
+                                        <td>叠加混合（增强对比）</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">destAlphaBlend</span>(<span class="type">const</span> <span class="func">Canvas</span>&amp; <span class="param">src</span>, <span class="type">int</span> <span class="param">dstX</span> = 0, <span class="type">int</span> <span class="param">dstY</span> = 0, <span class="type">int</span> <span class="param">alpha</span> = 255)</code></td>
+                                        <td>目标 Alpha 混合</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        
+                        <h3 id="canvas-image-transform-drawing"> 图像变换绘制</h3>
+                        
+                        <div class="api-table-wrapper">
+                            <table class="api-table" aria-label="Canvas 图像变换绘制方法">
+                                <thead>
+                                    <tr>
+                                        <th>方法</th>
+                                        <th>说明</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td><code><span class="func">draw</span>(<span class="type">const</span> <span class="func">Canvas</span>&amp; <span class="param">src</span>, <span class="type">float</span> <span class="param">centerX</span>, <span class="type">float</span> <span class="param">centerY</span>, <span class="type">int</span> <span class="param">alpha</span> = 255)</code></td>
+                                        <td>在指定中心点绘制图像</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">drawResized</span>(<span class="type">const</span> <span class="func">Canvas</span>&amp; <span class="param">src</span>, <span class="type">float</span> <span class="param">centerX</span>, <span class="type">float</span> <span class="param">centerY</span>, <span class="type">int</span> <span class="param">width</span>, <span class="type">int</span> <span class="param">height</span>)</code></td>
+                                        <td>绘制调整尺寸的图像</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">drawScaled</span>(<span class="type">const</span> <span class="func">Canvas</span>&amp; <span class="param">src</span>, <span class="type">float</span> <span class="param">centerX</span>, <span class="type">float</span> <span class="param">centerY</span>, <span class="type">float</span> <span class="param">scaleX</span>, <span class="type">float</span> <span class="param">scaleY</span>)</code></td>
+                                        <td>绘制非均匀缩放的图像</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">drawScaled</span>(<span class="type">const</span> <span class="func">Canvas</span>&amp; <span class="param">src</span>, <span class="type">float</span> <span class="param">centerX</span>, <span class="type">float</span> <span class="param">centerY</span>, <span class="type">float</span> <span class="param">scale</span>)</code></td>
+                                        <td>绘制等比例缩放的图像</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">drawRotated</span>(<span class="type">const</span> <span class="func">Canvas</span>&amp; <span class="param">src</span>, <span class="type">float</span> <span class="param">centerX</span>, <span class="type">float</span> <span class="param">centerY</span>, <span class="type">float</span> <span class="param">rotation</span>)</code></td>
+                                        <td>绘制旋转的图像</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">drawTransformed</span>(<span class="type">const</span> <span class="func">Canvas</span>&amp; <span class="param">src</span>, <span class="type">float</span> <span class="param">centerX</span>, <span class="type">float</span> <span class="param">centerY</span>, <span class="type">float</span> <span class="param">scale</span>, <span class="type">float</span> <span class="param">rotation</span>)</code></td>
+                                        <td>绘制等比例缩放和旋转的图像</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">drawTransformed</span>(<span class="type">const</span> <span class="func">Canvas</span>&amp; <span class="param">src</span>, <span class="type">float</span> <span class="param">centerX</span>, <span class="type">float</span> <span class="param">centerY</span>, <span class="type">float</span> <span class="param">scaleX</span>, <span class="type">float</span> <span class="param">scaleY</span>, <span class="type">float</span> <span class="param">rotation</span>)</code></td>
+                                        <td>绘制非均匀缩放和旋转的图像</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        
+                        <h3 id="canvas-image-transform-copies"> 图像变换副本</h3>
+                        
+                        <div class="api-table-wrapper">
+                            <table class="api-table" aria-label="Canvas 图像变换副本方法">
+                                <thead>
+                                    <tr>
+                                        <th>方法</th>
+                                        <th>返回类型</th>
+                                        <th>说明</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td><code><span class="func">cropped</span>(<span class="type">int</span> <span class="param">left</span>, <span class="type">int</span> <span class="param">top</span>, <span class="type">int</span> <span class="param">width</span>, <span class="type">int</span> <span class="param">height</span>) <span class="type">const</span></code></td>
+                                        <td><code><span class="func">Canvas</span></code></td>
+                                        <td>返回裁剪后的副本</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">resized</span>(<span class="type">int</span> <span class="param">width</span>, <span class="type">int</span> <span class="param">height</span>) <span class="type">const</span></code></td>
+                                        <td><code><span class="func">Canvas</span></code></td>
+                                        <td>返回调整尺寸后的副本</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">scaled</span>(<span class="type">float</span> <span class="param">scaleX</span>, <span class="type">float</span> <span class="param">scaleY</span>) <span class="type">const</span></code></td>
+                                        <td><code><span class="func">Canvas</span></code></td>
+                                        <td>返回非均匀缩放后的副本</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">scaled</span>(<span class="type">float</span> <span class="param">scale</span>) <span class="type">const</span></code></td>
+                                        <td><code><span class="func">Canvas</span></code></td>
+                                        <td>返回等比例缩放后的副本</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">rotated</span>(<span class="type">float</span> <span class="param">rotation</span>) <span class="type">const</span></code></td>
+                                        <td><code><span class="func">Canvas</span></code></td>
+                                        <td>返回旋转后的副本</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">transformed</span>(<span class="type">float</span> <span class="param">scale</span>, <span class="type">float</span> <span class="param">rotation</span>) <span class="type">const</span></code></td>
+                                        <td><code><span class="func">Canvas</span></code></td>
+                                        <td>返回等比例缩放和旋转后的副本</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">transformed</span>(<span class="type">float</span> <span class="param">scaleX</span>, <span class="type">float</span> <span class="param">scaleY</span>, <span class="type">float</span> <span class="param">rotation</span>) <span class="type">const</span></code></td>
+                                        <td><code><span class="func">Canvas</span></code></td>
+                                        <td>返回非均匀缩放和旋转后的副本</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        
+                        <div class="code"><button class="copy" type="button">复制</button><pre><code class="language-cpp"><span class="hljs-comment">// 创建源图像</span>
+<span class="hljs-function">pa2d::Canvas <span class="hljs-title">srcCanvas</span><span class="hljs-params">(<span class="hljs-string">"image.png"</span>)</span></span>;
+ 
+<span class="hljs-comment">// 创建目标画布</span>
+<span class="hljs-function">pa2d::Canvas <span class="hljs-title">destCanvas</span><span class="hljs-params">(<span class="hljs-number">800</span>, <span class="hljs-number">600</span>)</span></span>;
+ 
+<span class="hljs-comment">// 直接绘制</span>
+destCanvas.<span class="hljs-built_in">draw</span>(srcCanvas, <span class="hljs-number">200</span>, <span class="hljs-number">150</span>, <span class="hljs-number">200</span>); <span class="hljs-comment">// 半透明</span>
+ 
+<span class="hljs-comment">// 绘制变换后的图像</span>
+destCanvas.<span class="hljs-built_in">drawScaled</span>(srcCanvas, <span class="hljs-number">400</span>, <span class="hljs-number">300</span>, <span class="hljs-number">0.5f</span>);  <span class="hljs-comment">// 缩小50%</span>
+destCanvas.<span class="hljs-built_in">drawRotated</span>(srcCanvas, <span class="hljs-number">600</span>, <span class="hljs-number">300</span>, <span class="hljs-number">45.0f</span>); <span class="hljs-comment">// 旋转45度</span>
+destCanvas.<span class="hljs-built_in">drawTransformed</span>(srcCanvas, <span class="hljs-number">200</span>, <span class="hljs-number">450</span>, <span class="hljs-number">1.2f</span>, <span class="hljs-number">30.0f</span>); <span class="hljs-comment">// 缩放并旋转</span>
+ 
+<span class="hljs-comment">// 创建变换副本</span>
+pa2d::Canvas rotatedCopy = srcCanvas.<span class="hljs-built_in">rotated</span>(<span class="hljs-number">90.0f</span>);
+pa2d::Canvas scaledCopy = srcCanvas.<span class="hljs-built_in">scaled</span>(<span class="hljs-number">0.75f</span>);
+pa2d::Canvas transformedCopy = srcCanvas.<span class="hljs-built_in">transformed</span>(<span class="hljs-number">1.5f</span>, <span class="hljs-number">1.0f</span>, <span class="hljs-number">15.0f</span>);</code></pre></div>
+                        
+                        <h3 id="canvas-text-rendering"> 文本渲染</h3>
+                        
+                        <div class="api-table-wrapper">
+                            <table class="api-table" aria-label="Canvas 文本渲染方法">
+                                <thead>
+                                    <tr>
+                                        <th>方法</th>
+                                        <th>说明</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td><code><span class="func">text</span>(<span class="type">int</span> <span class="param">x</span>, <span class="type">int</span> <span class="param">y</span>, <span class="type">const</span> std::wstring&amp; <span class="param">text</span>, <span class="type">int</span> <span class="param">fontSize</span> = 16, <span class="type">const</span> <span class="func">Color</span>&amp; <span class="param">color</span> = 0xFF000000, <span class="func">FontStyle</span> <span class="param">style</span> = <span class="func">FontStyle::Regular</span>, <span class="type">const</span> std::wstring&amp; <span class="param">fontName</span> = L"Microsoft YaHei")</code></td>
+                                        <td>在指定位置绘制宽字符文本</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">text</span>(<span class="type">int</span> <span class="param">x</span>, <span class="type">int</span> <span class="param">y</span>, <span class="type">const</span> std::string&amp; <span class="param">text</span>, <span class="type">int</span> <span class="param">fontSize</span> = 16, <span class="type">const</span> <span class="func">Color</span>&amp; <span class="param">color</span> = 0xFF000000, <span class="func">FontStyle</span> <span class="param">style</span> = <span class="func">FontStyle::Regular</span>, <span class="type">const</span> std::string&amp; <span class="param">fontName</span> = "Microsoft YaHei")</code></td>
+                                        <td>在指定位置绘制多字节文本</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">textCentered</span>(<span class="type">int</span> <span class="param">centerX</span>, <span class="type">int</span> <span class="param">centerY</span>, <span class="type">const</span> std::wstring&amp; <span class="param">text</span>, <span class="type">int</span> <span class="param">fontSize</span> = 16, <span class="type">const</span> <span class="func">Color</span>&amp; <span class="param">color</span> = 0xFF000000, <span class="func">FontStyle</span> <span class="param">style</span> = <span class="func">FontStyle::Regular</span>, <span class="type">const</span> std::wstring&amp; <span class="param">fontName</span> = L"Microsoft YaHei")</code></td>
+                                        <td>在中心点绘制宽字符文本</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">textCentered</span>(<span class="type">int</span> <span class="param">centerX</span>, <span class="type">int</span> <span class="param">centerY</span>, <span class="type">const</span> std::string&amp; <span class="param">text</span>, <span class="type">int</span> <span class="param">fontSize</span> = 16, <span class="type">const</span> <span class="func">Color</span>&amp; <span class="param">color</span> = 0xFF000000, <span class="func">FontStyle</span> <span class="param">style</span> = <span class="func">FontStyle::Regular</span>, <span class="type">const</span> std::string&amp; <span class="param">fontName</span> = "Microsoft YaHei")</code></td>
+                                        <td>在中心点绘制多字节文本</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">textInRect</span>(<span class="type">int</span> <span class="param">rectX</span>, <span class="type">int</span> <span class="param">rectY</span>, <span class="type">int</span> <span class="param">rectWidth</span>, <span class="type">int</span> <span class="param">rectHeight</span>, <span class="type">const</span> std::wstring&amp; <span class="param">text</span>, <span class="type">int</span> <span class="param">fontSize</span> = 16, <span class="type">const</span> <span class="func">Color</span>&amp; <span class="param">color</span> = 0xFF000000, <span class="func">FontStyle</span> <span class="param">style</span> = <span class="func">FontStyle::Regular</span>, <span class="type">const</span> std::wstring&amp; <span class="param">fontName</span> = L"Microsoft YaHei")</code></td>
+                                        <td>在矩形中心绘制宽字符文本</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">textInRect</span>(<span class="type">int</span> <span class="param">rectX</span>, <span class="type">int</span> <span class="param">rectY</span>, <span class="type">int</span> <span class="param">rectWidth</span>, <span class="type">int</span> <span class="param">rectHeight</span>, <span class="type">const</span> std::string&amp; <span class="param">text</span>, <span class="type">int</span> <span class="param">fontSize</span> = 16, <span class="type">const</span> <span class="func">Color</span>&amp; <span class="param">color</span> = 0xFF000000, <span class="func">FontStyle</span> <span class="param">style</span> = <span class="func">FontStyle::Regular</span>, <span class="type">const</span> std::string&amp; <span class="param">fontName</span> = "Microsoft YaHei")</code></td>
+                                        <td>在矩形中心绘制多字节文本</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">textFitRect</span>(<span class="type">int</span> <span class="param">rectX</span>, <span class="type">int</span> <span class="param">rectY</span>, <span class="type">int</span> <span class="param">rectWidth</span>, <span class="type">int</span> <span class="param">rectHeight</span>, <span class="type">const</span> std::wstring&amp; <span class="param">text</span>, <span class="type">int</span> <span class="param">preferredFontSize</span> = 16, <span class="type">const</span> <span class="func">Color</span>&amp; <span class="param">color</span> = 0xFF000000, <span class="func">FontStyle</span> <span class="param">style</span> = <span class="func">FontStyle::Regular</span>, <span class="type">const</span> std::wstring&amp; <span class="param">fontName</span> = L"Microsoft YaHei")</code></td>
+                                        <td>在矩形内自适应字体大小绘制宽字符文本</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">textFitRect</span>(<span class="type">int</span> <span class="param">rectX</span>, <span class="type">int</span> <span class="param">rectY</span>, <span class="type">int</span> <span class="param">rectWidth</span>, <span class="type">int</span> <span class="param">rectHeight</span>, <span class="type">const</span> std::string&amp; <span class="param">text</span>, <span class="type">int</span> <span class="param">preferredFontSize</span> = 16, <span class="type">const</span> <span class="func">Color</span>&amp; <span class="param">color</span> = 0xFF000000, <span class="func">FontStyle</span> <span class="param">style</span> = <span class="func">FontStyle::Regular</span>, <span class="type">const</span> std::string&amp; <span class="param">fontName</span> = "Microsoft YaHei")</code></td>
+                                        <td>在矩形内自适应字体大小绘制多字节文本</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        
+                        <div class="code"><button class="copy" type="button">复制</button><pre><code class="language-cpp"><span class="hljs-comment">// 创建画布</span>
+<span class="hljs-function">pa2d::Canvas <span class="hljs-title">canvas</span><span class="hljs-params">(<span class="hljs-number">800</span>, <span class="hljs-number">600</span>)</span></span>;
+ 
+<span class="hljs-comment">// 基本文本绘制</span>
+canvas.<span class="hljs-built_in">text</span>(<span class="hljs-number">50</span>, <span class="hljs-number">50</span>, <span class="hljs-string">L"Hello World!"</span>, <span class="hljs-number">24</span>, pa2d::Red, pa2d::FontStyle::Bold, <span class="hljs-string">L"Arial"</span>)
+      .<span class="hljs-built_in">text</span>(<span class="hljs-number">50</span>, <span class="hljs-number">100</span>, <span class="hljs-string">"你好世界！"</span>, <span class="hljs-number">20</span>, <span class="hljs-number">0xFF0000FF</span>, pa2d::FontStyle::Regular, <span class="hljs-string">"SimSun"</span>);
+ 
+<span class="hljs-comment">// 居中文本</span>
+canvas.<span class="hljs-built_in">textCentered</span>(<span class="hljs-number">400</span>, <span class="hljs-number">200</span>, <span class="hljs-string">L"居中文本"</span>, <span class="hljs-number">32</span>, pa2d::Black, pa2d::FontStyle::Bold | pa2d::FontStyle::Italic);
+ 
+<span class="hljs-comment">// 矩形内文本</span>
+std::wstring longText = <span class="hljs-string">L"这是一段很长的文本，会在指定的矩形区域中心显示。"</span>;
+canvas.<span class="hljs-built_in">textInRect</span>(<span class="hljs-number">100</span>, <span class="hljs-number">250</span>, <span class="hljs-number">300</span>, <span class="hljs-number">150</span>, longText, <span class="hljs-number">18</span>, pa2d::DarkGray);
+ 
+<span class="hljs-comment">// 自适应字体大小</span>
+canvas.<span class="hljs-built_in">textFitRect</span>(<span class="hljs-number">450</span>, <span class="hljs-number">250</span>, <span class="hljs-number">250</span>, <span class="hljs-number">100</span>, <span class="hljs-string">L"自适应大小"</span>, <span class="hljs-number">20</span>, pa2d::Green);</code></pre></div>
+                    </section>
+
+                    <!-- Color 结构体 -->
+                    <section id="color-structure" class="api-section">
+                        <h2> Color 结构体</h2>
+                        <p>ARGB 颜色表示，支持多种构造方式和预定义颜色常量。</p>
+                        
+                        <div class="api-table-wrapper">
+                            <table class="api-table" aria-label="Color 结构体方法">
+                                <thead>
+                                    <tr>
+                                        <th>方法/成员</th>
+                                        <th>说明</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td><code><span class="func">Color</span>()</code></td>
+                                        <td>默认构造（黑色透明）</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">Color</span>(<span class="type">uint32_t</span> <span class="param">argb</span>)</code></td>
+                                        <td>从32位ARGB值构造</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">Color</span>(<span class="type">uint8_t</span> <span class="param">a</span>, <span class="type">uint8_t</span> <span class="param">r</span>, <span class="type">uint8_t</span> <span class="param">g</span>, <span class="type">uint8_t</span> <span class="param">b</span>)</code></td>
+                                        <td>从ARGB分量构造</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">Color</span>(<span class="type">uint8_t</span> <span class="param">r</span>, <span class="type">uint8_t</span> <span class="param">g</span>, <span class="type">uint8_t</span> <span class="param">b</span>)</code></td>
+                                        <td>从RGB分量构造（Alpha=255）</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">Color</span>(<span class="type">uint8_t</span> <span class="param">alpha</span>, <span class="type">const</span> <span class="func">Color</span>&amp; <span class="param">base</span>)</code></td>
+                                        <td>从基础颜色和透明度构造</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="type">operator</span> <span class="type">uint32_t</span>() <span class="type">const</span></code></td>
+                                        <td>转换为32位整数值</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="type">uint32_t</span> <span class="param">data</span>, <span class="param">argb</span></code></td>
+                                        <td>32位ARGB数据</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="type">struct</span> { <span class="type">uint8_t</span> <span class="param">b</span>, <span class="param">g</span>, <span class="param">r</span>, <span class="param">a</span>; }</code></td>
+                                        <td>BGRA分量（注意字节序）</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="type">struct</span> { <span class="type">uint32_t</span> <span class="param">rgb</span> : 24, <span class="param">_</span> : 8; }</code></td>
+                                        <td>24位RGB掩码</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        
+                        <div class="api-table-wrapper">
+                            <table class="api-table" aria-label="预定义颜色常量">
+                                <thead>
+                                    <tr>
+                                        <th>常量</th>
+                                        <th>值</th>
+                                        <th>说明</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td><code><span class="func">White</span></code></td>
+                                        <td><code>0xFFFFFFFF</code></td>
+                                        <td>白色</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">Black</span></code></td>
+                                        <td><code>0xFF000000</code></td>
+                                        <td>黑色</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">None</span></code></td>
+                                        <td><code>0x00000000</code></td>
+                                        <td>透明黑色</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">Red</span></code></td>
+                                        <td><code>0xFFFF0000</code></td>
+                                        <td>红色</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">Green</span></code></td>
+                                        <td><code>0xFF00FF00</code></td>
+                                        <td>绿色</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">Blue</span></code></td>
+                                        <td><code>0xFF0000FF</code></td>
+                                        <td>蓝色</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">Cyan</span></code></td>
+                                        <td><code>0xFF00FFFF</code></td>
+                                        <td>青色</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">Magenta</span></code></td>
+                                        <td><code>0xFFFF00FF</code></td>
+                                        <td>品红</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">Yellow</span></code></td>
+                                        <td><code>0xFFFFFF00</code></td>
+                                        <td>黄色</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">Gray</span></code></td>
+                                        <td><code>0xFF808080</code></td>
+                                        <td>灰色</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">LightGray</span></code></td>
+                                        <td><code>0xFFC0C0C0</code></td>
+                                        <td>浅灰</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">DarkGray</span></code></td>
+                                        <td><code>0xFF404040</code></td>
+                                        <td>深灰</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </section>
+
+                    <!-- Buffer 类 -->
+                    <section id="buffer-class" class="api-section">
+                        <h2> Buffer 像素缓冲区</h2>
+                        <p>像素缓冲区容器，支持 SIMD 优化操作。所有渲染都是离屏到 Buffer 中，Window 将 Buffer 渲染到显示器。</p>
+                        <div class="api-tip" role="note" aria-label="性能提示">
+                            <h4> 性能提示</h4>
+                            <p>对于最佳性能，建议直接访问 <code>color</code> 指针而非使用 <code>at()</code> 方法。Buffer 使用行主序布局。</p>
+                        </div>
+                        
+                        <div class="api-table-wrapper">
+                            <table class="api-table" aria-label="Buffer 类方法">
+                                <thead>
+                                    <tr>
+                                        <th>方法</th>
+                                        <th>说明</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td><code><span class="func">Buffer</span>(<span class="type">int</span> <span class="param">width</span> = 0, <span class="type">int</span> <span class="param">height</span> = 0, <span class="type">const</span> <span class="func">Color</span>&amp; <span class="param">color</span> = <span class="func">None</span>)</code></td>
+                                        <td>构造指定尺寸的缓冲区</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">Buffer</span>(<span class="type">const</span> <span class="func">Buffer</span>&amp; <span class="param">rhs</span>)</code></td>
+                                        <td>复制构造</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">Buffer</span>(<span class="func">Buffer</span>&amp;&amp; <span class="param">rhs</span>) <span class="type">noexcept</span></code></td>
+                                        <td>移动构造</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">~Buffer</span>()</code></td>
+                                        <td>析构函数</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">size</span>() <span class="type">const</span></code></td>
+                                        <td>获取像素总数</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">at</span>(<span class="type">int</span> <span class="param">x</span>, <span class="type">int</span> <span class="param">y</span>)</code></td>
+                                        <td>访问指定位置像素（边界检查）</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">at</span>(<span class="type">int</span> <span class="param">x</span>, <span class="type">int</span> <span class="param">y</span>) <span class="type">const</span></code></td>
+                                        <td>访问指定位置像素（常量）</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">resize</span>(<span class="type">int</span> <span class="param">width</span>, <span class="type">int</span> <span class="param">height</span>, <span class="type">const</span> <span class="func">Color</span>&amp; <span class="param">color</span> = <span class="func">None</span>)</code></td>
+                                        <td>调整缓冲区尺寸</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">clear</span>(<span class="type">const</span> <span class="func">Color</span>&amp; <span class="param">color</span> = <span class="func">None</span>)</code></td>
+                                        <td>清除缓冲区为指定颜色</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">operator=</span>(<span class="type">const</span> <span class="func">Buffer</span>&amp; <span class="param">rhs</span>)</code></td>
+                                        <td>复制赋值</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">operator=</span>(<span class="func">Buffer</span>&amp;&amp; <span class="param">rhs</span>) <span class="type">noexcept</span></code></td>
+                                        <td>移动赋值</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="type">operator</span> <span class="type">bool</span>() <span class="type">const</span></code></td>
+                                        <td>布尔转换（检查有效性）</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">Color</span>* <span class="param">color</span></code></td>
+                                        <td>直接像素数据访问（行主序布局）</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="type">int</span> <span class="param">width</span>, <span class="param">height</span></code></td>
+                                        <td>缓冲区宽度和高度</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        
+                        <div class="code"><button class="copy" type="button">复制</button><pre><code class="language-cpp"><span class="hljs-comment">// 创建缓冲区</span>
+<span class="hljs-function">pa2d::Buffer <span class="hljs-title">buffer</span><span class="hljs-params">(<span class="hljs-number">800</span>, <span class="hljs-number">600</span>, pa2d::White)</span></span>;
+ 
+<span class="hljs-comment">// 直接访问像素（高性能）</span>
+<span class="hljs-keyword">for</span> (<span class="hljs-type">int</span> y = <span class="hljs-number">0</span>; y &lt; buffer.height; ++y) {
+    <span class="hljs-keyword">for</span> (<span class="hljs-type">int</span> x = <span class="hljs-number">0</span>; x &lt; buffer.width; ++x) {
+        buffer.color[y * buffer.width + x] = pa2d::<span class="hljs-built_in">Color</span>(x % <span class="hljs-number">256</span>, y % <span class="hljs-number">256</span>, <span class="hljs-number">128</span>);
+    }
+}
+ 
+<span class="hljs-comment">// 使用 at() 方法（边界安全）</span>
+buffer.<span class="hljs-built_in">at</span>(<span class="hljs-number">400</span>, <span class="hljs-number">300</span>) = pa2d::Red;
+ 
+<span class="hljs-comment">// 调整尺寸</span>
+buffer.<span class="hljs-built_in">resize</span>(<span class="hljs-number">1024</span>, <span class="hljs-number">768</span>, pa2d::Blue);
+ 
+<span class="hljs-comment">// 转换为 Canvas</span>
+<span class="hljs-function">pa2d::Canvas <span class="hljs-title">canvas</span><span class="hljs-params">(buffer)</span></span>;</code></pre></div>
+                    </section>
+
+                    <!-- 文本系统 -->
+                    <section id="text-system" class="api-section">
+                        <h2> 文本系统</h2>
+                        <p>Windows GDI 文本渲染配置，支持抗锯齿和多种编码。</p>
+                        
+                        <h3 id="text-antialias"> 字体抗锯齿</h3>
+                        
+                        <div class="api-table-wrapper">
+                            <table class="api-table" aria-label="字体抗锯齿函数">
+                                <thead>
+                                    <tr>
+                                        <th>函数</th>
+                                        <th>说明</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td><code><span class="func">setTextAntialias</span>(<span class="type">bool</span> <span class="param">enable</span>)</code></td>
+                                        <td>启用或禁用文本抗锯齿</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        
+                        <h3 id="text-encoding"> 字体编码</h3>
+                        
+                        <div class="api-table-wrapper">
+                            <table class="api-table" aria-label="文本编码配置">
+                                <thead>
+                                    <tr>
+                                        <th>函数</th>
+                                        <th>说明</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td><code><span class="func">TextEncoding</span> <span class="func">getTextEncoding</span>()</code></td>
+                                        <td>获取当前文本编码</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">setTextEncoding</span>(<span class="func">TextEncoding</span> <span class="param">encoding</span>)</code></td>
+                                        <td>设置文本编码</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        
+                        <div class="api-table-wrapper">
+                            <table class="api-table" aria-label="TextEncoding 枚举">
+                                <thead>
+                                    <tr>
+                                        <th>枚举值</th>
+                                        <th>说明</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td><code><span class="func">TextEncoding::ANSI</span></code></td>
+                                        <td>ANSI 编码（多字节）</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">TextEncoding::UTF8</span></code></td>
+                                        <td>UTF-8 编码</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        
+                        <h3 id="font-style-class"> FontStyle 字体样式</h3>
+                        
+                        <div class="api-table-wrapper">
+                            <table class="api-table" aria-label="FontStyle 类方法">
+                                <thead>
+                                    <tr>
+                                        <th>方法/常量</th>
+                                        <th>说明</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td><code><span class="func">FontStyle::Regular</span></code></td>
+                                        <td>常规样式</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">FontStyle::Bold</span></code></td>
+                                        <td>粗体</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">FontStyle::Italic</span></code></td>
+                                        <td>斜体</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">FontStyle::Underline</span></code></td>
+                                        <td>下划线</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">FontStyle::Strikeout</span></code></td>
+                                        <td>删除线</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">italicAngle</span>(<span class="type">float</span> <span class="param">angle</span>) <span class="type">const</span></code></td>
+                                        <td>设置斜体角度</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">rotation</span>(<span class="type">float</span> <span class="param">angle</span>) <span class="type">const</span></code></td>
+                                        <td>设置旋转角度</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">operator|</span>(<span class="type">const</span> <span class="func">FontStyle</span>&amp; <span class="param">rhs</span>) <span class="type">const</span></code></td>
+                                        <td>样式组合（或运算）</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">operator&amp;</span>(<span class="type">const</span> <span class="func">FontStyle</span>&amp; <span class="param">rhs</span>) <span class="type">const</span></code></td>
+                                        <td>样式检查（与运算）</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code><span class="func">operator==</span>(<span class="type">const</span> <span class="func">FontStyle</span>&amp; <span class="param">rhs</span>) <span class="type">const</span></code></td>
+                                        <td>样式相等性比较</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        
+                        <div class="code"><button class="copy" type="button">复制</button><pre><code class="language-cpp"><span class="hljs-comment">// 配置文本系统</span>
+pa2d::<span class="hljs-built_in">setTextAntialias</span>(<span class="hljs-literal">true</span>);           <span class="hljs-comment">// 启用抗锯齿</span>
+pa2d::<span class="hljs-built_in">setTextEncoding</span>(pa2d::TextEncoding::UTF8); <span class="hljs-comment">// 使用UTF-8编码</span>
+ 
+<span class="hljs-comment">// 创建字体样式</span>
+pa2d::FontStyle boldItalic = pa2d::FontStyle::Bold | pa2d::FontStyle::Italic;
+pa2d::FontStyle underlined = pa2d::FontStyle::Underline;
+pa2d::FontStyle rotatedStyle = pa2d::FontStyle::Regular.<span class="hljs-built_in">rotation</span>(<span class="hljs-number">15.0f</span>); <span class="hljs-comment">// 旋转15度</span>
+ 
+<span class="hljs-comment">// 检查样式</span>
+<span class="hljs-keyword">if</span> (boldItalic &amp; pa2d::FontStyle::Bold) {
+    <span class="hljs-comment">// 包含粗体样式</span>
+}
+ 
+<span class="hljs-comment">// 在Canvas中使用</span>
+<span class="hljs-function">pa2d::Canvas <span class="hljs-title">canvas</span><span class="hljs-params">(<span class="hljs-number">400</span>, <span class="hljs-number">200</span>)</span></span>;
+canvas.<span class="hljs-built_in">text</span>(<span class="hljs-number">50</span>, <span class="hljs-number">50</span>, <span class="hljs-string">L"抗锯齿文本"</span>, <span class="hljs-number">24</span>, pa2d::Black, boldItalic)
+      .<span class="hljs-built_in">text</span>(<span class="hljs-number">50</span>, <span class="hljs-number">100</span>, <span class="hljs-string">u8"旋转文本"</span>, <span class="hljs-number">20</span>, pa2d::Blue, rotatedStyle);</code></pre></div>
+                    </section>
+                    
+                
+  </article>
+</main>
+<footer>
+  <div class="wrap foot-in">
+    <span>© 2026 PrismArch · PA2D 1.0</span>
+    <span class="foot-links"><a href="../../">首页</a><a href="../../docs/">文档</a><a href="../../devlog/">开发日志</a><a href="/">旧版站点</a></span>
+  </div>
+</footer>
+<script src="../../assets/api-docs.js" defer></script>
+</body>
+</html>

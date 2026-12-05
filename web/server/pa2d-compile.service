@@ -1,0 +1,19 @@
+[Unit]
+Description=PA2D playground compile service
+After=network.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 /opt/pa2d-web/server.py
+Restart=always
+RestartSec=2
+User=root
+Environment=EM_CACHE=/opt/pa2d-web/cache
+MemoryMax=1200M
+CPUQuota=180%
+PrivateTmp=true
+NoNewPrivileges=true
+ProtectSystem=full
+
+[Install]
+WantedBy=multi-user.target
