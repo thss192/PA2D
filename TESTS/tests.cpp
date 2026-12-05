@@ -1,17 +1,20 @@
-#include"pa2d.h"
+ï»¿#include"pa2d.h"
 using namespace pa2d;
 
 int main() {
-    // ´´½¨Ò»¸ö»­²¼
-    Canvas canvas(640, 480);
-    // ¹¹ÔìÑùÊ½£º °ëÍ¸Ã÷ºìÉ«Ìî³ä + °ëÍ¸Ã÷ÂÌÉ«Ïß¿ò + 3ÏñËØÏß¿í + 25»¡¶ÈÔ²½Ç
-    Style style = 0x80FF0000_fill + 0x800000FF_stroke + 3_w + 25_r;
-    // »æÖÆÔ²½Ç¾ØĞÎ
-    canvas.rect(100, 100, 200, 100, style);
-    // ´´½¨´°¿Ú
-    Window window(640, 480, "My window");
-    // ÏÔÊ½´°¿Ú -> äÖÈ¾»­²¼ -> ¶ÂÈûÏß³Ì
-    window.show()
-        .render(canvas)
-        .waitForClose();
+	Window window(640, 480, "æ‰“æ‹›å‘¼å°ç¨‹åº");
+	Canvas canvas(640, 480);
+	canvas.circle(100, 100, 50, Yellow_fill + Black_stroke)
+		.sector(80, 95, 15, 230, 310, Black_stroke + no_edges)
+		.sector(120, 95, 15, 230, 310, Black_stroke + no_edges)
+		.sector(100, 110, 15, 30, 150, Black_stroke + no_edges);
+	
+	setTextAntialias(false);
+	canvas.textCentered(200, 200, "ç³ç³ï¼Œä½ å¥½");
+	setTextAntialias(true);
+	canvas.textCentered(200, 300, "ç³ç³ï¼Œä½ å¥½");
+	window.show()
+		.render(canvas)
+		.waitForClose();
+
 }
