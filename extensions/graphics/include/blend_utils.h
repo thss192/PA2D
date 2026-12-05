@@ -7,6 +7,24 @@
 const float GEOMETRY_PI = 3.14159265358979323846f;
 const float GEOMETRY_EPSILON = 1e-6f;
 
+#include <cmath>
+// MSVC exposes _mm_atan_ps / _mm256_atan_ps as SVML intrinsics; GCC/Clang do not.
+// Provide scalar fallbacks with identical semantics.
+#if !defined(_MSC_VER)
+inline __m256 _mm256_atan_ps(__m256 x) {
+    alignas(32) float v[8], r[8];
+    _mm256_store_ps(v, x);
+    for (int i = 0; i < 8; ++i) r[i] = std::atan(v[i]);
+    return _mm256_load_ps(r);
+}
+inline __m128 _mm_atan_ps(__m128 x) {
+    alignas(16) float v[4], r[4];
+    _mm_store_ps(v, x);
+    for (int i = 0; i < 4; ++i) r[i] = std::atan(v[i]);
+    return _mm_load_ps(r);
+}
+#endif
+
 namespace simd {
     // AVX ³£Á¿
     alignas(32) const __m256 ZERO_256 = _mm256_setzero_ps();
