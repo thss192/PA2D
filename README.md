@@ -54,6 +54,12 @@ PA2D主要在 **Microsoft Visual Studio (MSVC)** 上开发和测试，部分代�
 **其他编译器用户**：
 需要手动对源码进行一些调整，以适应不同的编译环境。
 
+## 贡献者
+
+感谢以下贡献者的代码与想法：
+
+- [@silunuo](https://github.com/silunuo)：图像滤镜系统（`extensions/filter`，19 种滤镜），以及跨编译器兼容层的雏形
+
 
 <a id="english"></a>
 # PA2D Graphics Library
@@ -111,3 +117,9 @@ PA2D is primarily developed and tested on **Microsoft Visual Studio (MSVC)**, wi
 
 **Other Compiler Users**:
 Manual adjustments to the source code may be needed to adapt to different compilation environments.
+
+## Contributors
+
+Thanks to the following people for their code and ideas:
+
+- [@silunuo](https://github.com/silunuo): image filter system (`extensions/filter`, 19 filters) and the initial cross-compiler compatibility layer
