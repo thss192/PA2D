@@ -1,9 +1,9 @@
-// style.cpp
+ï»¿// style.cpp
 #include "../include/style.h"
 #include <algorithm>
 #include <string>
 namespace pa2d {
-    // ³£Á¿¶¨Òå
+    // å¸¸é‡å®šä¹‰
     const Style arc = [] {return Style().arc(true);}();
     const Style no_arc = [] {return Style().arc(false);}();
     const Style edges = [] {return Style().edges(true);}();
@@ -21,7 +21,7 @@ namespace pa2d {
         Gray_fill = 0xFF808080_fill, Gray_stroke = 0xFF808080_stroke,
         LightGray_fill = 0xFFC0C0C0_fill, LightGray_stroke = 0xFFC0C0C0_stroke,
         DarkGray_fill = 0xFF404040_fill, DarkGray_stroke = 0xFF404040_stroke;
-    // ¹¹Ôìº¯Êý
+    // æž„é€ å‡½æ•°
     Style& Style::fill(Color v) { fill_ = v; return *this; }
     Style& Style::stroke(Color v) { stroke_ = v; return *this; }
     Style& Style::width(float v) { width_ = v; return *this; }
@@ -31,7 +31,7 @@ namespace pa2d {
     Style::Style(Color fill, Color stroke, float width,float radius, bool arc, bool edges)
         : fill_(fill), stroke_(stroke), width_(width),radius_(radius), arc_(arc ? -1 : 0), edges_(edges ? -1 : 0) {}
 
-    // ¼Ó·¨ÔËËã·û
+    // åŠ æ³•è¿ç®—ç¬¦
     Style Style::operator+(const Style& other) const {
         Style result = *this;
         if (other.fill_ != 0) result.fill_ = other.fill_;
@@ -48,7 +48,7 @@ namespace pa2d {
         return *this;
     }
 
-    // ÑÕÉ«×Ö·û´®½âÎö¸¨Öúº¯Êý
+    // é¢œè‰²å­—ç¬¦ä¸²è§£æžè¾…åŠ©å‡½æ•°
     namespace {
         inline uint8_t hexToDigit(char c) {
             if (c >= '0' && c <= '9') return c - '0';
@@ -61,42 +61,42 @@ namespace pa2d {
     uint32_t parseColorString(const char* str, size_t len) {
         std::string s(str, len);
 
-        // ´¦Àí #RRGGBB »ò #AARRGGBB ¸ñÊ½
+        // å¤„ç† #RRGGBB æˆ– #AARRGGBB æ ¼å¼
         if (!s.empty() && s[0] == '#') {
             uint32_t color = 0;
             for (size_t i = 1; i < s.length(); ++i) {
                 color = (color << 4) | hexToDigit(s[i]);
             }
 
-            // Èç¹ûÊÇ6Î»£¨# + 6¸ö×Ö·û£©£¬Ìí¼ÓAlpha
+            // å¦‚æžœæ˜¯6ä½ï¼ˆ# + 6ä¸ªå­—ç¬¦ï¼‰ï¼Œæ·»åŠ Alpha
             if (s.length() == 7) {
                 color |= 0xFF000000;
             }
             return color;
         }
 
-        // ´¦Àí R,G,B »ò A,R,G,B ¸ñÊ½
+        // å¤„ç† R,G,B æˆ– A,R,G,B æ ¼å¼
         size_t pos1 = s.find(',');
         if (pos1 == std::string::npos) {
-            return 0x00000000;  // ÎÞÐ§¸ñÊ½
+            return 0x00000000;  // æ— æ•ˆæ ¼å¼
         }
 
         size_t pos2 = s.find(',', pos1 + 1);
         if (pos2 == std::string::npos) {
-            return 0x00000000;  // ÖÁÉÙÐèÒªÁ½¸ö¶ººÅ
+            return 0x00000000;  // è‡³å°‘éœ€è¦ä¸¤ä¸ªé€—å·
         }
 
         size_t pos3 = s.find(',', pos2 + 1);
 
         if (pos3 == std::string::npos) {
-            // R,G,B ¸ñÊ½ - Á½¸ö¶ººÅ
+            // R,G,B æ ¼å¼ - ä¸¤ä¸ªé€—å·
             int r = std::min(std::max(std::stoi(s.substr(0, pos1)), 0), 255);
             int g = std::min(std::max(std::stoi(s.substr(pos1 + 1, pos2 - pos1 - 1)), 0), 255);
             int b = std::min(std::max(std::stoi(s.substr(pos2 + 1)), 0), 255);
             return (255u << 24) | (r << 16) | (g << 8) | b;
         }
         else {
-            // A,R,G,B ¸ñÊ½ - Èý¸ö¶ººÅ
+            // A,R,G,B æ ¼å¼ - ä¸‰ä¸ªé€—å·
             int a = std::min(std::max(std::stoi(s.substr(0, pos1)), 0), 255);
             int r = std::min(std::max(std::stoi(s.substr(pos1 + 1, pos2 - pos1 - 1)), 0), 255);
             int g = std::min(std::max(std::stoi(s.substr(pos2 + 1, pos3 - pos2 - 1)), 0), 255);

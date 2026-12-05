@@ -1,4 +1,4 @@
-#include "../include/geometry/ray.h"
+﻿#include "../include/geometry/ray.h"
 #include "../include/geometry/rect.h"
 #include <cmath>
 

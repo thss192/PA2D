@@ -1,4 +1,4 @@
-#pragma once
+ï»¿#pragma once
 #include "point.h"
 #include "shape.h"
 #ifndef ELLIPTIC_H
@@ -15,7 +15,7 @@ namespace pa2d {
         Elliptic();
         Elliptic(float centerX, float centerY, float width, float height, float rotation = 0.0f);
 
-        // ÊôĞÔÉèÖÃ
+        // å±æ€§è®¾ç½®
         Elliptic& x(float x);
         Elliptic& y(float y);
         Elliptic& center(const Point& center);
@@ -24,7 +24,7 @@ namespace pa2d {
         Elliptic& height(float height);
         Elliptic& rotation(float rotation);
 
-        // ÊôĞÔ»ñÈ¡
+        // å±æ€§è·å–
         float x() const;
         float y() const;
         Point center() const;
@@ -33,7 +33,7 @@ namespace pa2d {
         float height() const;
         float rotation() const;
 
-        // ±ä»»·½·¨
+        // å˜æ¢æ–¹æ³•
         virtual Elliptic& translate(float dx, float dy) override;
         virtual Elliptic& translate(Point delta) override;
         virtual Elliptic& scale(float factor) override;
@@ -45,12 +45,12 @@ namespace pa2d {
         virtual Elliptic& rotate(float angleDegrees) override;
         virtual Elliptic& rotateOnSelf(float angleDegrees) override;
 
-        // ¼¸ºÎ¼ÆËã
+        // å‡ ä½•è®¡ç®—
         virtual bool contains(Point point) const override;
         virtual Rect getBoundingBox() const override;
         virtual Point getCenter() const override;
 
-        // ×ª»»ÔËËã·û
+        // è½¬æ¢è¿ç®—ç¬¦
         operator Point() const;
     };
 }

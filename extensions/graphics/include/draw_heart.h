@@ -1,14 +1,14 @@
-// draw_heart.h - ĞÄĞÎäÖÈ¾º¯Êı
+ï»¿// draw_heart.h - å¿ƒå½¢æ¸²æŸ“å‡½æ•°
 #pragma once
 #include "pa2d.h"
 
 /**
- * @brief SIMDÓÅ»¯µÄ¸ßÖÊÁ¿ĞÄĞÎäÖÈ¾
- * @param canvas Ä¿±ê»­²¼
- * @param cx ĞÄĞÎÖĞĞÄx×ø±ê
- * @param cy ĞÄĞÎÖĞĞÄy×ø±ê
- * @param size ĞÄĞÎ³ß´ç
- * @param color ĞÄĞÎÑÕÉ«
+ * @brief SIMDä¼˜åŒ–çš„é«˜è´¨é‡å¿ƒå½¢æ¸²æŸ“
+ * @param canvas ç›®æ ‡ç”»å¸ƒ
+ * @param cx å¿ƒå½¢ä¸­å¿ƒxåæ ‡
+ * @param cy å¿ƒå½¢ä¸­å¿ƒyåæ ‡
+ * @param size å¿ƒå½¢å°ºå¯¸
+ * @param color å¿ƒå½¢é¢œè‰²
  */
 void drawHeart(
     pa2d::Canvas& canvas,

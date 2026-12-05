@@ -1,4 +1,4 @@
-#include"../include/version.h"
+ï»¿#include"../include/version.h"
 #include <windows.h>
 #include <string>
 // Portable CPUID wrapper: MSVC provides __cpuid/__cpuidex; GCC/Clang use <cpuid.h>.
@@ -17,18 +17,18 @@ static inline void pa2d_cpuid_ex(int out[4], int leaf, int subleaf) {
 #define PA2D_CPUID_EX(out, leaf, sub)  pa2d_cpuid_ex((out), (leaf), (sub))
 #endif
 namespace pa2d {
-    // ==================== °æ±¾ĞÅÏ¢ ====================
+    // ==================== ç‰ˆæœ¬ä¿¡æ¯ ====================
     const char* VERSION_STRING = "1.0.0-beta.1";
-    // »ñÈ¡ÍêÕû°æ±¾ĞÅÏ¢
+    // è·å–å®Œæ•´ç‰ˆæœ¬ä¿¡æ¯
     const char* getVersion() {
-        // Ê¹ÓÃ¾²Ì¬¾Ö²¿±äÁ¿±£Ö¤Ïß³Ì°²È«ºÍÒ»´ÎĞÔ³õÊ¼»¯
+        // ä½¿ç”¨é™æ€å±€éƒ¨å˜é‡ä¿è¯çº¿ç¨‹å®‰å…¨å’Œä¸€æ¬¡æ€§åˆå§‹åŒ–
         static const std::string fullVersion = []() {
             std::string version = "PA2D v" + std::string(VERSION_STRING);
 
-            // Ìí¼Ó¹¹½¨Ê±¼ä
+            // æ·»åŠ æ„å»ºæ—¶é—´
             version += " (Build: " + std::string(__DATE__) + " " + __TIME__ + ")";
 
-            // ¹¹½¨ÅäÖÃ
+            // æ„å»ºé…ç½®
 #ifdef _DEBUG
             version += " [Debug]";
 #else

@@ -1,4 +1,4 @@
-// blend_utils.h - äÖÈ¾¹¤¾ß
+ï»¿// blend_utils.h - æ¸²æŸ“å·¥å…·
 #pragma once
 #include "pa2d.h"
 #include <immintrin.h> // AVX2
@@ -26,18 +26,18 @@ inline __m128 _mm_atan_ps(__m128 x) {
 #endif
 
 namespace simd {
-    // AVX ³£Á¿
+    // AVX å¸¸é‡
     alignas(32) const __m256 ZERO_256 = _mm256_setzero_ps();
     alignas(32) const __m256 ONE_256 = _mm256_set1_ps(1.0f);
     alignas(32) const __m256 _255_256 = _mm256_set1_ps(255.0f);
     alignas(32) const __m256 _255_RECIP_256 = _mm256_set1_ps(1.0f / 255.0f);
 
-    // ¼¸ºÎÏà¹Ø³£Á¿
+    // å‡ ä½•ç›¸å…³å¸¸é‡
     alignas(32) const __m256 HALF_PIXEL_256 = _mm256_set1_ps(0.5f);
     alignas(32) const __m256 ANTIALIAS_RANGE_256 = _mm256_set1_ps(1.0f);
     alignas(32) const __m256 ANTIALIAS_RANGE_INV_256 = _mm256_set1_ps(1.0f / 1.0f);
 
-    // ÕûĞÍ³£Á¿
+    // æ•´å‹å¸¸é‡
     alignas(32) const __m256i MASK_RED = _mm256_set1_epi32(0x00FF0000);
     alignas(32) const __m256i MASK_GREEN = _mm256_set1_epi32(0x0000FF00);
     alignas(32) const __m256i MASK_BLUE = _mm256_set1_epi32(0x000000FF);
@@ -46,18 +46,18 @@ namespace simd {
     alignas(32) const __m256i SHIFT_16 = _mm256_set1_epi32(16);
     alignas(32) const __m256i SHIFT_24 = _mm256_set1_epi32(24);
 
-    // SSE ³£Á¿
+    // SSE å¸¸é‡
     alignas(16) const __m128 ZERO_128 = _mm_setzero_ps();
     alignas(16) const __m128 ONE_128 = _mm_set1_ps(1.0f);
     alignas(16) const __m128 _255_128 = _mm_set1_ps(255.0f);
     alignas(16) const __m128 _255_RECIP_128 = _mm_set1_ps(1.0f / 255.0f);
 
-    // ¼¸ºÎÏà¹Ø³£Á¿
+    // å‡ ä½•ç›¸å…³å¸¸é‡
     alignas(16) const __m128 HALF_PIXEL_128 = _mm_set1_ps(0.5f);
     alignas(16) const __m128 ANTIALIAS_RANGE_128 = _mm_set1_ps(1.0f);
     alignas(16) const __m128 ANTIALIAS_RANGE_INV_128 = _mm_set1_ps(1.0f / 1.0f);
 
-    // ÕûĞÍ³£Á¿
+    // æ•´å‹å¸¸é‡
     alignas(16) const __m128i MASK_RED_128 = _mm_set1_epi32(0x00FF0000);
     alignas(16) const __m128i MASK_GREEN_128 = _mm_set1_epi32(0x0000FF00);
     alignas(16) const __m128i MASK_BLUE_128 = _mm_set1_epi32(0x000000FF);
@@ -65,25 +65,25 @@ namespace simd {
     alignas(16) const __m128i SHIFT_16_128 = _mm_set1_epi32(16);
     alignas(16) const __m128i SHIFT_24_128 = _mm_set1_epi32(24);
 
-    // ÓÃÓÚ¼ÆËã¸¡µãÊı¾ø¶ÔÖµµÄÑÚÂë£¨Çå³ı·ûºÅÎ»£©
+    // ç”¨äºè®¡ç®—æµ®ç‚¹æ•°ç»å¯¹å€¼çš„æ©ç ï¼ˆæ¸…é™¤ç¬¦å·ä½ï¼‰
     const __m256 abs_mask_256 = _mm256_castsi256_ps(_mm256_set1_epi32(0x7FFFFFFF));
     const __m128 abs_mask_128 = _mm_castsi128_ps(_mm_set1_epi32(0x7FFFFFFF));
 
-    // AVX2 atan2½üËÆ
+    // AVX2 atan2è¿‘ä¼¼
     inline __m256 avx2_atan2(__m256 y, __m256 x) {
-        // Ê¹ÓÃ¿ìËÙ½üËÆ¼ÆËãatan2
+        // ä½¿ç”¨å¿«é€Ÿè¿‘ä¼¼è®¡ç®—atan2
         __m256 angle = _mm256_atan_ps(_mm256_div_ps(y, x));
 
-        // µ÷ÕûÏóÏŞ
+        // è°ƒæ•´è±¡é™
         __m256 pi = _mm256_set1_ps(GEOMETRY_PI);
         __m256 pi_half = _mm256_set1_ps(GEOMETRY_PI * 0.5f);
 
-        // ´¦Àíx < 0µÄÇé¿ö
+        // å¤„ç†x < 0çš„æƒ…å†µ
         __m256 mask_x_neg = _mm256_cmp_ps(x, ZERO_256, _CMP_LT_OQ);
         __m256 adjust_x_neg = _mm256_blendv_ps(ZERO_256, pi, mask_x_neg);
         angle = _mm256_add_ps(angle, adjust_x_neg);
 
-        // ´¦Àíy < 0µÄÇé¿ö
+        // å¤„ç†y < 0çš„æƒ…å†µ
         __m256 mask_y_neg = _mm256_cmp_ps(y, ZERO_256, _CMP_LT_OQ);
         __m256 adjust_y_neg = _mm256_blendv_ps(ZERO_256, _mm256_set1_ps(2.0f * GEOMETRY_PI), mask_y_neg);
         angle = _mm256_add_ps(angle, _mm256_and_ps(mask_y_neg, adjust_y_neg));
@@ -91,9 +91,9 @@ namespace simd {
         return angle;
     }
 
-    // SSE atan2½üËÆ
+    // SSE atan2è¿‘ä¼¼
     inline __m128 sse_atan2(__m128 y, __m128 x) {
-        // ¼ò»¯°æ±¾
+        // ç®€åŒ–ç‰ˆæœ¬
         __m128 angle = _mm_atan_ps(_mm_div_ps(y, x));
 
         __m128 pi = _mm_set1_ps(GEOMETRY_PI);
@@ -104,9 +104,9 @@ namespace simd {
         return angle;
     }
 
-    // AVX2 cos½üËÆ
+    // AVX2 cosè¿‘ä¼¼
     inline __m256 avx2_cos(__m256 x) {
-        // Ê¹ÓÃ¶àÏîÊ½½üËÆ
+        // ä½¿ç”¨å¤šé¡¹å¼è¿‘ä¼¼
         __m256 x2 = _mm256_mul_ps(x, x);
         __m256 x4 = _mm256_mul_ps(x2, x2);
 
@@ -120,15 +120,15 @@ namespace simd {
         return result;
     }
 
-    // AVX2 sin½üËÆ
+    // AVX2 sinè¿‘ä¼¼
     inline __m256 avx2_sin(__m256 x) {
-        // sin(x) ¡Ö cos(x - ¦Ğ/2)
+        // sin(x) â‰ˆ cos(x - Ï€/2)
         __m256 pi_half = _mm256_set1_ps(GEOMETRY_PI * 0.5f);
         __m256 x_shift = _mm256_sub_ps(x, pi_half);
         return avx2_cos(x_shift);
     }
 
-    // SSE cos½üËÆ
+    // SSE cosè¿‘ä¼¼
     inline __m128 sse_cos(__m128 x) {
         __m128 x2 = _mm_mul_ps(x, x);
         __m128 x4 = _mm_mul_ps(x2, x2);
@@ -143,7 +143,7 @@ namespace simd {
         return result;
     }
 
-    // SSE sin½üËÆ
+    // SSE sinè¿‘ä¼¼
     inline __m128 sse_sin(__m128 x) {
         __m128 pi_half = _mm_set1_ps(GEOMETRY_PI * 0.5f);
         __m128 x_shift = _mm_sub_ps(x, pi_half);
@@ -152,7 +152,7 @@ namespace simd {
 
     // SSE floor
     inline __m128 sse_floor(__m128 x) {
-        // Ê¹ÓÃ×ª»»ÊµÏÖ½üËÆµÄfloor
+        // ä½¿ç”¨è½¬æ¢å®ç°è¿‘ä¼¼çš„floor
         __m128i xi = _mm_cvttps_epi32(x);
         return _mm_cvtepi32_ps(xi);
     }
@@ -166,9 +166,9 @@ inline __m256i blend_pixels_avx(
     const __m256& srcG_01,
     const __m256& srcB_01
 ) {
-    using namespace simd; // Ê¹ÓÃÃüÃû¿Õ¼äÖĞµÄ³£Á¿
+    using namespace simd; // ä½¿ç”¨å‘½åç©ºé—´ä¸­çš„å¸¸é‡
 
-    // 1. ½â°üÄ¿±ê
+    // 1. è§£åŒ…ç›®æ ‡
     __m256i b_i = _mm256_and_si256(dest, MASK_BLUE);
     __m256i g_i = _mm256_and_si256(_mm256_srli_epi32(dest, 8), MASK_BLUE);
     __m256i r_i = _mm256_and_si256(_mm256_srli_epi32(dest, 16), MASK_BLUE);
@@ -179,7 +179,7 @@ inline __m256i blend_pixels_avx(
     __m256 fr = _mm256_mul_ps(_mm256_cvtepi32_ps(r_i), _255_RECIP_256);
     __m256 fa = _mm256_mul_ps(_mm256_cvtepi32_ps(a_i), _255_RECIP_256); // DstA
 
-    // 2. »ìºÏ
+    // 2. æ··åˆ
     __m256 invCombinedAlpha = _mm256_sub_ps(ONE_256, combinedAlpha); // 1 - SrcA
 
     // OutA = SrcA + DstA * (1 - SrcA)
@@ -187,7 +187,7 @@ inline __m256i blend_pixels_avx(
 
     __m256 invOutAlpha = _mm256_div_ps(ONE_256, blendedA);
     __m256 zero_mask = _mm256_cmp_ps(blendedA, ZERO_256, _CMP_EQ_OQ);
-    invOutAlpha = _mm256_andnot_ps(zero_mask, invOutAlpha); // ±ÜÃâ³ıÒÔ 0
+    invOutAlpha = _mm256_andnot_ps(zero_mask, invOutAlpha); // é¿å…é™¤ä»¥ 0
 
     // OutRGB = (SrcRGB * SrcA + DstRGB * DstA * (1 - SrcA)) / OutA
     __m256 numR = _mm256_add_ps(_mm256_mul_ps(srcR_01, combinedAlpha), _mm256_mul_ps(fr, _mm256_mul_ps(fa, invCombinedAlpha)));
@@ -198,13 +198,13 @@ inline __m256i blend_pixels_avx(
     __m256 blendedG = _mm256_mul_ps(numG, invOutAlpha);
     __m256 blendedB = _mm256_mul_ps(numB, invOutAlpha);
 
-    // 3. ×ª»»»Ø 0-255
+    // 3. è½¬æ¢å› 0-255
     __m256i ri = _mm256_cvtps_epi32(_mm256_mul_ps(_mm256_min_ps(_mm256_max_ps(blendedR, ZERO_256), ONE_256), _255_256));
     __m256i gi = _mm256_cvtps_epi32(_mm256_mul_ps(_mm256_min_ps(_mm256_max_ps(blendedG, ZERO_256), ONE_256), _255_256));
     __m256i bi = _mm256_cvtps_epi32(_mm256_mul_ps(_mm256_min_ps(_mm256_max_ps(blendedB, ZERO_256), ONE_256), _255_256));
     __m256i ai = _mm256_cvtps_epi32(_mm256_mul_ps(_mm256_min_ps(_mm256_max_ps(blendedA, ZERO_256), ONE_256), _255_256));
 
-    // 4. ´ò°ü
+    // 4. æ‰“åŒ…
     return _mm256_or_si256(
         _mm256_or_si256(_mm256_slli_epi32(ai, 24), _mm256_slli_epi32(ri, 16)),
         _mm256_or_si256(_mm256_slli_epi32(gi, 8), bi)
@@ -218,9 +218,9 @@ inline __m128i blend_pixels_sse(
     const __m128& srcG_01,
     const __m128& srcB_01
 ) {
-    using namespace simd; // Ê¹ÓÃÃüÃû¿Õ¼äÖĞµÄ³£Á¿
+    using namespace simd; // ä½¿ç”¨å‘½åç©ºé—´ä¸­çš„å¸¸é‡
 
-    // 1. ½â°ü
+    // 1. è§£åŒ…
     __m128i b_i = _mm_and_si128(dest, MASK_BLUE_128);
     __m128i g_i = _mm_and_si128(_mm_srli_epi32(dest, 8), MASK_BLUE_128);
     __m128i r_i = _mm_and_si128(_mm_srli_epi32(dest, 16), MASK_BLUE_128);
@@ -231,7 +231,7 @@ inline __m128i blend_pixels_sse(
     __m128 fr = _mm_mul_ps(_mm_cvtepi32_ps(r_i), _255_RECIP_128);
     __m128 fa = _mm_mul_ps(_mm_cvtepi32_ps(a_i), _255_RECIP_128);
 
-    // 2. »ìºÏ
+    // 2. æ··åˆ
     __m128 invCombinedAlpha = _mm_sub_ps(ONE_128, combinedAlpha);
     __m128 blendedA = _mm_add_ps(combinedAlpha, _mm_mul_ps(fa, invCombinedAlpha));
     __m128 invOutAlpha = _mm_div_ps(ONE_128, blendedA);
@@ -245,13 +245,13 @@ inline __m128i blend_pixels_sse(
     __m128 blendedG = _mm_mul_ps(numG, invOutAlpha);
     __m128 blendedB = _mm_mul_ps(numB, invOutAlpha);
 
-    // 3. ×ª»»
+    // 3. è½¬æ¢
     __m128i ri = _mm_cvtps_epi32(_mm_mul_ps(_mm_min_ps(_mm_max_ps(blendedR, ZERO_128), ONE_128), _255_128));
     __m128i gi = _mm_cvtps_epi32(_mm_mul_ps(_mm_min_ps(_mm_max_ps(blendedG, ZERO_128), ONE_128), _255_128));
     __m128i bi = _mm_cvtps_epi32(_mm_mul_ps(_mm_min_ps(_mm_max_ps(blendedB, ZERO_128), ONE_128), _255_128));
     __m128i ai = _mm_cvtps_epi32(_mm_mul_ps(_mm_min_ps(_mm_max_ps(blendedA, ZERO_128), ONE_128), _255_128));
 
-    // 4. ´ò°ü
+    // 4. æ‰“åŒ…
     return _mm_or_si128(
         _mm_or_si128(_mm_slli_epi32(ai, 24), _mm_slli_epi32(ri, 16)),
         _mm_or_si128(_mm_slli_epi32(gi, 8), bi)
@@ -259,21 +259,21 @@ inline __m128i blend_pixels_sse(
 }
 
 inline pa2d::Color Blend(const pa2d::Color& src, const pa2d::Color& dst) {
-    // ÌáÈ¡Alpha·ÖÁ¿
+    // æå–Alphaåˆ†é‡
     unsigned int srcAlpha = src.a;
     unsigned int dstAlpha = dst.a;
 
-    // ¼ÆËã»ìºÏºóµÄ×ÜAlpha
-    // ¹«Ê½£ºout_alpha = src_alpha + dst_alpha * (1 - src_alpha/255)
+    // è®¡ç®—æ··åˆåçš„æ€»Alpha
+    // å…¬å¼ï¼šout_alpha = src_alpha + dst_alpha * (1 - src_alpha/255)
     unsigned int outAlpha = srcAlpha + dstAlpha - (srcAlpha * dstAlpha) / 255;
 
-    // Èç¹û×ÜAlphaÎª0£¬·µ»ØÍêÈ«Í¸Ã÷É«
+    // å¦‚æœæ€»Alphaä¸º0ï¼Œè¿”å›å®Œå…¨é€æ˜è‰²
     if (outAlpha == 0) {
         return pa2d::Color(0, 0, 0, 0);
     }
 
-    // ¼ÆËã»ìºÏºóµÄRGB·ÖÁ¿
-    // ¹«Ê½£ºcolor = (src * src_alpha + dst * dst_alpha * (1 - src_alpha/255)) / out_alpha
+    // è®¡ç®—æ··åˆåçš„RGBåˆ†é‡
+    // å…¬å¼ï¼šcolor = (src * src_alpha + dst * dst_alpha * (1 - src_alpha/255)) / out_alpha
     unsigned int invSrcAlpha = 255 - srcAlpha;
     unsigned int dstWeight = dstAlpha * invSrcAlpha / 255;
 
@@ -281,7 +281,7 @@ inline pa2d::Color Blend(const pa2d::Color& src, const pa2d::Color& dst) {
     unsigned int green = src.g * srcAlpha + dst.g * dstWeight;
     unsigned int blue = src.b * srcAlpha + dst.b * dstWeight;
 
-    // ¹éÒ»»¯²¢·µ»Ø½á¹û
+    // å½’ä¸€åŒ–å¹¶è¿”å›ç»“æœ
     return pa2d::Color(
         static_cast<unsigned char>(outAlpha),
         static_cast<unsigned char>(red / outAlpha),

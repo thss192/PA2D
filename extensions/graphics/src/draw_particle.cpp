@@ -1,4 +1,4 @@
-// draw_particle.cpp - Á£×Ó»æÖÆº¯Êı
+ï»¿// draw_particle.cpp - ç²’å­ç»˜åˆ¶å‡½æ•°
 #include "../include/draw_particle.h"
 #include <algorithm>
 #include <cmath>
@@ -7,7 +7,7 @@
 #include <emmintrin.h> // SSE
 
 /**
- * @brief »æÖÆ½¥±äÔ²ĞÎÁ£×Ó
+ * @brief ç»˜åˆ¶æ¸å˜åœ†å½¢ç²’å­
  */
 void drawParticle(
     pa2d::Canvas& src,
@@ -20,7 +20,7 @@ void drawParticle(
     if (radius <= 0.0f) return;
     if (!buffer) return;
 
-    // --- 1. ±ß½ç¼ÆËã ---
+    // --- 1. è¾¹ç•Œè®¡ç®— ---
     const float outerRadius = radius + 2.0f;
     const int centerX = static_cast<int>(x);
     const int centerY = static_cast<int>(y);
@@ -32,7 +32,7 @@ void drawParticle(
 
     if (minX > maxX || minY > maxY) return;
 
-    // --- 2. ÑÕÉ«²îÖµ¼ÆËã ---
+    // --- 2. é¢œè‰²å·®å€¼è®¡ç®— ---
     const int dr = edgeColor.r - centerColor.r;
     const int dg = edgeColor.g - centerColor.g;
     const int db = edgeColor.b - centerColor.b;
@@ -40,12 +40,12 @@ void drawParticle(
 
     const bool needColorLerp = (dr | dg | db | da);
 
-    // --- 3. ÓÅ»¯³£Á¿ ---
+    // --- 3. ä¼˜åŒ–å¸¸é‡ ---
     const int outerRadiusSq = static_cast<int>(outerRadius * outerRadius);
     const float radiusRecip = 1.0f / radius;
 
-    // --- 4. SIMD³£Á¿ ---
-    // AVX2³£Á¿
+    // --- 4. SIMDå¸¸é‡ ---
+    // AVX2å¸¸é‡
     const __m256 zero = _mm256_setzero_ps();
     const __m256 one = _mm256_set1_ps(1.0f);
     const __m256 radiusVec = _mm256_set1_ps(radius);
@@ -53,7 +53,7 @@ void drawParticle(
     const __m256 _255 = _mm256_set1_ps(255.0f);
     const __m256 _255recip = _mm256_set1_ps(1.0f / 255.0f);
 
-    // ÑÕÉ«³£Á¿
+    // é¢œè‰²å¸¸é‡
     const __m256 centerR = _mm256_set1_ps(centerColor.r * (1.0f / 255.0f));
     const __m256 centerG = _mm256_set1_ps(centerColor.g * (1.0f / 255.0f));
     const __m256 centerB = _mm256_set1_ps(centerColor.b * (1.0f / 255.0f));
@@ -69,7 +69,7 @@ void drawParticle(
     const __m256 colorDeltaB = _mm256_set1_ps(db * (1.0f / 255.0f));
     const __m256 colorDeltaA = _mm256_set1_ps(da * (1.0f / 255.0f));
 
-    // --- 5. Ö÷äÖÈ¾Ñ­»· ---
+    // --- 5. ä¸»æ¸²æŸ“å¾ªç¯ ---
     for (int py = minY; py <= maxY; ++py) {
         const int dy = py - centerY;
         const int dySq = dy * dy;
@@ -77,9 +77,9 @@ void drawParticle(
 
         int px = minX;
 
-        // === AVX2Ñ­»·£¨8ÏñËØ£© ===
+        // === AVX2å¾ªç¯ï¼ˆ8åƒç´ ï¼‰ ===
         for (; px <= maxX - 7; px += 8) {
-            // ¾àÀë¼ÆËã
+            // è·ç¦»è®¡ç®—
             __m256i dxBase = _mm256_setr_epi32(px, px + 1, px + 2, px + 3, px + 4, px + 5, px + 6, px + 7);
             __m256 dx = _mm256_sub_ps(_mm256_cvtepi32_ps(dxBase), _mm256_set1_ps(x));
 
@@ -87,14 +87,14 @@ void drawParticle(
             __m256 distSq = _mm256_add_ps(dxSq, _mm256_set1_ps(dySq));
             __m256 dist = _mm256_sqrt_ps(distSq);
 
-            // alpha¼ÆËã
+            // alphaè®¡ç®—
             __m256 alpha = _mm256_sub_ps(one, _mm256_sub_ps(dist, radiusVec));
             alpha = _mm256_max_ps(zero, _mm256_min_ps(one, alpha));
 
             __m256 mask = _mm256_cmp_ps(alpha, zero, _CMP_GT_OQ);
             if (_mm256_testz_ps(mask, mask)) continue;
 
-            // ÑÕÉ«²åÖµ
+            // é¢œè‰²æ’å€¼
             __m256 srcR, srcG, srcB, srcA;
             if (needColorLerp) {
                 __m256 t = _mm256_mul_ps(dist, radiusRecipVec);
@@ -107,22 +107,22 @@ void drawParticle(
                 srcR = centerR; srcG = centerG; srcB = centerB; srcA = centerA;
             }
 
-            // ĞŞÕı£ºÔ¤³Ëalpha²¢¿¼ÂÇÔ´ÑÕÉ«µÄÍ¸Ã÷¶ÈÍ¨µÀ
+            // ä¿®æ­£ï¼šé¢„ä¹˜alphaå¹¶è€ƒè™‘æºé¢œè‰²çš„é€æ˜åº¦é€šé“
             __m256 combinedAlpha = _mm256_mul_ps(alpha, srcA);
 
-            // Ê¹ÓÃblend_utils.hÖĞµÄ»ìºÏº¯Êı
+            // ä½¿ç”¨blend_utils.hä¸­çš„æ··åˆå‡½æ•°
             __m256i dest = _mm256_loadu_si256((__m256i*) & row[px]);
 
-            // µ÷ÓÃblend_pixels_avx½øĞĞÕıÈ·µÄÍ¸Ã÷¶È»ìºÏ
+            // è°ƒç”¨blend_pixels_avxè¿›è¡Œæ­£ç¡®çš„é€æ˜åº¦æ··åˆ
             __m256i rgba = blend_pixels_avx(combinedAlpha, dest, srcR, srcG, srcB);
 
-            // Ö»¸üĞÂalpha > 0µÄÏñËØ
+            // åªæ›´æ–°alpha > 0çš„åƒç´ 
             rgba = _mm256_blendv_epi8(dest, rgba, _mm256_castps_si256(mask));
             _mm256_storeu_si256((__m256i*) & row[px], rgba);
         }
-        // === SSEÑ­»·£¨4ÏñËØ£© ===
+        // === SSEå¾ªç¯ï¼ˆ4åƒç´ ï¼‰ ===
         for (; px <= maxX - 3; px += 4) {
-            // ¾àÀë¼ÆËã
+            // è·ç¦»è®¡ç®—
             __m128i dxBase = _mm_setr_epi32(px, px + 1, px + 2, px + 3);
             __m128 dx = _mm_sub_ps(_mm_cvtepi32_ps(dxBase), _mm_set1_ps(x));
 
@@ -131,7 +131,7 @@ void drawParticle(
             __m128 distSq = _mm_add_ps(dxSq, dySqVec);
             __m128 dist = _mm_sqrt_ps(distSq);
 
-            // alpha¼ÆËã
+            // alphaè®¡ç®—
             __m128 radiusVec = _mm_set1_ps(radius);
             __m128 alpha = _mm_sub_ps(_mm_set1_ps(1.0f),
                 _mm_sub_ps(dist, radiusVec));
@@ -141,14 +141,14 @@ void drawParticle(
             __m128 mask = _mm_cmpgt_ps(alpha, _mm_setzero_ps());
             if (!_mm_movemask_ps(mask)) continue;
 
-            // ÑÕÉ«²åÖµ
+            // é¢œè‰²æ’å€¼
             __m128 srcR, srcG, srcB, srcA;
             if (needColorLerp) {
-                // ¼ÆËã²åÖµÒò×Ót
+                // è®¡ç®—æ’å€¼å› å­t
                 __m128 t = _mm_mul_ps(dist, _mm_set1_ps(radiusRecip));
-                t = _mm_min_ps(_mm_set1_ps(1.0f), t);  // ÏŞÖÆÔÚ[0, 1]
+                t = _mm_min_ps(_mm_set1_ps(1.0f), t);  // é™åˆ¶åœ¨[0, 1]
 
-                // Ô¤¼ÆËãµÄÑÕÉ«²îÖµ£¨¹éÒ»»¯µ½[0,1]£©
+                // é¢„è®¡ç®—çš„é¢œè‰²å·®å€¼ï¼ˆå½’ä¸€åŒ–åˆ°[0,1]ï¼‰
                 __m128 colorDeltaR = _mm_set1_ps(dr * (1.0f / 255.0f));
                 __m128 colorDeltaG = _mm_set1_ps(dg * (1.0f / 255.0f));
                 __m128 colorDeltaB = _mm_set1_ps(db * (1.0f / 255.0f));
@@ -171,21 +171,21 @@ void drawParticle(
                 srcA = _mm_set1_ps(centerColor.a * (1.0f / 255.0f));
             }
 
-            // ¼ÆËã×éºÏalpha£ºĞÎ×´alpha * ÑÕÉ«alpha
+            // è®¡ç®—ç»„åˆalphaï¼šå½¢çŠ¶alpha * é¢œè‰²alpha
             __m128 combinedAlpha = _mm_mul_ps(alpha, srcA);
 
-            // ¼ÓÔØÄ¿±êÏñËØ
+            // åŠ è½½ç›®æ ‡åƒç´ 
             __m128i dest = _mm_loadu_si128((__m128i*) & row[px]);
 
-            // Ê¹ÓÃSSE»ìºÏº¯Êı
+            // ä½¿ç”¨SSEæ··åˆå‡½æ•°
             __m128i rgba = blend_pixels_sse(combinedAlpha, dest, srcR, srcG, srcB);
 
-            // Ö»¸üĞÂalpha > 0µÄÏñËØ
+            // åªæ›´æ–°alpha > 0çš„åƒç´ 
             rgba = _mm_blendv_epi8(dest, rgba, _mm_castps_si128(mask));
             _mm_storeu_si128((__m128i*) & row[px], rgba);
         }
 
-        // === SSEÑ­»·£¨4ÏñËØ£© ===
+        // === SSEå¾ªç¯ï¼ˆ4åƒç´ ï¼‰ ===
         for (; px <= maxX - 3; px += 4) {
             __m128i dxBase = _mm_setr_epi32(px, px + 1, px + 2, px + 3);
             __m128 dx = _mm_sub_ps(_mm_cvtepi32_ps(dxBase), _mm_set1_ps(x));
@@ -200,7 +200,7 @@ void drawParticle(
             __m128 mask = _mm_cmpgt_ps(alpha, _mm_setzero_ps());
             if (!_mm_movemask_ps(mask)) continue;
 
-            // ÑÕÉ«²åÖµ
+            // é¢œè‰²æ’å€¼
             __m128 srcR, srcG, srcB, srcA;
             if (needColorLerp) {
                 __m128 t = _mm_mul_ps(dist, _mm_set1_ps(radiusRecip));
@@ -221,10 +221,10 @@ void drawParticle(
                 srcA = _mm_set1_ps(centerColor.a * (1.0f / 255.0f));
             }
 
-            // ĞŞÕı£º¼ÆËãcombinedAlpha
+            // ä¿®æ­£ï¼šè®¡ç®—combinedAlpha
             __m128 combinedAlpha = _mm_mul_ps(alpha, srcA);
 
-            // Ê¹ÓÃblend_pixels_sse
+            // ä½¿ç”¨blend_pixels_sse
             __m128i dest = _mm_loadu_si128((__m128i*) & row[px]);
             __m128i rgba = blend_pixels_sse(combinedAlpha, dest, srcR, srcG, srcB);
 
@@ -232,7 +232,7 @@ void drawParticle(
             _mm_storeu_si128((__m128i*) & row[px], rgba);
         }
 
-        // === ±êÁ¿Ñ­»·£¨Ê£ÓàÏñËØ£© ===
+        // === æ ‡é‡å¾ªç¯ï¼ˆå‰©ä½™åƒç´ ï¼‰ ===
         for (; px <= maxX; ++px) {
             const int dx = px - centerX;
             const int distSq = dx * dx + dySq;
@@ -249,7 +249,7 @@ void drawParticle(
                 alpha = 1.0f;
             }
 
-            // ÑÕÉ«²åÖµ
+            // é¢œè‰²æ’å€¼
             pa2d::Color src;
             if (needColorLerp) {
                 const float t = (dist * radiusRecip < 0.0f) ? 0.0f :
@@ -264,15 +264,15 @@ void drawParticle(
                 src = centerColor;
             }
 
-            // ĞŞÕı£º¼ÆËãcombinedAlpha²¢µ÷ÓÃBlendº¯Êı
+            // ä¿®æ­£ï¼šè®¡ç®—combinedAlphaå¹¶è°ƒç”¨Blendå‡½æ•°
             const float combinedAlpha = alpha * (src.a / 255.0f);
             if (combinedAlpha <= 0.0f) continue;
 
-            // ´´½¨´øalphaµÄÔ´ÑÕÉ«
+            // åˆ›å»ºå¸¦alphaçš„æºé¢œè‰²
             pa2d::Color srcWithAlpha = src;
             srcWithAlpha.a = static_cast<uint8_t>(combinedAlpha * 255.0f);
 
-            // Ê¹ÓÃblend_utils.hÖĞµÄBlendº¯Êı
+            // ä½¿ç”¨blend_utils.hä¸­çš„Blendå‡½æ•°
             pa2d::Color& dest = row[px];
             dest = Blend(srcWithAlpha, dest);
         }

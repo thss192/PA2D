@@ -1,4 +1,4 @@
-#include"../include/draw.h"
+ï»¿#include"../include/draw.h"
 #include"internal/blend_utils.h"
 
 using namespace pa2d::utils;
@@ -11,18 +11,18 @@ namespace pa2d {
         float fx0, float fy0, float fx1, float fy1,
         const pa2d::Color& color, float strokeWidth)
     {
-        // ÔçÆÚÍË³ö¼ì²é
+        // æ—©æœŸé€€å‡ºæ£€æŸ¥
         if (!buffer.isValid() || color.a == 0 || strokeWidth <= 0) return;
 
-        // Ô¤¼ÆËã 
+        // é¢„è®¡ç®— 
         const float colorAlpha_01 = color.a * (1.0f / 255.0f);
 
-        // ÏßÌõÏòÁ¿ºÍ³¤¶È
+        // çº¿æ¡å‘é‡å’Œé•¿åº¦
         const float dx = fx1 - fx0;
         const float dy = fy1 - fy0;
         const float length_sq = dx * dx + dy * dy;
 
-        // Ô¤¼ÆËãµ¹Êı
+        // é¢„è®¡ç®—å€’æ•°
         const float inv_length_sq = 1.0f / length_sq;
         const float halfWidth = strokeWidth * 0.5f;
         const float antialiasRange = 1.0f;
@@ -31,7 +31,7 @@ namespace pa2d {
 
         if (outerEdge <= 0.0f) return;
 
-        // °üÎ§ºĞ
+        // åŒ…å›´ç›’
         const float min_fx = std::min(fx0, fx1) - outerEdge;
         const float max_fx = std::max(fx0, fx1) + outerEdge;
         const float min_fy = std::min(fy0, fy1) - outerEdge;
@@ -42,7 +42,7 @@ namespace pa2d {
         int minY = static_cast<int>(std::floor(min_fy));
         int maxY = static_cast<int>(std::ceil(max_fy));
 
-        // ²Ã¼ôµ½»º³åÇø
+        // è£å‰ªåˆ°ç¼“å†²åŒº
         minX = std::max(0, minX);
         maxX = std::min(buffer.width - 1, maxX);
         minY = std::max(0, minY);
@@ -50,7 +50,7 @@ namespace pa2d {
 
         if (minX > maxX || minY > maxY) return;
 
-        // --- SIMD ³£Á¿ (AVX) ---
+        // --- SIMD å¸¸é‡ (AVX) ---
         const __m256 v_outerEdge = _mm256_set1_ps(outerEdge);
         const __m256 lineX0 = _mm256_set1_ps(fx0);
         const __m256 lineY0 = _mm256_set1_ps(fy0);
@@ -62,7 +62,7 @@ namespace pa2d {
         const __m256 srcB_avx = _mm256_set1_ps(color.b * (1.0f / 255.0f));
         const __m256 srcA_avx = _mm256_set1_ps(colorAlpha_01);
 
-        // --- SIMD ³£Á¿ (SSE) ---
+        // --- SIMD å¸¸é‡ (SSE) ---
         const __m128 v_outerEdge_sse = _mm_set1_ps(outerEdge);
         const __m128 lineX0_sse = _mm_set1_ps(fx0);
         const __m128 lineY0_sse = _mm_set1_ps(fy0);
@@ -82,9 +82,9 @@ namespace pa2d {
 
             int x = minX;
 
-            // --- AVX2 (8 ÏñËØ) ---
+            // --- AVX2 (8 åƒç´ ) ---
             for (; x <= maxX - 7; x += 8) {
-                // 1. ¼ÆËã¾àÀëÆ½·½
+                // 1. è®¡ç®—è·ç¦»å¹³æ–¹
                 __m256i xBase = _mm256_setr_epi32(x, x + 1, x + 2, x + 3, x + 4, x + 5, x + 6, x + 7);
                 __m256 v_fx = _mm256_add_ps(_mm256_cvtepi32_ps(xBase), HALF_PIXEL_256);
                 __m256 px = _mm256_sub_ps(v_fx, lineX0);
@@ -98,17 +98,17 @@ namespace pa2d {
                 __m256 distY = _mm256_sub_ps(v_fy_avx, closestY);
                 __m256 distSq = _mm256_add_ps(_mm256_mul_ps(distX, distX), _mm256_mul_ps(distY, distY));
 
-                // 2. ¼ÆËãÇ¿¶È (Alpha) 
+                // 2. è®¡ç®—å¼ºåº¦ (Alpha) 
                 __m256 dist_approx = _mm256_sqrt_ps(distSq);
 
                 __m256 intensity = _mm256_mul_ps(_mm256_sub_ps(v_outerEdge, dist_approx), ANTIALIAS_RANGE_INV_256);
                 __m256 finalAlpha = _mm256_max_ps(ZERO_256, _mm256_min_ps(ONE_256, intensity));
 
-                // 3. ¼ì²é Mask
+                // 3. æ£€æŸ¥ Mask
                 __m256 mask = _mm256_cmp_ps(finalAlpha, ZERO_256, _CMP_GT_OQ);
                 if (_mm256_testz_ps(mask, mask)) continue;
 
-                // 4. »ìºÏ
+                // 4. æ··åˆ
                 __m256 combinedAlpha = _mm256_mul_ps(finalAlpha, srcA_avx);
                 __m256i dest = _mm256_loadu_si256((__m256i*) & row[x]);
 
@@ -117,14 +117,14 @@ namespace pa2d {
                     srcR_avx, srcG_avx, srcB_avx
                 );
 
-                // 5. Ğ´Èë
+                // 5. å†™å…¥
                 rgba = _mm256_blendv_epi8(dest, rgba, _mm256_castps_si256(mask));
                 _mm256_storeu_si256((__m256i*) & row[x], rgba);
             }
 
-            // --- SSE (4 ÏñËØ) ---
+            // --- SSE (4 åƒç´ ) ---
             for (; x <= maxX - 3; x += 4) {
-                // 1. ¾àÀëÆ½·½
+                // 1. è·ç¦»å¹³æ–¹
                 __m128i xBase = _mm_setr_epi32(x, x + 1, x + 2, x + 3);
                 __m128 v_fx = _mm_add_ps(_mm_cvtepi32_ps(xBase), HALF_PIXEL_128);
                 __m128 px = _mm_sub_ps(v_fx, lineX0_sse);
@@ -138,17 +138,17 @@ namespace pa2d {
                 __m128 distY = _mm_sub_ps(v_fy_sse, closestY);
                 __m128 distSq = _mm_add_ps(_mm_mul_ps(distX, distX), _mm_mul_ps(distY, distY));
 
-                // 2. Ç¿¶È
+                // 2. å¼ºåº¦
                 __m128 dist_approx = _mm_sqrt_ps(distSq);
 
-                // Ê¹ÓÃÈ«¾Ö³£Á¿
+                // ä½¿ç”¨å…¨å±€å¸¸é‡
                 __m128 intensity = _mm_mul_ps(_mm_sub_ps(v_outerEdge_sse, dist_approx), ANTIALIAS_RANGE_INV_128);
                 __m128 finalAlpha = _mm_max_ps(ZERO_128, _mm_min_ps(ONE_128, intensity));
 
                 // 3. Mask
                 __m128 mask = _mm_cmpgt_ps(finalAlpha, ZERO_128);
                 if (_mm_movemask_ps(mask)) {
-                    // 4. »ìºÏ
+                    // 4. æ··åˆ
                     __m128 combinedAlpha = _mm_mul_ps(finalAlpha, srcA_sse);
                     __m128i dest = _mm_loadu_si128((__m128i*) & row[x]);
 
@@ -157,15 +157,15 @@ namespace pa2d {
                         srcR_sse, srcG_sse, srcB_sse
                     );
 
-                    // 5. Ğ´Èë
+                    // 5. å†™å…¥
                     rgba = _mm_blendv_epi8(dest, rgba, _mm_castps_si128(mask));
                     _mm_storeu_si128((__m128i*) & row[x], rgba);
                 }
             }
 
-            // --- ±êÁ¿ (Ê£ÓàÏñËØ) ---
+            // --- æ ‡é‡ (å‰©ä½™åƒç´ ) ---
             for (; x <= maxX; ++x) {
-                // 1. ¾àÀëÆ½·½
+                // 1. è·ç¦»å¹³æ–¹
                 const float px = static_cast<float>(x) + 0.5f;
                 const float apx = px - fx0;
                 const float apy = fy - fy0;
@@ -177,13 +177,13 @@ namespace pa2d {
                 const float distY = fy - closestY;
                 const float distSq = (distX * distX + distY * distY);
 
-                // 2. Ç¿¶È
+                // 2. å¼ºåº¦
                 const float dist_approx = std::sqrt(distSq);
 
                 float intensity = (outerEdge - dist_approx) * inv_antialiasRange;
                 intensity = (intensity < 0.0f) ? 0.0f : (intensity > 1.0f ? 1.0f : intensity);
 
-                // 3. »ìºÏ
+                // 3. æ··åˆ
                 if (intensity > 0.0f) {
                     pa2d::Color& dest = row[x];
                     pa2d::Color src = color;

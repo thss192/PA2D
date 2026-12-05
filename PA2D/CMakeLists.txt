@@ -1,14 +1,14 @@
 project(pa2d)
-# ×Ô¶¯²éÕÒÔ´ÎÄ¼ş
+# è‡ªåŠ¨æŸ¥æ‰¾æºæ–‡ä»¶
 file(GLOB SOURCES
     "src/*.cpp"
     "src/geometry/*.cpp"
     "src/draw/*.cpp"
     "src/internal/*.cpp"
 )
-# ´´½¨¾²Ì¬¿â
+# åˆ›å»ºé™æ€åº“
 add_library(pa2d STATIC ${SOURCES} )
-# ÉèÖÃ°üº¬Ä¿Â¼
+# è®¾ç½®åŒ…å«ç›®å½•
 target_include_directories(pa2d
     PUBLIC 
         $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
@@ -16,7 +16,7 @@ target_include_directories(pa2d
     PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/src
 )
-# ÉèÖÃÊä³öÄ¿Â¼
+# è®¾ç½®è¾“å‡ºç›®å½•
 set_target_properties(pa2d PROPERTIES
     ARCHIVE_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/lib
     DEBUG_POSTFIX "d"

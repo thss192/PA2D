@@ -1,15 +1,15 @@
-// draw_particle.h - Á£×Ó»æÖÆº¯Êı
+ï»¿// draw_particle.h - ç²’å­ç»˜åˆ¶å‡½æ•°
 #pragma once
 #include "pa2d.h"
 
 /**
- * @brief »æÖÆ½¥±äÔ²ĞÎÁ£×Ó
- * @param src Ä¿±ê»­²¼
- * @param x Á£×ÓÖĞĞÄx×ø±ê
- * @param y Á£×ÓÖĞĞÄy×ø±ê
- * @param radius Á£×Ó°ë¾¶
- * @param centerColor ÖĞĞÄÑÕÉ«
- * @param edgeColor ±ßÔµÑÕÉ«
+ * @brief ç»˜åˆ¶æ¸å˜åœ†å½¢ç²’å­
+ * @param src ç›®æ ‡ç”»å¸ƒ
+ * @param x ç²’å­ä¸­å¿ƒxåæ ‡
+ * @param y ç²’å­ä¸­å¿ƒyåæ ‡
+ * @param radius ç²’å­åŠå¾„
+ * @param centerColor ä¸­å¿ƒé¢œè‰²
+ * @param edgeColor è¾¹ç¼˜é¢œè‰²
  */
 void drawParticle(
     pa2d::Canvas& src,

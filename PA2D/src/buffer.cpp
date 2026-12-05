@@ -1,4 +1,4 @@
-#include "../include/buffer.h"
+ï»¿#include "../include/buffer.h"
 #include "../include/buffer_blender.h"
 #include "../include/canvas.h"
 #include <cstddef>
@@ -12,26 +12,26 @@
 #endif
 
 namespace pa2d {
-    // ¿ìËÙÍ¨µÀĞı×ªº¯ÊıÉùÃ÷
+    // å¿«é€Ÿé€šé“æ—‹è½¬å‡½æ•°å£°æ˜
     static inline void drawRotated90Scaled(Buffer& dest, const Buffer& src, float centerX, float centerY, float scaleX, float scaleY);
     static inline void drawRotated180Scaled(Buffer& dest, const Buffer& src, float centerX, float centerY, float scaleX, float scaleY);
     static inline void drawRotated270Scaled(Buffer& dest, const Buffer& src, float centerX, float centerY, float scaleX, float scaleY);
 
-    // ¹¤¾ßº¯Êı
+    // å·¥å…·å‡½æ•°
     template<bool IS_90_DEG>
     inline void drawOrthogonalRotated(Buffer& dest, const Buffer& src, float centerX, float centerY, float scaleX, float scaleY);
 
-    // SIMDÑÕÉ«½â°ü/´ò°üº¯Êı
+    // SIMDé¢œè‰²è§£åŒ…/æ‰“åŒ…å‡½æ•°
     static inline void unpack_colors_avx2(__m256i v_colors, __m256& r, __m256& g, __m256& b, __m256& a);
     static inline __m256i pack_colors_avx2(__m256 r, __m256 g, __m256 b, __m256 a);
     static inline void unpack_colors_sse(__m128i v_colors, __m128& r, __m128& g, __m128& b, __m128& a);
     static inline __m128i pack_colors_sse(__m128 r, __m128 g, __m128 b, __m128 a);
 
-    // Ğı×ª³ß´ç¼ÆËã¸¨Öúº¯Êı
+    // æ—‹è½¬å°ºå¯¸è®¡ç®—è¾…åŠ©å‡½æ•°
     inline void calculateRotatedSize(float halfW, float halfH, float cosA, float sinA, int& outWidth, int& outHeight);
 
     // ============================================================================
-    // BufferÀà³ÉÔ±º¯Êı
+    // Bufferç±»æˆå‘˜å‡½æ•°
     // ============================================================================
 
     Buffer::Buffer(int width, int height, const Color& init_color)
@@ -90,7 +90,7 @@ namespace pa2d {
     }
 
     // ============================================================================
-    // »ù´¡²Ù×÷£º¿½±´¡¢Çå³ı¡¢µ÷Õû´óĞ¡
+    // åŸºç¡€æ“ä½œï¼šæ‹·è´ã€æ¸…é™¤ã€è°ƒæ•´å¤§å°
     // ============================================================================
 
     void copy(Buffer& dest, const Buffer& src) {
@@ -115,7 +115,7 @@ namespace pa2d {
         const Color* src_ptr = src.color;
         const Color* end_ptr = src_ptr + total_pixels;
 
-        // AVX2ÅúÁ¿¿½±´ (32ÏñËØ/´Î£¬Ñ­»·Õ¹¿ª)
+        // AVX2æ‰¹é‡æ‹·è´ (32åƒç´ /æ¬¡ï¼Œå¾ªç¯å±•å¼€)
         __m256i data1, data2, data3, data4;
         while (src_ptr + 32 <= end_ptr) {
             data1 = _mm256_loadu_si256(reinterpret_cast<const __m256i*>(src_ptr));
@@ -132,7 +132,7 @@ namespace pa2d {
             dst_ptr += 32;
         }
 
-        // ´¦ÀíÊ£ÓàÏñËØ
+        // å¤„ç†å‰©ä½™åƒç´ 
         if (src_ptr + 16 <= end_ptr) {
             data1 = _mm256_loadu_si256(reinterpret_cast<const __m256i*>(src_ptr));
             data2 = _mm256_loadu_si256(reinterpret_cast<const __m256i*>(src_ptr + 8));
@@ -177,7 +177,7 @@ namespace pa2d {
         Color* new_color = new Color[newWidth * newHeight];
         if (!new_color) return;
 
-        // Çå¿ÕĞÂ»º³åÇø
+        // æ¸…ç©ºæ–°ç¼“å†²åŒº
         if (clear_color.data != 0) {
             uint32_t clear_data = clear_color.data;
             int total_pixels = newWidth * newHeight;
@@ -221,7 +221,7 @@ namespace pa2d {
             }
         }
 
-        // ¿½±´ÏÖÓĞÊı¾İ
+        // æ‹·è´ç°æœ‰æ•°æ®
         if (color && width > 0 && height > 0) {
             int copy_width = std::min(width, newWidth);
             int copy_height = std::min(height, newHeight);
@@ -313,7 +313,7 @@ namespace pa2d {
     }
 
     // ============================================================================
-    // SIMDÑÕÉ«×ª»»º¯Êı
+    // SIMDé¢œè‰²è½¬æ¢å‡½æ•°
     // ============================================================================
 
     static inline void unpack_colors_avx2(__m256i v_colors, __m256& r, __m256& g, __m256& b, __m256& a) {
@@ -375,7 +375,7 @@ namespace pa2d {
     }
 
     // ============================================================================
-    // Í¼Ïñ´¦Àíº¯Êı£º²Ã¼ô¡¢Ëõ·Å¡¢Ğı×ª
+    // å›¾åƒå¤„ç†å‡½æ•°ï¼šè£å‰ªã€ç¼©æ”¾ã€æ—‹è½¬
     // ============================================================================
 
     Buffer crop(const Buffer& src, int x, int y, int w, int h) {
@@ -456,7 +456,7 @@ namespace pa2d {
             const Color* src_base = src.color;
 
             int x = 0;
-            // AVX2Ö÷Ñ­»·£ºÃ¿´Î´¦Àí8¸öÏñËØ
+            // AVX2ä¸»å¾ªç¯ï¼šæ¯æ¬¡å¤„ç†8ä¸ªåƒç´ 
             for (; x <= newWidth - 8; x += 8) {
                 __m256 v_x_base = _mm256_set1_ps((float)x);
                 __m256 v_srcX = _mm256_mul_ps(_mm256_add_ps(v_x_base, v_idx_step8), v_invScaleX);
@@ -494,7 +494,7 @@ namespace pa2d {
                 _mm256_storeu_si256(reinterpret_cast<__m256i*>(row_ptr + x), v_final);
             }
 
-            // SSEÑ­»·£ºÃ¿´Î´¦Àí4¸öÏñËØ
+            // SSEå¾ªç¯ï¼šæ¯æ¬¡å¤„ç†4ä¸ªåƒç´ 
             for (; x <= newWidth - 4; x += 4) {
                 __m128 v_x_base = _mm_set1_ps((float)x);
                 __m128 v_srcX = _mm_mul_ps(_mm_add_ps(v_x_base, v_idx_step4), v_invScaleX_sse);
@@ -555,7 +555,7 @@ namespace pa2d {
                 _mm_storeu_si128(reinterpret_cast<__m128i*>(row_ptr + x), v_final);
             }
 
-            // ±êÁ¿´¦ÀíÊ£ÓàÏñËØ
+            // æ ‡é‡å¤„ç†å‰©ä½™åƒç´ 
             for (; x < newWidth; ++x) {
                 const float srcX = x * invScaleX;
                 const int srcX0 = static_cast<int>(srcX);
@@ -755,7 +755,7 @@ namespace pa2d {
     }
 
     // ============================================================================
-    // Ğı×ªÏà¹Øº¯Êı
+    // æ—‹è½¬ç›¸å…³å‡½æ•°
     // ============================================================================
 
     Buffer rotated(const Buffer& src, float rotation) {
@@ -1195,7 +1195,7 @@ namespace pa2d {
     }
 
     // ============================================================================
-    // »æÖÆº¯Êı
+    // ç»˜åˆ¶å‡½æ•°
     // ============================================================================
 
     void drawScaled(Buffer& dest, const Buffer& src, float centerX, float centerY, float scaleX, float scaleY) {
@@ -2773,7 +2773,7 @@ namespace pa2d {
     }
 
     // ============================================================================
-    // ¿ìËÙÍ¨µÀĞı×ªÊµÏÖ
+    // å¿«é€Ÿé€šé“æ—‹è½¬å®ç°
     // ============================================================================
 
     void drawRotated180Scaled(Buffer& dest, const Buffer& src, float centerX, float centerY, float scaleX, float scaleY) {

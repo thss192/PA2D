@@ -1,4 +1,4 @@
-#include "../include/geometry/point.h"
+﻿#include "../include/geometry/point.h"
 #include <cmath>
 
 namespace pa2d {

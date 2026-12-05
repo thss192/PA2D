@@ -1,4 +1,4 @@
-#pragma once
+ï»¿#pragma once
 #include "shape.h"
 #include "point.h"
 #ifndef SECTOR_H
@@ -19,7 +19,7 @@ namespace pa2d {
         Sector(Point center, float radius, float startAngle = 0.0f, float endAngle = 360.0f);
         Sector(float centerX, float centerY, float radius, float startAngle = 0.0f, float endAngle = 360.0f);
 
-        // ÊôĞÔÉèÖÃ
+        // å±æ€§è®¾ç½®
         Sector& x(float x);
         Sector& y(float y);
         Sector& center(const Point& center);
@@ -28,7 +28,7 @@ namespace pa2d {
         Sector& startAngle(float startAngle);
         Sector& endAngle(float endAngle);
 
-        // ÊôĞÔ»ñÈ¡
+        // å±æ€§è·å–
         float x() const;
         float y() const;
         Point center() const;
@@ -37,7 +37,7 @@ namespace pa2d {
         float startAngle() const;
         float endAngle() const;
 
-        // ±ä»»·½·¨
+        // å˜æ¢æ–¹æ³•
         virtual Sector& translate(float dx, float dy) override;
         virtual Sector& translate(Point delta) override;
         virtual Sector& scale(float factor) override;
@@ -49,12 +49,12 @@ namespace pa2d {
         virtual Sector& rotate(float angleDegrees) override;
         virtual Sector& rotateOnSelf(float angleDegrees) override;
 
-        // ¼¸ºÎ¼ÆËã
+        // å‡ ä½•è®¡ç®—
         virtual bool contains(Point point) const override;
         virtual Rect getBoundingBox() const override;
         virtual Point getCenter() const override;
 
-        // ×ª»»ÔËËã·û
+        // è½¬æ¢è¿ç®—ç¬¦
         operator Point() const;
     };
 }

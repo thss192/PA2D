@@ -1,4 +1,4 @@
-#include"../include/draw.h"
+ï»¿#include"../include/draw.h"
 #include"internal/blend_utils.h"
 
 using namespace pa2d::utils;
@@ -14,7 +14,7 @@ namespace pa2d {
     ) {
         if (!buffer.isValid() || radius <= 0) return;
 
-        // --- ÑÕÉ«ºÍ»æÖÆÄ£Ê½Ô¤´¦Àí ---
+        // --- é¢œè‰²å’Œç»˜åˆ¶æ¨¡å¼é¢„å¤„ç† ---
         const float finalFillOpacity = fillColor.a * (1.0f / 255.0f);
         const float finalStrokeOpacity = strokeColor.a * (1.0f / 255.0f);
 
@@ -23,16 +23,16 @@ namespace pa2d {
 
         if (!drawFill && !drawStroke) return;
 
-        // --- ºê¹Û»æÖÆÄ£Ê½ÅĞ¶Ï ---
+        // --- å®è§‚ç»˜åˆ¶æ¨¡å¼åˆ¤æ–­ ---
         const bool mode_stroke_over_fill = drawStroke && drawFill;
         const bool mode_only_stroke = drawStroke && !drawFill;
         const bool mode_only_fill = drawFill && !drawStroke;
 
-        // --- ±ß½ç¼ÆËãºÍ²Ã¼ô ---
+        // --- è¾¹ç•Œè®¡ç®—å’Œè£å‰ª ---
         const float antialiasRange = 1.0f;
         const float halfStrokeWidth = strokeWidth == 0 ? 0 : (strokeWidth + 1.0f) * 0.5f;
 
-        // ¸¡µãÊı°²È«ÓàÁ¿ºÍ¶îÍâµÄË÷Òı°²È«ÓàÁ¿
+        // æµ®ç‚¹æ•°å®‰å…¨ä½™é‡å’Œé¢å¤–çš„ç´¢å¼•å®‰å…¨ä½™é‡
         const float EPSILON = 0.001f;
         const int INDEX_PADDING = 1;
 
@@ -42,18 +42,18 @@ namespace pa2d {
         }
         const float outerRadius = maxDrawDist + antialiasRange;
 
-        // minX/minY: Ê¹ÓÃ floor È·¶¨µÚÒ»¸öÏñËØË÷Òı
+        // minX/minY: ä½¿ç”¨ floor ç¡®å®šç¬¬ä¸€ä¸ªåƒç´ ç´¢å¼•
         const int minX = static_cast<int>(std::floor(centerX - outerRadius - EPSILON));
         const int minY = static_cast<int>(std::floor(centerY - outerRadius - EPSILON));
 
-        // maxX/maxY: Ê¹ÓÃ ceil È·¶¨ÏÂÒ»¸öÕûÊı×ø±ê£¬È»ºó¼õ 1 µÃµ½Ë÷Òı£¬²¢¼ÓÉÏ INDEX_PADDING °²È«ÓàÁ¿
+        // maxX/maxY: ä½¿ç”¨ ceil ç¡®å®šä¸‹ä¸€ä¸ªæ•´æ•°åæ ‡ï¼Œç„¶åå‡ 1 å¾—åˆ°ç´¢å¼•ï¼Œå¹¶åŠ ä¸Š INDEX_PADDING å®‰å…¨ä½™é‡
         const int maxX_raw = static_cast<int>(std::ceil(centerX + outerRadius + EPSILON));
         const int maxY_raw = static_cast<int>(std::ceil(centerY + outerRadius + EPSILON));
 
         const int maxX = maxX_raw - 1 + INDEX_PADDING;
         const int maxY = maxY_raw - 1 + INDEX_PADDING;
 
-        // ²Ã¼ôµ½»º³åÇø±ß½ç
+        // è£å‰ªåˆ°ç¼“å†²åŒºè¾¹ç•Œ
         const int clampedMinX = std::max(0, minX);
         const int clampedMaxX = std::min(buffer.width - 1, maxX);
         const int clampedMinY = std::max(0, minY);
@@ -61,14 +61,14 @@ namespace pa2d {
 
         if (clampedMinX > clampedMaxX || clampedMinY > clampedMaxY) return;
 
-        // --- AVX2 ³£Á¿ ---
+        // --- AVX2 å¸¸é‡ ---
         const __m256 centerX_avx = _mm256_set1_ps(centerX);
         const __m256 centerY_avx = _mm256_set1_ps(centerY);
         const __m256 radius_avx = _mm256_set1_ps(radius);
         const __m256 halfStrokeWidth_avx = _mm256_set1_ps(halfStrokeWidth);
         const __m256 innerEdge_avx = _mm256_sub_ps(radius_avx, ANTIALIAS_RANGE_256);
 
-        // Ìî³äÑÕÉ« AVX ³£Á¿ (0-1)
+        // å¡«å……é¢œè‰² AVX å¸¸é‡ (0-1)
         const __m256 fillR_avx = _mm256_set1_ps(fillColor.r * (1.0f / 255.0f));
         const __m256 fillG_avx = _mm256_set1_ps(fillColor.g * (1.0f / 255.0f));
         const __m256 fillB_avx = _mm256_set1_ps(fillColor.b * (1.0f / 255.0f));
@@ -78,7 +78,7 @@ namespace pa2d {
         const __m256 strokeA_avx = _mm256_set1_ps(finalStrokeOpacity);
         const __m256 fillA_avx = _mm256_set1_ps(finalFillOpacity);
 
-        // --- SSE ³£Á¿ ---
+        // --- SSE å¸¸é‡ ---
         const __m128 centerX_sse = _mm_set1_ps(centerX);
         const __m128 centerY_sse = _mm_set1_ps(centerY);
         const __m128 radius_sse = _mm_set1_ps(radius);
@@ -95,7 +95,7 @@ namespace pa2d {
         const __m128 strokeB_sse = _mm_set1_ps(strokeColor.b * (1.0f / 255.0f));
         const __m128 strokeA_sse = _mm_set1_ps(finalStrokeOpacity);
 
-        // --- ±éÀúÏñËØ ---
+        // --- éå†åƒç´  ---
         for (int y = clampedMinY; y <= clampedMaxY; ++y) {
             const float fy = static_cast<float>(y) + 0.5f;
             pa2d::Color* row = &buffer.at(0, y);
@@ -105,7 +105,7 @@ namespace pa2d {
 
             int x = clampedMinX;
 
-            // --- AVX2 ´¦Àí (8ÏñËØ) ---
+            // --- AVX2 å¤„ç† (8åƒç´ ) ---
             for (; x <= clampedMaxX - 7; x += 8) {
                 __m256i xBase = _mm256_setr_epi32(x, x + 1, x + 2, x + 3, x + 4, x + 5, x + 6, x + 7);
                 __m256 v_fx = _mm256_add_ps(_mm256_cvtepi32_ps(xBase), HALF_PIXEL_256);
@@ -115,7 +115,7 @@ namespace pa2d {
                 __m256 distSq = _mm256_add_ps(_mm256_mul_ps(dx, dx), _mm256_mul_ps(dy, dy));
                 __m256 dist = _mm256_sqrt_ps(distSq);
 
-                // 1. Ô­Ê¼ Alpha ¼ÆËã
+                // 1. åŸå§‹ Alpha è®¡ç®—
                 __m256 strokeAlpha_raw = ZERO_256;
                 if (drawStroke) {
                     __m256 distToCircle = _mm256_sub_ps(dist, radius_avx);
@@ -136,16 +136,16 @@ namespace pa2d {
                     fillAlpha_raw = _mm256_blendv_ps(fillAlpha_raw, antialiasA, fillAntialias);
                 }
 
-                // 2. Ó¦ÓÃÈ«¾Ö²»Í¸Ã÷¶È
+                // 2. åº”ç”¨å…¨å±€ä¸é€æ˜åº¦
                 __m256 effectiveStrokeAlpha = _mm256_mul_ps(strokeAlpha_raw, strokeA_avx);
                 __m256 effectiveFillAlpha = _mm256_mul_ps(fillAlpha_raw, fillA_avx);
 
                 __m256 finalAlpha;
                 __m256 finalR, finalG, finalB;
 
-                // --- 3. ºËĞÄ»ìºÏÂß¼­  ---
+                // --- 3. æ ¸å¿ƒæ··åˆé€»è¾‘  ---
                 if (mode_stroke_over_fill) {
-                    // Mode A: Stroke Over Fill (ÍêÕû»ìºÏ¹«Ê½)
+                    // Mode A: Stroke Over Fill (å®Œæ•´æ··åˆå…¬å¼)
                     __m256 oneMinusEffectiveStrokeAlpha = _mm256_sub_ps(ONE_256, effectiveStrokeAlpha);
                     __m256 effectiveFillAlpha_modified = _mm256_mul_ps(effectiveFillAlpha, oneMinusEffectiveStrokeAlpha);
 
@@ -155,7 +155,7 @@ namespace pa2d {
                     finalG = _mm256_add_ps(_mm256_mul_ps(strokeG_avx, effectiveStrokeAlpha), _mm256_mul_ps(fillG_avx, effectiveFillAlpha_modified));
                     finalB = _mm256_add_ps(_mm256_mul_ps(strokeB_avx, effectiveStrokeAlpha), _mm256_mul_ps(fillB_avx, effectiveFillAlpha_modified));
 
-                    // ¹éÒ»»¯ÑÕÉ« (³ıÒÔ finalAlpha)
+                    // å½’ä¸€åŒ–é¢œè‰² (é™¤ä»¥ finalAlpha)
                     __m256 invFinalAlpha = _mm256_div_ps(ONE_256, finalAlpha);
                     __m256 zero_mask = _mm256_cmp_ps(finalAlpha, ZERO_256, _CMP_EQ_OQ);
                     invFinalAlpha = _mm256_andnot_ps(zero_mask, invFinalAlpha);
@@ -165,21 +165,21 @@ namespace pa2d {
                     finalB = _mm256_mul_ps(finalB, invFinalAlpha);
                 }
                 else if (mode_only_stroke) {
-                    // Mode B: Only Stroke (Ìø¹ıËùÓĞ Fill ¼ÆËã)
+                    // Mode B: Only Stroke (è·³è¿‡æ‰€æœ‰ Fill è®¡ç®—)
                     finalAlpha = effectiveStrokeAlpha;
                     finalR = strokeR_avx;
                     finalG = strokeG_avx;
                     finalB = strokeB_avx;
                 }
                 else { // mode_only_fill
-                    // Mode C: Only Fill (Ìø¹ıËùÓĞ Stroke ¼ÆËã)
+                    // Mode C: Only Fill (è·³è¿‡æ‰€æœ‰ Stroke è®¡ç®—)
                     finalAlpha = effectiveFillAlpha;
                     finalR = fillR_avx;
                     finalG = fillG_avx;
                     finalB = fillB_avx;
                 }
 
-                // 4. Ğ´ÈëÄ¿±ê»º³åÇø
+                // 4. å†™å…¥ç›®æ ‡ç¼“å†²åŒº
                 __m256 mask = _mm256_cmp_ps(finalAlpha, ZERO_256, _CMP_GT_OQ);
                 if (_mm256_testz_ps(mask, mask)) continue;
 
@@ -193,7 +193,7 @@ namespace pa2d {
                 _mm256_storeu_si256((__m256i*) & row[x], rgba);
             }
 
-            // --- SSE ´¦Àí (4ÏñËØ) ---
+            // --- SSE å¤„ç† (4åƒç´ ) ---
             for (; x <= clampedMaxX - 3; x += 4) {
                 __m128i xBase = _mm_setr_epi32(x, x + 1, x + 2, x + 3);
                 __m128 v_fx = _mm_add_ps(_mm_cvtepi32_ps(xBase), HALF_PIXEL_128);
@@ -203,7 +203,7 @@ namespace pa2d {
                 __m128 distSq = _mm_add_ps(_mm_mul_ps(dx, dx), _mm_mul_ps(dy, dy));
                 __m128 dist = _mm_sqrt_ps(distSq);
 
-                // 1. Ô­Ê¼ Alpha ¼ÆËã
+                // 1. åŸå§‹ Alpha è®¡ç®—
                 __m128 strokeAlpha_raw = ZERO_128;
                 if (drawStroke) {
                     __m128 distToCircle = _mm_sub_ps(dist, radius_sse);
@@ -224,14 +224,14 @@ namespace pa2d {
                     fillAlpha_raw = _mm_blendv_ps(fillAlpha_raw, antialiasA, fillAntialias);
                 }
 
-                // 2. Ó¦ÓÃÈ«¾Ö²»Í¸Ã÷¶È
+                // 2. åº”ç”¨å…¨å±€ä¸é€æ˜åº¦
                 __m128 effectiveStrokeAlpha = _mm_mul_ps(strokeAlpha_raw, strokeA_sse);
                 __m128 effectiveFillAlpha = _mm_mul_ps(fillAlpha_raw, fillA_sse);
 
                 __m128 finalAlpha;
                 __m128 finalR, finalG, finalB;
 
-                // --- 3. ºËĞÄ»ìºÏÂß¼­ ---
+                // --- 3. æ ¸å¿ƒæ··åˆé€»è¾‘ ---
                 if (mode_stroke_over_fill) {
                     // Mode A: Stroke Over Fill
                     __m128 oneMinusEffectiveStrokeAlpha = _mm_sub_ps(ONE_128, effectiveStrokeAlpha);
@@ -243,7 +243,7 @@ namespace pa2d {
                     finalG = _mm_add_ps(_mm_mul_ps(strokeG_sse, effectiveStrokeAlpha), _mm_mul_ps(fillG_sse, effectiveFillAlpha_modified));
                     finalB = _mm_add_ps(_mm_mul_ps(strokeB_sse, effectiveStrokeAlpha), _mm_mul_ps(fillB_sse, effectiveFillAlpha_modified));
 
-                    // ¹éÒ»»¯ÑÕÉ«
+                    // å½’ä¸€åŒ–é¢œè‰²
                     __m128 invFinalAlpha = _mm_div_ps(ONE_128, finalAlpha);
                     invFinalAlpha = _mm_andnot_ps(_mm_cmpeq_ps(finalAlpha, ZERO_128), invFinalAlpha);
 
@@ -266,7 +266,7 @@ namespace pa2d {
                     finalB = fillB_sse;
                 }
 
-                // 4. Ğ´ÈëÄ¿±ê»º³åÇø
+                // 4. å†™å…¥ç›®æ ‡ç¼“å†²åŒº
                 __m128 mask = _mm_cmpgt_ps(finalAlpha, ZERO_128);
                 if (_mm_movemask_ps(mask)) {
                     __m128i dest = _mm_loadu_si128((__m128i*) & row[x]);
@@ -280,14 +280,14 @@ namespace pa2d {
                 }
             }
 
-            // --- ±êÁ¿´¦Àí (Ê£ÓàÏñËØ) ---
+            // --- æ ‡é‡å¤„ç† (å‰©ä½™åƒç´ ) ---
             for (; x <= clampedMaxX; ++x) {
                 const float fx = static_cast<float>(x) + 0.5f;
                 const float dx = fx - centerX;
                 const float dy = fy - centerY;
                 const float dist = std::sqrt(dx * dx + dy * dy);
 
-                // 1. Ô­Ê¼ Alpha ¼ÆËã
+                // 1. åŸå§‹ Alpha è®¡ç®—
                 float strokeAlpha_raw = 0.0f;
                 if (drawStroke) {
                     const float distToCircle = std::abs(dist - radius);
@@ -308,14 +308,14 @@ namespace pa2d {
                     }
                 }
 
-                // 2. Ó¦ÓÃÈ«¾Ö²»Í¸Ã÷¶È
+                // 2. åº”ç”¨å…¨å±€ä¸é€æ˜åº¦
                 const float effectiveStrokeAlpha = strokeAlpha_raw * finalStrokeOpacity;
                 const float effectiveFillAlpha = fillAlpha_raw * finalFillOpacity;
 
                 float finalAlpha_s;
                 float R_src_pre, G_src_pre, B_src_pre;
 
-                // --- 3. ºËĞÄ»ìºÏÂß¼­ ---
+                // --- 3. æ ¸å¿ƒæ··åˆé€»è¾‘ ---
                 if (mode_stroke_over_fill) {
                     // Mode A: Stroke Over Fill
                     const float oneMinusEffectiveStrokeAlpha = 1.0f - effectiveStrokeAlpha;
@@ -342,11 +342,11 @@ namespace pa2d {
                     B_src_pre = fillColor.b * (effectiveFillAlpha / 255.0f);
                 }
 
-                // 4. Ğ´ÈëÄ¿±ê»º³åÇø
+                // 4. å†™å…¥ç›®æ ‡ç¼“å†²åŒº
                 if (finalAlpha_s > 0.0f) {
                     pa2d::Color srcColor;
 
-                    // ÍêÈ«²»Í¸Ã÷ÓÅ»¯
+                    // å®Œå…¨ä¸é€æ˜ä¼˜åŒ–
                     if (finalAlpha_s >= 1.0f) {
                         srcColor.r = static_cast<uint8_t>(std::min(255.0f, R_src_pre * 255.0f));
                         srcColor.g = static_cast<uint8_t>(std::min(255.0f, G_src_pre * 255.0f));
@@ -354,7 +354,7 @@ namespace pa2d {
                         srcColor.a = 255;
                     }
                     else {
-                        // °ëÍ¸Ã÷»ìºÏ£ºĞèÒª¹éÒ»»¯ÑÕÉ«
+                        // åŠé€æ˜æ··åˆï¼šéœ€è¦å½’ä¸€åŒ–é¢œè‰²
                         float invFinalAlpha = 1.0f / finalAlpha_s;
                         srcColor.r = static_cast<uint8_t>(std::min(255.0f, R_src_pre * invFinalAlpha * 255.0f));
                         srcColor.g = static_cast<uint8_t>(std::min(255.0f, G_src_pre * invFinalAlpha * 255.0f));

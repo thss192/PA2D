@@ -1,4 +1,4 @@
-#include "../include/image_loader.h"
+ï»¿#include "../include/image_loader.h"
 #include <wincodec.h>
 #include <immintrin.h>
 #include <atomic>
@@ -11,7 +11,7 @@
 
 namespace pa2d {
 
-    // ÄÚ²¿ÊµÏÖÏ¸½Ú - ²»±©Â¶¸øÓÃ»§
+    // å†…éƒ¨å®ç°ç»†èŠ‚ - ä¸æš´éœ²ç»™ç”¨æˆ·
     namespace internal {
         bool EnsureCOMInitialized();
         void ConvertRGBAtoBGRA(Color* dest, const uint32_t* src, int pixelCount);
@@ -32,7 +32,7 @@ namespace pa2d {
         };
     }
 
-    // COM³õÊ¼»¯
+    // COMåˆå§‹åŒ–
     bool internal::EnsureCOMInitialized() {
         static std::atomic<bool> com_initialized(false);
         if (!com_initialized.load(std::memory_order_acquire)) {
@@ -45,7 +45,7 @@ namespace pa2d {
         return true;
     }
 
-    // ÑÕÉ«×ª»»
+    // é¢œè‰²è½¬æ¢
     void internal::ConvertRGBAtoBGRA(Color* dest, const uint32_t* src, int pixelCount) {
         const int avxCount = pixelCount / 8;
         for (int i = 0; i < avxCount; ++i) {
@@ -56,14 +56,14 @@ namespace pa2d {
             _mm256_storeu_si256((__m256i*) & dest[i * 8], shuffled);
         }
 
-        // ´¦ÀíÊ£ÓàÏñËØ
+        // å¤„ç†å‰©ä½™åƒç´ 
         for (int i = avxCount * 8; i < pixelCount; ++i) {
             uint32_t rgba = src[i];
             dest[i].data = (rgba & 0xFF00FF00) | ((rgba & 0x00FF0000) >> 16) | ((rgba & 0x000000FF) << 16);
         }
     }
 
-    // WICResourceÎö¹¹º¯Êı
+    // WICResourceææ„å‡½æ•°
     internal::WICResource::~WICResource() {
         if (converter) converter->Release();
         if (frame) frame->Release();
@@ -72,13 +72,13 @@ namespace pa2d {
         if (factory) factory->Release();
     }
 
-    // WICResource¹¤³§³õÊ¼»¯
+    // WICResourceå·¥å‚åˆå§‹åŒ–
     bool internal::WICResource::InitializeFactory() {
         return SUCCEEDED(CoCreateInstance(CLSID_WICImagingFactory, nullptr,
             CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&factory)));
     }
 
-    // Ö÷Òª¼ÓÔØÂß¼­
+    // ä¸»è¦åŠ è½½é€»è¾‘
     bool internal::LoadImageCommon(Buffer& buffer, std::function<bool(WICResource&)> loader) {
         if (!EnsureCOMInitialized()) return false;
 
@@ -117,7 +117,7 @@ namespace pa2d {
         return false;
     }
 
-    // ×ÊÔ´ÎÄ¼ş¼ÓÔØ
+    // èµ„æºæ–‡ä»¶åŠ è½½
     bool internal::LoadImageFromResourceInternal(Buffer& buffer, void* hInstancePtr, unsigned int resourceID) {
         return LoadImageCommon(buffer, [&](WICResource& wic) {
             HINSTANCE hInstance = static_cast<HINSTANCE>(hInstancePtr);
@@ -139,7 +139,7 @@ namespace pa2d {
             });
     }
 
-    // ÎÄ¼ş¼ÓÔØ
+    // æ–‡ä»¶åŠ è½½
     bool internal::LoadImageFromFileInternal(Buffer& buffer, const char* filePath) {
         if (GetFileAttributesA(filePath) == INVALID_FILE_ATTRIBUTES) return false;
 
@@ -156,7 +156,7 @@ namespace pa2d {
             });
     }
 
-    // ¹«¹²½Ó¿ÚÊµÏÖ
+    // å…¬å…±æ¥å£å®ç°
     bool loadImage(Buffer& buffer, const char* filePath) {
         if (!internal::EnsureCOMInitialized()) return false;
 

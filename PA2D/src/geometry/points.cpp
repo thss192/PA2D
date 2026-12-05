@@ -1,4 +1,4 @@
-#include "../include/geometry/points.h"
+﻿#include "../include/geometry/points.h"
 #include "../include/geometry/rect.h"
 #include <algorithm>
 #include <cmath>

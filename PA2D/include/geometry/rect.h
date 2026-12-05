@@ -1,4 +1,4 @@
-#pragma once
+ï»¿#pragma once
 #include "shape.h"
 #include "point.h"
 #include <array>
@@ -23,20 +23,20 @@ namespace pa2d {
         Rect(const std::vector<Point>& points);
         Rect& operator=(const std::vector<Point>& points);
 
-        // ÊôĞÔÉèÖÃ
+        // å±æ€§è®¾ç½®
         Rect& center(const Point& center);
         Rect& center(float x, float y);
         Rect& width(float width);
         Rect& height(float height);
         Rect& rotation(float rotation);
 
-        // ÊôĞÔ»ñÈ¡
+        // å±æ€§è·å–
         Point center() const;
         float width() const;
         float height() const;
         float rotation() const;
 
-        // µü´úÆ÷Ö§³Ö
+        // è¿­ä»£å™¨æ”¯æŒ
         auto begin();
         auto end();
         auto begin() const;
@@ -44,7 +44,7 @@ namespace pa2d {
         Point& operator[](size_t index);
         const Point& operator[](size_t index) const;
 
-        // ±ä»»·½·¨
+        // å˜æ¢æ–¹æ³•
         virtual Rect& translate(float dx, float dy) override;
         virtual Rect& translate(Point delta) override;
         virtual Rect& scale(float factor) override;
@@ -56,12 +56,12 @@ namespace pa2d {
         virtual Rect& rotate(float angleDegrees) override;
         virtual Rect& rotateOnSelf(float angleDegrees) override;
 
-        // ¼¸ºÎ¼ÆËã
+        // å‡ ä½•è®¡ç®—
         virtual bool contains(Point point) const override;
         virtual Rect getBoundingBox() const override;
         virtual Point getCenter() const override;
 
-        // ×ª»»ÔËËã·û
+        // è½¬æ¢è¿ç®—ç¬¦
         operator std::vector<Point>() const;
     };
 }

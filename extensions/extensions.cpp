@@ -1,17 +1,17 @@
-/*
-// extensions.cpp - ÍØÕ¹äÖÈ¾º¯ÊıÑİÊ¾
+ï»¿/*
+// extensions.cpp - æ‹“å±•æ¸²æŸ“å‡½æ•°æ¼”ç¤º
 //
-// º¯ÊıÔ´Âë¹«¿ª£¬µ«²¢°üº¬ÔÚµ±Ç°·¢²¼°æ±¾ÖĞ£¬¿É×ÔĞĞ¸´ÖÆÔ´Âë½øĞĞÊ¹ÓÃ
+// å‡½æ•°æºç å…¬å¼€ï¼Œä½†å¹¶åŒ…å«åœ¨å½“å‰å‘å¸ƒç‰ˆæœ¬ä¸­ï¼Œå¯è‡ªè¡Œå¤åˆ¶æºç è¿›è¡Œä½¿ç”¨
 */
 #include"../extensions/graphics/include/advance_draw.h"
 #include "filter/include/filter.h"
 
-// Éú³ÉÒ»ÕÅÓÃÓÚÑİÊ¾ÂË¾µµÄ²âÊÔÍ¼£º
-// ºáÏò½¥±ä + ÁÁÔ² + Ğ±Ïß + É«¿é£¬ÄÜÍ¬Ê±ÌåÏÖÁÁ¶ÈÀà¡¢±ßÔµÀà¡¢ÑÕÉ«ÀàÂË¾µµÄ²îÒì
+// ç”Ÿæˆä¸€å¼ ç”¨äºæ¼”ç¤ºæ»¤é•œçš„æµ‹è¯•å›¾ï¼š
+// æ¨ªå‘æ¸å˜ + äº®åœ† + æ–œçº¿ + è‰²å—ï¼Œèƒ½åŒæ—¶ä½“ç°äº®åº¦ç±»ã€è¾¹ç¼˜ç±»ã€é¢œè‰²ç±»æ»¤é•œçš„å·®å¼‚
 pa2d::Canvas makeFilterSource() {
 	using namespace pa2d;
 	Canvas src(140, 110);
-	// ºáÏò½¥±äµ×É«
+	// æ¨ªå‘æ¸å˜åº•è‰²
 	for (int y = 0; y < 110; ++y) {
 		for (int x = 0; x < 140; ++x) {
 			uint8_t r = (uint8_t)(255 - x * 255 / 140);
@@ -20,18 +20,18 @@ pa2d::Canvas makeFilterSource() {
 			src.at(x, y) = Color(r, g, b);
 		}
 	}
-	// ÁÁÔ²£ºBloom »á´ÓÕâÀïÏòÍâÀ©É¢
+	// äº®åœ†ï¼šBloom ä¼šä»è¿™é‡Œå‘å¤–æ‰©æ•£
 	src.circle(38, 38, 24, White);
-	// Ğ±Ïß£º±ßÔµ¼ì²â»á°ÑËü¹´³öÀ´£¨¼ä¸ôÀ­¿ª£¬±ÜÃâºı³ÉÒ»ÕûÆ¬£©
+	// æ–œçº¿ï¼šè¾¹ç¼˜æ£€æµ‹ä¼šæŠŠå®ƒå‹¾å‡ºæ¥ï¼ˆé—´éš”æ‹‰å¼€ï¼Œé¿å…ç³Šæˆä¸€æ•´ç‰‡ï¼‰
 	for (int i = -14; i < 40; i += 14) {
 		src.line((float)(78 + i), 8.0f, (float)(108 + i), 102.0f, Black_stroke);
 	}
-	// É«¿é
+	// è‰²å—
 	src.rect(92, 16, 34, 34, Red);
 	return src;
 }
 
-// °Ñ src Ó¦ÓÃÄ³¸öÂË¾µºóÌùµ½ dst µÄ (x, y)£¬²¢ÔÚÏÂ·½Ğ´±êÌâ
+// æŠŠ src åº”ç”¨æŸä¸ªæ»¤é•œåè´´åˆ° dst çš„ (x, y)ï¼Œå¹¶åœ¨ä¸‹æ–¹å†™æ ‡é¢˜
 void addFilterTile(pa2d::Canvas& dst, const pa2d::Canvas& src, int x, int y,
 	const char* title, const std::function<void(pa2d::Buffer&)>& apply) {
 	pa2d::Canvas tile = src;
@@ -40,61 +40,61 @@ void addFilterTile(pa2d::Canvas& dst, const pa2d::Canvas& src, int x, int y,
 	dst.textCentered(x + 70, y + 118, title, 16, pa2d::Black);
 }
 
-// °ÑÕû¸öÑİÊ¾»­Ãæ»­µ½ canvas ÉÏ£¨Óë´°¿ÚÎŞ¹Ø£¬±ãÓÚÀëÆÁÔ¤ÀÀ/½ØÍ¼£©
+// æŠŠæ•´ä¸ªæ¼”ç¤ºç”»é¢ç”»åˆ° canvas ä¸Šï¼ˆä¸çª—å£æ— å…³ï¼Œä¾¿äºç¦»å±é¢„è§ˆ/æˆªå›¾ï¼‰
 void drawDemoScene(pa2d::Canvas& canvas) {
 	using namespace pa2d;
 
-	// ==================== Ò»¡¢ÍØÕ¹äÖÈ¾º¯Êı ====================
-	// »æÖÆ»¨¶ä
+	// ==================== ä¸€ã€æ‹“å±•æ¸²æŸ“å‡½æ•° ====================
+	// ç»˜åˆ¶èŠ±æœµ
 	drawFlower(canvas, 150.0f, 100.0f, 50.0f, 0.0f, 0xFF00FFFF_fill + 0xFFFF0000_stroke + 5_w);
-	canvas.textCentered(150, 170, "»¨¶ä");
-	// »æÖÆ°®ĞÄ
+	canvas.textCentered(150, 170, "èŠ±æœµ");
+	// ç»˜åˆ¶çˆ±å¿ƒ
 	drawHeart(canvas, 300.0f, 100.0f, 50.0f, pa2d::Red);
-	canvas.textCentered(300, 170, "°®ĞÄ");
-	// »æÖÆÁ£×Ó
+	canvas.textCentered(300, 170, "çˆ±å¿ƒ");
+	// ç»˜åˆ¶ç²’å­
 	drawParticle(canvas, 450.0f, 100.0f, 50.0f, 0x80FF0000, 0x000000FF);
-	canvas.textCentered(450, 170, "Á£×Ó");
+	canvas.textCentered(450, 170, "ç²’å­");
 
-	// ==================== ¶ş¡¢Í¼ÏñÂË¾µ£¨extensions/filter£©====================
-	// ÓÉ @silunuo ¹±Ï×£ºÍ¬Ò»ÕÅ²âÊÔÍ¼·Ö±ğÓ¦ÓÃ²»Í¬ÂË¾µ£¬·½±ãÖ±½Ó¶Ô±ÈĞ§¹û
-	canvas.textCentered(480, 215, "Í¼ÏñÂË¾µ extensions/filter  £¨¹±Ï×Õß @silunuo£©", 20, Black);
+	// ==================== äºŒã€å›¾åƒæ»¤é•œï¼ˆextensions/filterï¼‰====================
+	// ç”± @silunuo è´¡çŒ®ï¼šåŒä¸€å¼ æµ‹è¯•å›¾åˆ†åˆ«åº”ç”¨ä¸åŒæ»¤é•œï¼Œæ–¹ä¾¿ç›´æ¥å¯¹æ¯”æ•ˆæœ
+	canvas.textCentered(480, 215, "å›¾åƒæ»¤é•œ extensions/filter  ï¼ˆè´¡çŒ®è€… @silunuoï¼‰", 20, Black);
 
 	const Canvas source = makeFilterSource();
 	const int colX[4] = { 40, 270, 500, 730 };
 	const int rowY[2] = { 245, 415 };
 
-	// µÚÒ»ĞĞ£ºÔ­Í¼¶Ô±ÈÁÁ¶È / Ä£ºı / ·º¹â
-	addFilterTile(canvas, source, colX[0], rowY[0], "Ô­Í¼",
+	// ç¬¬ä¸€è¡Œï¼šåŸå›¾å¯¹æ¯”äº®åº¦ / æ¨¡ç³Š / æ³›å…‰
+	addFilterTile(canvas, source, colX[0], rowY[0], "åŸå›¾",
 		[](Buffer&) {});
-	addFilterTile(canvas, source, colX[1], rowY[0], "»Ò¶È",
+	addFilterTile(canvas, source, colX[1], rowY[0], "ç°åº¦",
 		[](Buffer& b) { filter::grayscale(b); });
-	addFilterTile(canvas, source, colX[2], rowY[0], "¸ßË¹Ä£ºı",
+	addFilterTile(canvas, source, colX[2], rowY[0], "é«˜æ–¯æ¨¡ç³Š",
 		[](Buffer& b) { filter::gaussianBlur(b, 2.5f); });
-	addFilterTile(canvas, source, colX[3], rowY[0], "Bloom ·º¹â",
+	addFilterTile(canvas, source, colX[3], rowY[0], "Bloom æ³›å…‰",
 		[](Buffer& b) { filter::bloom(b, 0.45f, 10, 2.2f); });
 
-	// µÚ¶şĞĞ£ºÑÕÉ«·´×ª / ±ßÔµ / ÏñËØ»¯ / ÔÎÓ°
-	addFilterTile(canvas, source, colX[0], rowY[1], "·´É«",
+	// ç¬¬äºŒè¡Œï¼šé¢œè‰²åè½¬ / è¾¹ç¼˜ / åƒç´ åŒ– / æ™•å½±
+	addFilterTile(canvas, source, colX[0], rowY[1], "åè‰²",
 		[](Buffer& b) { filter::invert(b); });
-	addFilterTile(canvas, source, colX[1], rowY[1], "±ßÔµ¼ì²â",
+	addFilterTile(canvas, source, colX[1], rowY[1], "è¾¹ç¼˜æ£€æµ‹",
 		[](Buffer& b) { filter::edgeDetect(b); });
-	addFilterTile(canvas, source, colX[2], rowY[1], "ÏñËØ»¯",
+	addFilterTile(canvas, source, colX[2], rowY[1], "åƒç´ åŒ–",
 		[](Buffer& b) { filter::pixelate(b, 8); });
-	addFilterTile(canvas, source, colX[3], rowY[1], "ÔÎÓ°",
+	addFilterTile(canvas, source, colX[3], rowY[1], "æ™•å½±",
 		[](Buffer& b) { filter::vignette(b, 0.8f); });
 
-	// µ×²¿ËµÃ÷
-	canvas.textCentered(480, 600, "ÂË¾µÊµÏÖÔÚ extensions/filter/filter.cpp£¬¹² 19 ÖÖ£¬¿É×ÔĞĞ¸´ÖÆÊ¹ÓÃ", 16, Gray);
+	// åº•éƒ¨è¯´æ˜
+	canvas.textCentered(480, 600, "æ»¤é•œå®ç°åœ¨ extensions/filter/filter.cppï¼Œå…± 19 ç§ï¼Œå¯è‡ªè¡Œå¤åˆ¶ä½¿ç”¨", 16, Gray);
 }
 
 int main() {
-	// ´´½¨´°¿Ú
-	pa2d::Window window(960, 640, "ÍØÕ¹º¯Êı»æÖÆ");
-	// ´´½¨»­²¼
+	// åˆ›å»ºçª—å£
+	pa2d::Window window(960, 640, "æ‹“å±•å‡½æ•°ç»˜åˆ¶");
+	// åˆ›å»ºç”»å¸ƒ
 	pa2d::Canvas canvas(960, 640);
-	// »æÖÆÑİÊ¾ÄÚÈİ
+	// ç»˜åˆ¶æ¼”ç¤ºå†…å®¹
 	drawDemoScene(canvas);
-	// ½øĞĞÕ¹Ê¾
+	// è¿›è¡Œå±•ç¤º
 	window.show()
 		.render(canvas)
 		.waitForClose();

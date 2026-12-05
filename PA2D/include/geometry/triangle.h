@@ -1,4 +1,4 @@
-#pragma once
+ï»¿#pragma once
 #include "shape.h"
 #include "point.h"
 #include <array>
@@ -17,7 +17,7 @@ namespace pa2d {
         Triangle(const std::vector<Point>& points);
         Triangle& operator=(const std::vector<Point>& points);
 
-        // µü´úÆ÷Ö§³Ö
+        // è¿­ä»£å™¨æ”¯æŒ
         auto begin();
         auto end();
         auto begin() const;
@@ -25,7 +25,7 @@ namespace pa2d {
         Point& operator[](size_t index);
         const Point& operator[](size_t index) const;
 
-        // ±ä»»·½·¨
+        // å˜æ¢æ–¹æ³•
         virtual Triangle& translate(float dx, float dy) override;
         virtual Triangle& translate(Point delta) override;
         virtual Triangle& scale(float factor) override;
@@ -37,12 +37,12 @@ namespace pa2d {
         virtual Triangle& rotate(float angleDegrees) override;
         virtual Triangle& rotateOnSelf(float angleDegrees) override;
 
-        // ¼¸ºÎ¼ÆËã
+        // å‡ ä½•è®¡ç®—
         virtual bool contains(Point point) const override;
         virtual Rect getBoundingBox() const override;
         virtual Point getCenter() const override;
 
-        // ×ª»»ÔËËã·û
+        // è½¬æ¢è¿ç®—ç¬¦
         operator std::vector<Point>() const;
     };
 }

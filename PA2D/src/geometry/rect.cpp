@@ -1,4 +1,4 @@
-#include "../include/geometry/rect.h"
+ï»¿#include "../include/geometry/rect.h"
 #include <algorithm>
 #include <cmath>
 #include <limits>
@@ -175,8 +175,8 @@ namespace pa2d {
         return center_;
     }
 
-    // µü´úÆ÷ºÍ·ÃÎÊÆ÷ÊµÏÖ...
-    // ÓÉÓÚÆª·ùÏŞÖÆ£¬ÕâÀïÖ»Õ¹Ê¾¹Ø¼ü²¿·Ö
+    // è¿­ä»£å™¨å’Œè®¿é—®å™¨å®ç°...
+    // ç”±äºç¯‡å¹…é™åˆ¶ï¼Œè¿™é‡Œåªå±•ç¤ºå…³é”®éƒ¨åˆ†
 
     void Rect::ensureVerticesUpdated() const {
         if (verticesDirty_) {
@@ -226,25 +226,25 @@ namespace pa2d {
     void Rect::calculateParametersFromVertices() {
         if (cachedVertices_.size() != 4) return;
 
-        // ==================== 1. ¼ÆËãÍ¹°ü£¨È·±£¶¥µã°´ÄæÊ±ÕëË³Ğò£© ====================
-        // ¸´ÖÆ¶¥µã
+        // ==================== 1. è®¡ç®—å‡¸åŒ…ï¼ˆç¡®ä¿é¡¶ç‚¹æŒ‰é€†æ—¶é’ˆé¡ºåºï¼‰ ====================
+        // å¤åˆ¶é¡¶ç‚¹
         std::array<Point, 4> points = cachedVertices_;
 
-        // ÕÒµ½×î×óÏÂ½ÇµÄµã×÷ÎªÍ¹°üÆğµã
+        // æ‰¾åˆ°æœ€å·¦ä¸‹è§’çš„ç‚¹ä½œä¸ºå‡¸åŒ…èµ·ç‚¹
         auto startIt = std::min_element(points.begin(), points.end(),
             [](const Point& a, const Point& b) {
                 return (a.y < b.y) || (a.y == b.y && a.x < b.x);
             });
 
-        // ÒÔ×î×óÏÂ½ÇµãÎª²Î¿¼µã½øĞĞ¼«½ÇÅÅĞò
+        // ä»¥æœ€å·¦ä¸‹è§’ç‚¹ä¸ºå‚è€ƒç‚¹è¿›è¡Œæè§’æ’åº
         Point startPoint = *startIt;
         std::sort(points.begin(), points.end(),
             [startPoint](const Point& a, const Point& b) {
-                // ¼ÆËã¼«½Ç
+                // è®¡ç®—æè§’
                 float angleA = std::atan2(a.y - startPoint.y, a.x - startPoint.x);
                 float angleB = std::atan2(b.y - startPoint.y, b.x - startPoint.x);
 
-                // Èç¹û¼«½ÇÏàÍ¬£¬°´¾àÀëÅÅĞò
+                // å¦‚æœæè§’ç›¸åŒï¼ŒæŒ‰è·ç¦»æ’åº
                 if (std::abs(angleA - angleB) < 1e-6f) {
                     float distA = (a.x - startPoint.x) * (a.x - startPoint.x) +
                         (a.y - startPoint.y) * (a.y - startPoint.y);
@@ -255,7 +255,7 @@ namespace pa2d {
                 return angleA < angleB;
             });
 
-        // GrahamÉ¨Ãè¹¹½¨Í¹°ü
+        // Grahamæ‰«ææ„å»ºå‡¸åŒ…
         std::array<Point, 4> hull;
         hull[0] = points[0];
         hull[1] = points[1];
@@ -273,9 +273,9 @@ namespace pa2d {
             hull[hullSize++] = points[i];
         }
 
-        // Èç¹ûÊÇÍË»¯Çé¿ö£¨¹²Ïßµã£©£¬Ö±½Ó¼ÆËã
+        // å¦‚æœæ˜¯é€€åŒ–æƒ…å†µï¼ˆå…±çº¿ç‚¹ï¼‰ï¼Œç›´æ¥è®¡ç®—
         if (hullSize < 3) {
-            // ÍË»¯ÎªÏß¶Î
+            // é€€åŒ–ä¸ºçº¿æ®µ
             float minX = points[0].x, maxX = points[0].x;
             float minY = points[0].y, maxY = points[0].y;
             for (const auto& p : points) {
@@ -293,30 +293,30 @@ namespace pa2d {
             return;
         }
 
-        // ==================== 2. Ğı×ª¿¨¿ÇËã·¨Çó×îĞ¡Ãæ»ı¾ØĞÎ ====================
-        // ³õÊ¼»¯±äÁ¿
+        // ==================== 2. æ—‹è½¬å¡å£³ç®—æ³•æ±‚æœ€å°é¢ç§¯çŸ©å½¢ ====================
+        // åˆå§‹åŒ–å˜é‡
         float minArea = std::numeric_limits<float>::max();
         float bestWidth = 0, bestHeight = 0;
         float bestAngle = 0;
         Point bestCenter;
 
-        // ¶ÔÓÚÍ¹°üµÄÃ¿Ìõ±ß×÷Îª¾ØĞÎµÄÒ»±ß
+        // å¯¹äºå‡¸åŒ…çš„æ¯æ¡è¾¹ä½œä¸ºçŸ©å½¢çš„ä¸€è¾¹
         for (int i = 0; i < hullSize; ++i) {
             int j = (i + 1) % hullSize;
 
-            // µ±Ç°±ßµÄÏòÁ¿
+            // å½“å‰è¾¹çš„å‘é‡
             Point edge = hull[j] - hull[i];
             float edgeLength = std::hypot(edge.x, edge.y);
             if (edgeLength < 1e-6f) continue;
 
-            // ¼ÆËãµ±Ç°±ßµÄ½Ç¶È
+            // è®¡ç®—å½“å‰è¾¹çš„è§’åº¦
             float angle = std::atan2(edge.y, edge.x);
 
-            // Ğı×ª×ø±êÏµ£¬Ê¹µ±Ç°±ßË®Æ½
+            // æ—‹è½¬åæ ‡ç³»ï¼Œä½¿å½“å‰è¾¹æ°´å¹³
             float cosA = std::cos(-angle);
             float sinA = std::sin(-angle);
 
-            // ¼ÆËãËùÓĞµãÔÚĞı×ªºóµÄ×ø±êÏµÖĞµÄ×ø±ê
+            // è®¡ç®—æ‰€æœ‰ç‚¹åœ¨æ—‹è½¬åçš„åæ ‡ç³»ä¸­çš„åæ ‡
             std::array<float, 4> rotatedX, rotatedY;
             float minX = std::numeric_limits<float>::max();
             float maxX = -std::numeric_limits<float>::max();
@@ -324,38 +324,38 @@ namespace pa2d {
             float maxY = -std::numeric_limits<float>::max();
 
             for (int k = 0; k < hullSize; ++k) {
-                // Æ½ÒÆ£¬Ê¹hull[i]ÎªÔ­µã
+                // å¹³ç§»ï¼Œä½¿hull[i]ä¸ºåŸç‚¹
                 float dx = hull[k].x - hull[i].x;
                 float dy = hull[k].y - hull[i].y;
 
-                // Ğı×ª
+                // æ—‹è½¬
                 rotatedX[k] = dx * cosA - dy * sinA;
                 rotatedY[k] = dx * sinA + dy * cosA;
 
-                // ¸üĞÂ±ß½ç
+                // æ›´æ–°è¾¹ç•Œ
                 minX = std::min(minX, rotatedX[k]);
                 maxX = std::max(maxX, rotatedX[k]);
                 minY = std::min(minY, rotatedY[k]);
                 maxY = std::max(maxY, rotatedY[k]);
             }
 
-            // µ±Ç°Ğı×ªÏÂµÄ¾ØĞÎ²ÎÊı
+            // å½“å‰æ—‹è½¬ä¸‹çš„çŸ©å½¢å‚æ•°
             float width = maxX - minX;
             float height = maxY - minY;
             float area = width * height;
 
-            // ¼ÆËãÖĞĞÄµãÔÚĞı×ªºóµÄ×ø±êÏµÖĞ
+            // è®¡ç®—ä¸­å¿ƒç‚¹åœ¨æ—‹è½¬åçš„åæ ‡ç³»ä¸­
             float centerX = (minX + maxX) * 0.5f;
             float centerY = (minY + maxY) * 0.5f;
 
-            // Ğı×ª»ØÔ­×ø±êÏµ
+            // æ—‹è½¬å›åŸåæ ‡ç³»
             float cosA_inv = std::cos(angle);
             float sinA_inv = std::sin(angle);
             Point center;
             center.x = centerX * cosA_inv - centerY * sinA_inv + hull[i].x;
             center.y = centerX * sinA_inv + centerY * cosA_inv + hull[i].y;
 
-            // Èç¹ûÕÒµ½¸üĞ¡µÄÃæ»ı£¬¸üĞÂ½á¹û
+            // å¦‚æœæ‰¾åˆ°æ›´å°çš„é¢ç§¯ï¼Œæ›´æ–°ç»“æœ
             if (area < minArea) {
                 minArea = area;
                 bestWidth = width;
@@ -365,9 +365,9 @@ namespace pa2d {
             }
         }
 
-        // ==================== 3. ¼ì²éÊÇ·ñÎªÓĞĞ§¾ØĞÎ ====================
+        // ==================== 3. æ£€æŸ¥æ˜¯å¦ä¸ºæœ‰æ•ˆçŸ©å½¢ ====================
         if (minArea < 1e-6f || bestWidth < 1e-6f || bestHeight < 1e-6f) {
-            // ÍË»¯Çé¿ö£ºµã¹²Ïß»òÖØºÏ
+            // é€€åŒ–æƒ…å†µï¼šç‚¹å…±çº¿æˆ–é‡åˆ
             float minX = points[0].x, maxX = points[0].x;
             float minY = points[0].y, maxY = points[0].y;
             for (const auto& p : points) {
@@ -383,17 +383,17 @@ namespace pa2d {
             rotation_ = 0.0f;
         }
         else {
-            // Õı³£Çé¿ö
+            // æ­£å¸¸æƒ…å†µ
             center_ = bestCenter;
             width_ = bestWidth;
             height_ = bestHeight;
             rotation_ = bestAngle;
 
-            // È·±£½Ç¶ÈÔÚ[0, 180)·¶Î§ÄÚ
+            // ç¡®ä¿è§’åº¦åœ¨[0, 180)èŒƒå›´å†…
             while (rotation_ < 0) rotation_ += 180.0f;
             while (rotation_ >= 180.0f) rotation_ -= 180.0f;
 
-            // È·±£¿í¶È >= ¸ß¶È£¬½Ç¶È¶ÔÓ¦¿í¶È·½Ïò
+            // ç¡®ä¿å®½åº¦ >= é«˜åº¦ï¼Œè§’åº¦å¯¹åº”å®½åº¦æ–¹å‘
             if (width_ < height_) {
                 std::swap(width_, height_);
                 rotation_ += 90.0f;

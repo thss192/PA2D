@@ -1,4 +1,4 @@
-#include "../include/filter.h"
+ï»¿#include "../include/filter.h"
 #include "compiler/include/compiler_compat.h"
 #include <cmath>
 #include <vector>
@@ -6,33 +6,33 @@
 #include <cstring>
 
 // ============================================================
-// filter.cpp  ©¤©¤ PA2D ÂË¾µÏµÍ³ÊµÏÖ
+// filter.cpp  â”€â”€ PA2D æ»¤é•œç³»ç»Ÿå®ç°
 //
-// ÊµÏÖ²ßÂÔ£º
-//   ¡¤ ËùÓĞÂË¾µÏÈ¼ÆËãÊµ¼Ê×÷ÓÃ¾ØĞÎ£¨resolveRect£©
-//   ¡¤ ÖğÏñËØÔËËã¾¡Á¿ÓÃÕûÊıËãÊõ£¬±ÜÃâ¸¡µãÑ­»·¿ªÏú
-//   ¡¤ ¾í»ıÀàÂË¾µ£¨Ä£ºı/Èñ»¯£©Ê¹ÓÃ¿É·ÖÀëÒ»Î¬¾í»ıÓÅ»¯
-//   ¡¤ Alpha Í¨µÀÄ¬ÈÏ²»ÊÜ´ó¶àÊıÂË¾µÓ°Ïì£¨ÌØÊâ±ê×¢³ıÍâ£©
+// å®ç°ç­–ç•¥ï¼š
+//   Â· æ‰€æœ‰æ»¤é•œå…ˆè®¡ç®—å®é™…ä½œç”¨çŸ©å½¢ï¼ˆresolveRectï¼‰
+//   Â· é€åƒç´ è¿ç®—å°½é‡ç”¨æ•´æ•°ç®—æœ¯ï¼Œé¿å…æµ®ç‚¹å¾ªç¯å¼€é”€
+//   Â· å·ç§¯ç±»æ»¤é•œï¼ˆæ¨¡ç³Š/é”åŒ–ï¼‰ä½¿ç”¨å¯åˆ†ç¦»ä¸€ç»´å·ç§¯ä¼˜åŒ–
+//   Â· Alpha é€šé“é»˜è®¤ä¸å—å¤§å¤šæ•°æ»¤é•œå½±å“ï¼ˆç‰¹æ®Šæ ‡æ³¨é™¤å¤–ï¼‰
 // ============================================================
 
 namespace pa2d {
 
 namespace {
 
-// È¡µÚ y ĞĞÊ×ÏñËØÖ¸Õë¡£Buffer::getRow() ²»ÔÚ¹«¹²Ğ­Òé pa2d.h ÖĞ£¬
-// Òò´ËÓÃĞ­Òé±©Â¶µÄÔ­Óï£¨color + width£©×ÔĞĞ¼ÆËã£¬±£³ÖÖ»ÒÀÀµ¹«¹²Í·¡£
+// å–ç¬¬ y è¡Œé¦–åƒç´ æŒ‡é’ˆã€‚Buffer::getRow() ä¸åœ¨å…¬å…±åè®® pa2d.h ä¸­ï¼Œ
+// å› æ­¤ç”¨åè®®æš´éœ²çš„åŸè¯­ï¼ˆcolor + widthï¼‰è‡ªè¡Œè®¡ç®—ï¼Œä¿æŒåªä¾èµ–å…¬å…±å¤´ã€‚
 inline Color*       rowOf(Buffer& b, int y)       { return b.color + (size_t)y * b.width; }
 inline const Color* rowOf(const Buffer& b, int y) { return b.color + (size_t)y * b.width; }
 
-// ½« FilterRect ½âÎöÎªÊµ¼ÊÏñËØ×ø±ê£¬²¢²Ã¼ôµ½ buf ·¶Î§ÄÚ
-struct Rect4 { int x0, y0, x1, y1; }; // [x0,x1) ¡Á [y0,y1)
+// å°† FilterRect è§£æä¸ºå®é™…åƒç´ åæ ‡ï¼Œå¹¶è£å‰ªåˆ° buf èŒƒå›´å†…
+struct Rect4 { int x0, y0, x1, y1; }; // [x0,x1) Ã— [y0,y1)
 
 Rect4 resolveRect(const Buffer& buf, const FilterRect& r) {
     int x0 = r.x;
     int y0 = r.y;
     int x1 = (r.w < 0) ? buf.width  : (r.x + r.w);
     int y1 = (r.h < 0) ? buf.height : (r.y + r.h);
-    // ²Ã¼ôµ½»º³åÇø±ß½ç
+    // è£å‰ªåˆ°ç¼“å†²åŒºè¾¹ç•Œ
     x0 = std::max(0, std::min(x0, buf.width));
     y0 = std::max(0, std::min(y0, buf.height));
     x1 = std::max(x0, std::min(x1, buf.width));
@@ -40,7 +40,7 @@ Rect4 resolveRect(const Buffer& buf, const FilterRect& r) {
     return {x0, y0, x1, y1};
 }
 
-// clamp µ½ [0, 255]
+// clamp åˆ° [0, 255]
 PA2D_FORCEINLINE uint8_t clamp8(int v) {
     return (uint8_t)(v < 0 ? 0 : (v > 255 ? 255 : v));
 }
@@ -48,13 +48,13 @@ PA2D_FORCEINLINE uint8_t clamp8f(float v) {
     return (uint8_t)(v < 0.f ? 0 : (v > 255.f ? 255 : (int)v));
 }
 
-// ½« Color µÄ RGB ½â°üÎª¸¡µã
+// å°† Color çš„ RGB è§£åŒ…ä¸ºæµ®ç‚¹
 PA2D_FORCEINLINE void unpackRGBf(const Color& c,
                                   float& r, float& g, float& b) {
     r = c.r; g = c.g; b = c.b;
 }
 
-// ¹¹½¨Ò»Î¬¸ßË¹ºË£¨¹éÒ»»¯£©
+// æ„å»ºä¸€ç»´é«˜æ–¯æ ¸ï¼ˆå½’ä¸€åŒ–ï¼‰
 std::vector<float> makeGaussianKernel(float sigma) {
     int radius = (int)std::ceil(3.f * sigma);
     int size   = radius * 2 + 1;
@@ -90,12 +90,12 @@ void convolveH(const Buffer& src, Buffer& dst,
             dstRow[x].r = clamp8f(r);
             dstRow[x].g = clamp8f(g);
             dstRow[x].b = clamp8f(b);
-            dstRow[x].a = srcRow[x].a; // ±£Áô alpha
+            dstRow[x].a = srcRow[x].a; // ä¿ç•™ alpha
         }
     }
 }
 
-// ´¹Ö±·½ÏòÒ»Î¬¾í»ı
+// å‚ç›´æ–¹å‘ä¸€ç»´å·ç§¯
 void convolveV(const Buffer& src, Buffer& dst,
                const std::vector<float>& kernel,
                const Rect4& rc) {
@@ -131,7 +131,7 @@ void copyRegion(const Buffer& src, Buffer& dst, const Rect4& rc) {
 PA2D_FORCEINLINE float luminance(const Color& c) {
     return c.r * 0.299f + c.g * 0.587f + c.b * 0.114f;
 }
-// RGB ¡ú HSV£¨h: 0~360, s/v: 0~1£©
+// RGB â†’ HSVï¼ˆh: 0~360, s/v: 0~1ï¼‰
 void rgbToHSV(float r, float g, float b,
               float& h, float& s, float& v) {
     r /= 255.f; g /= 255.f; b /= 255.f;
@@ -146,7 +146,7 @@ void rgbToHSV(float r, float g, float b,
     else              h = 60.f * ((r - g) / delta + 4.f);
     if (h < 0.f) h += 360.f;
 }
-// HSV ¡ú RGB£¨Êä³ö 0~255£©
+// HSV â†’ RGBï¼ˆè¾“å‡º 0~255ï¼‰
 void hsvToRGB(float h, float s, float v,
               float& r, float& g, float& b) {
     if (s < 1e-6f) { r = g = b = v * 255.f; return; }
@@ -169,11 +169,11 @@ void hsvToRGB(float h, float s, float v,
 
 } 
 
-// filter ÃüÃû¿Õ¼äÊµÏÖ
+// filter å‘½åç©ºé—´å®ç°
 namespace filter {
 
-// »Ò¶È»¯
-// ¹«Ê½£ºgray = 0.299R + 0.587G + 0.114B£¨ITU-R BT.601£©
+// ç°åº¦åŒ–
+// å…¬å¼ï¼šgray = 0.299R + 0.587G + 0.114Bï¼ˆITU-R BT.601ï¼‰
 void grayscale(Buffer& buf, const FilterRect& region) {
     auto rc = resolveRect(buf, region);
     for (int y = rc.y0; y < rc.y1; ++y) {
@@ -185,8 +185,8 @@ void grayscale(Buffer& buf, const FilterRect& region) {
     }
 }
 
-// ·´É«
-// ¶ÔÃ¿¸öÍ¨µÀÈ¡ 255 - v£»alpha ²»±ä
+// åè‰²
+// å¯¹æ¯ä¸ªé€šé“å– 255 - vï¼›alpha ä¸å˜
 void invert(Buffer& buf, const FilterRect& region) {
     auto rc = resolveRect(buf, region);
     for (int y = rc.y0; y < rc.y1; ++y) {
@@ -199,8 +199,8 @@ void invert(Buffer& buf, const FilterRect& region) {
     }
 }
 
-// ÁÁ¶Èµ÷½Ú
-// ĞÂÖµ = Ô­Öµ * factor
+// äº®åº¦è°ƒèŠ‚
+// æ–°å€¼ = åŸå€¼ * factor
 void brightness(Buffer& buf, float factor, const FilterRect& region) {
     auto rc = resolveRect(buf, region);
     for (int y = rc.y0; y < rc.y1; ++y) {
@@ -213,8 +213,8 @@ void brightness(Buffer& buf, float factor, const FilterRect& region) {
     }
 }
 
-// ¶Ô±È¶Èµ÷½Ú
-// ÒÔ 128 ÎªÖĞĞÄ£ºĞÂÖµ = (Ô­Öµ - 128) * factor + 128
+// å¯¹æ¯”åº¦è°ƒèŠ‚
+// ä»¥ 128 ä¸ºä¸­å¿ƒï¼šæ–°å€¼ = (åŸå€¼ - 128) * factor + 128
 void contrast(Buffer& buf, float factor, const FilterRect& region) {
     auto rc = resolveRect(buf, region);
     for (int y = rc.y0; y < rc.y1; ++y) {
@@ -227,8 +227,8 @@ void contrast(Buffer& buf, float factor, const FilterRect& region) {
     }
 }
 
-// ±¥ºÍ¶Èµ÷½Ú
-// ÔÚ HSV ¿Õ¼äµ÷Õû S ·ÖÁ¿
+// é¥±å’Œåº¦è°ƒèŠ‚
+// åœ¨ HSV ç©ºé—´è°ƒæ•´ S åˆ†é‡
 void saturation(Buffer& buf, float factor, const FilterRect& region) {
     auto rc = resolveRect(buf, region);
     for (int y = rc.y0; y < rc.y1; ++y) {
@@ -246,8 +246,8 @@ void saturation(Buffer& buf, float factor, const FilterRect& region) {
     }
 }
 
-// É«ÏàĞı×ª
-// ÔÚ HSV ¿Õ¼ä°Ñ H ¼ÓÉÏ angle ¶È
+// è‰²ç›¸æ—‹è½¬
+// åœ¨ HSV ç©ºé—´æŠŠ H åŠ ä¸Š angle åº¦
 void hueRotate(Buffer& buf, float angle, const FilterRect& region) {
     auto rc = resolveRect(buf, region);
     for (int y = rc.y0; y < rc.y1; ++y) {
@@ -266,8 +266,8 @@ void hueRotate(Buffer& buf, float angle, const FilterRect& region) {
     }
 }
 
-// ÑÕÉ«µş¼Ó
-// ĞÂÖµ = Ô­Öµ * (1 - intensity) + Ä¿±êÑÕÉ« * intensity
+// é¢œè‰²å åŠ 
+// æ–°å€¼ = åŸå€¼ * (1 - intensity) + ç›®æ ‡é¢œè‰² * intensity
 void colorTint(Buffer& buf, const Color& tint, float intensity,
                const FilterRect& region) {
     auto   rc = resolveRect(buf, region);
@@ -282,19 +282,19 @@ void colorTint(Buffer& buf, const Color& tint, float intensity,
     }
 }
 
-// »³¾ÉÂË¾µ
-// ÏÈ»Ò¶È»¯£¬ÔÙÓÃ»³¾ÉÉ«µ÷¾ØÕóµş¼Ó
+// æ€€æ—§æ»¤é•œ
+// å…ˆç°åº¦åŒ–ï¼Œå†ç”¨æ€€æ—§è‰²è°ƒçŸ©é˜µå åŠ 
 void sepia(Buffer& buf, float intensity, const FilterRect& region) {
     auto rc = resolveRect(buf, region);
     for (int y = rc.y0; y < rc.y1; ++y) {
         Color* row = rowOf(buf, y);
         for (int x = rc.x0; x < rc.x1; ++x) {
             float r = row[x].r, g = row[x].g, b = row[x].b;
-            // »³¾ÉÉ«µ÷¾ØÕó£¨À´×Ô CSS sepia ±ê×¼£©
+            // æ€€æ—§è‰²è°ƒçŸ©é˜µï¼ˆæ¥è‡ª CSS sepia æ ‡å‡†ï¼‰
             float sr = r * 0.393f + g * 0.769f + b * 0.189f;
             float sg = r * 0.349f + g * 0.686f + b * 0.168f;
             float sb = r * 0.272f + g * 0.534f + b * 0.131f;
-            // ÓëÔ­É«²åÖµ
+            // ä¸åŸè‰²æ’å€¼
             row[x].r = clamp8f(r * (1.f - intensity) + sr * intensity);
             row[x].g = clamp8f(g * (1.f - intensity) + sg * intensity);
             row[x].b = clamp8f(b * (1.f - intensity) + sb * intensity);
@@ -302,7 +302,7 @@ void sepia(Buffer& buf, float intensity, const FilterRect& region) {
     }
 }
 
-// Alpha Í¸Ã÷¶Èµ÷½Ú
+// Alpha é€æ˜åº¦è°ƒèŠ‚
 void opacity(Buffer& buf, float factor, const FilterRect& region) {
     auto rc = resolveRect(buf, region);
     for (int y = rc.y0; y < rc.y1; ++y) {
@@ -313,29 +313,29 @@ void opacity(Buffer& buf, float factor, const FilterRect& region) {
     }
 }
 
-// ºĞÊ½Ä£ºı
-// Ê¹ÓÃÁ½´Î¿É·ÖÀëµÄÒ»Î¬¾ùÖµ¾í»ı£¨Ë®Æ½ + ´¹Ö±£©£¬
-// ËÙ¶È±È¶şÎ¬¾í»ı¿ì O(radius) ±¶
+// ç›’å¼æ¨¡ç³Š
+// ä½¿ç”¨ä¸¤æ¬¡å¯åˆ†ç¦»çš„ä¸€ç»´å‡å€¼å·ç§¯ï¼ˆæ°´å¹³ + å‚ç›´ï¼‰ï¼Œ
+// é€Ÿåº¦æ¯”äºŒç»´å·ç§¯å¿« O(radius) å€
 void boxBlur(Buffer& buf, int radius, const FilterRect& region) {
     if (radius <= 0) return;
     auto rc = resolveRect(buf, region);
 
-    // ÓÃ¾ùÔÈÈ¨ÖØµÄÒ»Î¬ºË
+    // ç”¨å‡åŒ€æƒé‡çš„ä¸€ç»´æ ¸
     int   size = radius * 2 + 1;
     float w    = 1.f / size;
     std::vector<float> kernel(size, w);
 
-    // Ë®Æ½¾í»ı£ºbuf ¡ú tmp
+    // æ°´å¹³å·ç§¯ï¼šbuf â†’ tmp
     Buffer tmp(buf.width, buf.height);
-    copyRegion(buf, tmp, rc);    // convolveH »á¸²¸Ç rc ÄÚËùÓĞÏñËØ£¬rc Íâ±£³ÖºÚÉ«²»Ó°Ïì½á¹û
+    copyRegion(buf, tmp, rc);    // convolveH ä¼šè¦†ç›– rc å†…æ‰€æœ‰åƒç´ ï¼Œrc å¤–ä¿æŒé»‘è‰²ä¸å½±å“ç»“æœ
     convolveH(buf, tmp, kernel, rc);
 
-    // ´¹Ö±¾í»ı£ºtmp ¡ú buf
+    // å‚ç›´å·ç§¯ï¼štmp â†’ buf
     convolveV(tmp, buf, kernel, rc);
 }
 
-// ¸ßË¹Ä£ºı
-// ¿É·ÖÀë¸ßË¹ºË£¬ÖÊÁ¿¸ßÓÚºĞÊ½Ä£ºı
+// é«˜æ–¯æ¨¡ç³Š
+// å¯åˆ†ç¦»é«˜æ–¯æ ¸ï¼Œè´¨é‡é«˜äºç›’å¼æ¨¡ç³Š
 void gaussianBlur(Buffer& buf, float sigma, const FilterRect& region) {
     if (sigma <= 0.f) return;
     auto  rc     = resolveRect(buf, region);
@@ -347,17 +347,17 @@ void gaussianBlur(Buffer& buf, float sigma, const FilterRect& region) {
     convolveV(tmp, buf, kernel, rc);
 }
 
-// ¾¶ÏòÄ£ºı
-// ÑØÒÔ (cx,cy) ÎªÔ²ĞÄµÄ·½Ïò½øĞĞ²ÉÑùÀÛ¼Ó
+// å¾„å‘æ¨¡ç³Š
+// æ²¿ä»¥ (cx,cy) ä¸ºåœ†å¿ƒçš„æ–¹å‘è¿›è¡Œé‡‡æ ·ç´¯åŠ 
 void radialBlur(Buffer& buf, float strength, int cx, int cy,
                 const FilterRect& region) {
     auto rc = resolveRect(buf, region);
     int  ocx = (cx < 0) ? buf.width  / 2 : cx;
     int  ocy = (cy < 0) ? buf.height / 2 : cy;
 
-    Buffer src = buf; // ÏÈ±¸·İÔ­Ê¼Í¼Ïñ£¨±ÜÃâ¶ÁĞ´³åÍ»£©
+    Buffer src = buf; // å…ˆå¤‡ä»½åŸå§‹å›¾åƒï¼ˆé¿å…è¯»å†™å†²çªï¼‰
 
-    const int SAMPLES = 8; // ²ÉÑùÊı£¬Ô½¶àÔ½Æ½»¬£¬Ô½Âı
+    const int SAMPLES = 8; // é‡‡æ ·æ•°ï¼Œè¶Šå¤šè¶Šå¹³æ»‘ï¼Œè¶Šæ…¢
     for (int y = rc.y0; y < rc.y1; ++y) {
         Color* dst = rowOf(buf, y);
         for (int x = rc.x0; x < rc.x1; ++x) {
@@ -365,7 +365,7 @@ void radialBlur(Buffer& buf, float strength, int cx, int cy,
             float dy = (float)(y - ocy);
             float ar = 0, ag = 0, ab = 0;
             for (int s = 0; s < SAMPLES; ++s) {
-                // ÑØ¾¶Ïò·½Ïò°´ strength Ëõ·Å²ÉÑù×ø±ê
+                // æ²¿å¾„å‘æ–¹å‘æŒ‰ strength ç¼©æ”¾é‡‡æ ·åæ ‡
                 float t  = (float)s / SAMPLES * strength;
                 int   sx = std::max(rc.x0, std::min(rc.x1 - 1,
                                     (int)(ocx + dx * (1.f - t))));
@@ -381,19 +381,19 @@ void radialBlur(Buffer& buf, float strength, int cx, int cy,
     }
 }
 
-// Èñ»¯£¨Unsharp Mask£©
-// Ô­Í¼ + strength ¡Á (Ô­Í¼ - ¸ßË¹Ä£ºı°æ)
+// é”åŒ–ï¼ˆUnsharp Maskï¼‰
+// åŸå›¾ + strength Ã— (åŸå›¾ - é«˜æ–¯æ¨¡ç³Šç‰ˆ)
 void sharpen(Buffer& buf, float strength, const FilterRect& region) {
     auto  rc     = resolveRect(buf, region);
     Buffer blurred = buf;
-    // ÓÃÇá¶È¸ßË¹Ä£ºıÉú³É"Ä£ºı°æ"
+    // ç”¨è½»åº¦é«˜æ–¯æ¨¡ç³Šç”Ÿæˆ"æ¨¡ç³Šç‰ˆ"
     gaussianBlur(blurred, 1.2f, region);
 
     for (int y = rc.y0; y < rc.y1; ++y) {
         Color*       dst = rowOf(buf, y);
         const Color* src = rowOf(blurred, y);
         for (int x = rc.x0; x < rc.x1; ++x) {
-            // Ô­Í¼ + strength ¡Á (Ô­Í¼ - Ä£ºıÍ¼) = Èñ»¯½á¹û
+            // åŸå›¾ + strength Ã— (åŸå›¾ - æ¨¡ç³Šå›¾) = é”åŒ–ç»“æœ
             dst[x].r = clamp8f(dst[x].r + strength * (dst[x].r - src[x].r));
             dst[x].g = clamp8f(dst[x].g + strength * (dst[x].g - src[x].g));
             dst[x].b = clamp8f(dst[x].b + strength * (dst[x].b - src[x].b));
@@ -401,13 +401,13 @@ void sharpen(Buffer& buf, float strength, const FilterRect& region) {
     }
 }
 
-// ±ßÔµ¼ì²â£¨Sobel Ëã×Ó£©
-// ¼ÆËãË®Æ½/´¹Ö±Ìİ¶ÈµÄÄ££¬½á¹ûÎª»Ò¶ÈÍ¼
+// è¾¹ç¼˜æ£€æµ‹ï¼ˆSobel ç®—å­ï¼‰
+// è®¡ç®—æ°´å¹³/å‚ç›´æ¢¯åº¦çš„æ¨¡ï¼Œç»“æœä¸ºç°åº¦å›¾
 void edgeDetect(Buffer& buf, const FilterRect& region) {
     auto   rc  = resolveRect(buf, region);
-    Buffer src = buf; // ±¸·İÔ­Í¼
+    Buffer src = buf; // å¤‡ä»½åŸå›¾
 
-    // Sobel 3¡Á3 ºË
+    // Sobel 3Ã—3 æ ¸
     // Gx:  -1  0  1        Gy: -1 -2 -1
     //      -2  0  2              0  0  0
     //      -1  0  1             +1 +2 +1
@@ -433,20 +433,20 @@ void edgeDetect(Buffer& buf, const FilterRect& region) {
     }
 }
 
-// ¸¡µñĞ§¹û
-// ´Ó angle ·½ÏòµÄÏàÁÚÏñËØ²îÖµ + 128 ×÷Îª»Ò¶ÈÊä³ö
+// æµ®é›•æ•ˆæœ
+// ä» angle æ–¹å‘çš„ç›¸é‚»åƒç´ å·®å€¼ + 128 ä½œä¸ºç°åº¦è¾“å‡º
 void emboss(Buffer& buf, float angle, float strength,
             const FilterRect& region) {
     auto   rc    = resolveRect(buf, region);
     Buffer src   = buf;
     float  rad   = angle * (3.14159265f / 180.f);
-    int    dx    = (int)(std::cos(rad) + 0.5f);  // ¹âÔ´ x Æ«ÒÆ
-    int    dy    = (int)(-std::sin(rad) + 0.5f); // ¹âÔ´ y Æ«ÒÆ£¨ÆÁÄ» y ÏòÏÂ£©
+    int    dx    = (int)(std::cos(rad) + 0.5f);  // å…‰æº x åç§»
+    int    dy    = (int)(-std::sin(rad) + 0.5f); // å…‰æº y åç§»ï¼ˆå±å¹• y å‘ä¸‹ï¼‰
 
     for (int y = rc.y0; y < rc.y1; ++y) {
         Color* dst = rowOf(buf, y);
         for (int x = rc.x0; x < rc.x1; ++x) {
-            // È¡¹âÔ´·½ÏòÉÏÏÂÁ½¸öÏñËØµÄÁÁ¶È²î
+            // å–å…‰æºæ–¹å‘ä¸Šä¸‹ä¸¤ä¸ªåƒç´ çš„äº®åº¦å·®
             int sx1 = std::max(rc.x0, std::min(rc.x1-1, x - dx));
             int sy1 = std::max(rc.y0, std::min(rc.y1-1, y - dy));
             int sx2 = std::max(rc.x0, std::min(rc.x1-1, x + dx));
@@ -460,17 +460,17 @@ void emboss(Buffer& buf, float angle, float strength,
     }
 }
 
-// ·¢¹âĞ§¹û
-// Ëã·¨£º
-//   1. ÌáÈ¡³¬¹ı threshold ÁÁ¶ÈµÄÏñËØ ¡ú ÁÁ°ß²ã
-//   2. ¶ÔÁÁ°ß²ã½øĞĞ¸ßË¹Ä£ºı
-//   3. ½«Ä£ºıºóµÄÁÁ°ßµş¼Ó»ØÔ­Í¼£¨¼Ó·¨»ìºÏ£©
+// å‘å…‰æ•ˆæœ
+// ç®—æ³•ï¼š
+//   1. æå–è¶…è¿‡ threshold äº®åº¦çš„åƒç´  â†’ äº®æ–‘å±‚
+//   2. å¯¹äº®æ–‘å±‚è¿›è¡Œé«˜æ–¯æ¨¡ç³Š
+//   3. å°†æ¨¡ç³Šåçš„äº®æ–‘å åŠ å›åŸå›¾ï¼ˆåŠ æ³•æ··åˆï¼‰
 void bloom(Buffer& buf, float threshold, int radius, float intensity,
            const FilterRect& region) {
     auto  rc    = resolveRect(buf, region);
-    float thresh = threshold * 255.f; // ×ªÎª 0~255 ·¶Î§
+    float thresh = threshold * 255.f; // è½¬ä¸º 0~255 èŒƒå›´
 
-    // Step 1£ºÌáÈ¡ÁÁ°ß²ã
+    // Step 1ï¼šæå–äº®æ–‘å±‚
     Buffer bright(buf.width, buf.height, Color(0, 0, 0, 0));
     for (int y = rc.y0; y < rc.y1; ++y) {
         const Color* src = rowOf(buf, y);
@@ -478,7 +478,7 @@ void bloom(Buffer& buf, float threshold, int radius, float intensity,
         for (int x = rc.x0; x < rc.x1; ++x) {
             float lum = luminance(src[x]);
             if (lum >= thresh) {
-                // ÁÁ°ßÇ¿¶È°´³¬³öãĞÖµ±ÈÀıËõ·Å£¬¼õÉÙÓ²±ß
+                // äº®æ–‘å¼ºåº¦æŒ‰è¶…å‡ºé˜ˆå€¼æ¯”ä¾‹ç¼©æ”¾ï¼Œå‡å°‘ç¡¬è¾¹
                 float t = std::min(1.f, (lum - thresh) / (255.f - thresh + 1e-6f));
                 dst[x].r = clamp8f(src[x].r * t);
                 dst[x].g = clamp8f(src[x].g * t);
@@ -488,11 +488,11 @@ void bloom(Buffer& buf, float threshold, int radius, float intensity,
         }
     }
 
-    // Step 2£º¶ÔÁÁ°ß²ã½øĞĞ¸ßË¹Ä£ºı
+    // Step 2ï¼šå¯¹äº®æ–‘å±‚è¿›è¡Œé«˜æ–¯æ¨¡ç³Š
     float sigma = radius / 3.f;
     gaussianBlur(bright, sigma, region);
 
-    // Step 3£ºµş¼Ó»ØÔ­Í¼£¨¼Ó·¨»ìºÏ£¬³¬³ö 255 ½Ø¶Ï£©
+    // Step 3ï¼šå åŠ å›åŸå›¾ï¼ˆåŠ æ³•æ··åˆï¼Œè¶…å‡º 255 æˆªæ–­ï¼‰
     for (int y = rc.y0; y < rc.y1; ++y) {
         Color*       dst = rowOf(buf, y);
         const Color* br  = rowOf(bright, y);
@@ -504,15 +504,15 @@ void bloom(Buffer& buf, float threshold, int radius, float intensity,
     }
 }
 
-// ÔÎÓ°
-// ÒÔÍ¼ÏñÖĞĞÄÎªÔ²ĞÄ£¬±ßÔµÔ½Ô¶Ô½°µ
-// Ê¹ÓÃÆ½»¬ smoothstep ¹ı¶É±ÜÃâÓ²±ß
+// æ™•å½±
+// ä»¥å›¾åƒä¸­å¿ƒä¸ºåœ†å¿ƒï¼Œè¾¹ç¼˜è¶Šè¿œè¶Šæš—
+// ä½¿ç”¨å¹³æ»‘ smoothstep è¿‡æ¸¡é¿å…ç¡¬è¾¹
 void vignette(Buffer& buf, float strength, float innerRadius,
               const FilterRect& region) {
     auto rc  = resolveRect(buf, region);
     float cx = (rc.x0 + rc.x1) * 0.5f;
     float cy = (rc.y0 + rc.y1) * 0.5f;
-    // ×î´ó¾àÀë£¨È¡µ½Í¼Ïñ½ÇÂäµÄ¾àÀë£¬¹éÒ»»¯ÓÃ£©
+    // æœ€å¤§è·ç¦»ï¼ˆå–åˆ°å›¾åƒè§’è½çš„è·ç¦»ï¼Œå½’ä¸€åŒ–ç”¨ï¼‰
     float maxR = std::sqrt((float)((rc.x1-rc.x0)*(rc.x1-rc.x0) +
                                    (rc.y1-rc.y0)*(rc.y1-rc.y0))) * 0.5f;
 
@@ -521,12 +521,12 @@ void vignette(Buffer& buf, float strength, float innerRadius,
         for (int x = rc.x0; x < rc.x1; ++x) {
             float dx   = (x - cx) / maxR;
             float dy   = (y - cy) / maxR;
-            float dist = std::sqrt(dx*dx + dy*dy); // 0£¨ÖĞĞÄ£© ~ 1+£¨½ÇÂä£©
+            float dist = std::sqrt(dx*dx + dy*dy); // 0ï¼ˆä¸­å¿ƒï¼‰ ~ 1+ï¼ˆè§’è½ï¼‰
 
-            // smoothstep£ºÔÚ innerRadius ~ 1.0 Ö®¼äÆ½»¬¹ı¶É
+            // smoothstepï¼šåœ¨ innerRadius ~ 1.0 ä¹‹é—´å¹³æ»‘è¿‡æ¸¡
             float t = (dist - innerRadius) / (1.f - innerRadius);
             t = std::max(0.f, std::min(1.f, t));
-            float fade = t * t * (3.f - 2.f * t); // smoothstep ÇúÏß
+            float fade = t * t * (3.f - 2.f * t); // smoothstep æ›²çº¿
             float factor = 1.f - fade * strength;
 
             row[x].r = clamp8f(row[x].r * factor);
@@ -536,22 +536,22 @@ void vignette(Buffer& buf, float strength, float innerRadius,
     }
 }
 
-// ÏñËØ»¯/ÂíÈü¿Ë
-// ½«Í¼Ïñ·Ö³É blockSize ¡Á blockSize µÄ¿é£¬
-// Ã¿¿éÈ¡¾ùÉ«¸²¸Ç
+// åƒç´ åŒ–/é©¬èµ›å…‹
+// å°†å›¾åƒåˆ†æˆ blockSize Ã— blockSize çš„å—ï¼Œ
+// æ¯å—å–å‡è‰²è¦†ç›–
 void pixelate(Buffer& buf, int blockSize, const FilterRect& region) {
     if (blockSize <= 1) return;
     auto rc = resolveRect(buf, region);
 
     for (int by = rc.y0; by < rc.y1; by += blockSize) {
         for (int bx = rc.x0; bx < rc.x1; bx += blockSize) {
-            // ¼ÆËãµ±Ç°¿éµÄÊµ¼Ê·¶Î§
+            // è®¡ç®—å½“å‰å—çš„å®é™…èŒƒå›´
             int ex = std::min(bx + blockSize, rc.x1);
             int ey = std::min(by + blockSize, rc.y1);
             int count = (ex - bx) * (ey - by);
             if (count == 0) continue;
 
-            // ¼ÆËã¿éÄÚ¾ùÉ«
+            // è®¡ç®—å—å†…å‡è‰²
             long sr = 0, sg = 0, sb = 0, sa = 0;
             for (int y = by; y < ey; ++y) {
                 const Color* row = rowOf(buf, y);
@@ -566,7 +566,7 @@ void pixelate(Buffer& buf, int blockSize, const FilterRect& region) {
             avg.b = (uint8_t)(sb / count);
             avg.a = (uint8_t)(sa / count);
 
-            // ÓÃ¾ùÉ«Ìî³äÕû¸ö¿é
+            // ç”¨å‡è‰²å¡«å……æ•´ä¸ªå—
             for (int y = by; y < ey; ++y) {
                 Color* row = rowOf(buf, y);
                 for (int x = bx; x < ex; ++x) row[x] = avg;
@@ -575,16 +575,16 @@ void pixelate(Buffer& buf, int blockSize, const FilterRect& region) {
     }
 }
 
-// É¨ÃèÏß|Ä£ÄâĞ§¹û
-// Ã¿¸ô spacing ĞĞµş¼ÓÒ»Ìõ°µÉ«ºáÌõ£¨Ä£Äâ CRT ÆÁÄ»£©
+// æ‰«æçº¿|æ¨¡æ‹Ÿæ•ˆæœ
+// æ¯éš” spacing è¡Œå åŠ ä¸€æ¡æš—è‰²æ¨ªæ¡ï¼ˆæ¨¡æ‹Ÿ CRT å±å¹•ï¼‰
 void scanlines(Buffer& buf, float strength, int spacing,
                const FilterRect& region) {
     if (spacing < 1) spacing = 1;
     auto  rc   = resolveRect(buf, region);
-    float dark = 1.f - strength; // °µÌõÏñËØµÄÁÁ¶ÈÏµÊı
+    float dark = 1.f - strength; // æš—æ¡åƒç´ çš„äº®åº¦ç³»æ•°
 
     for (int y = rc.y0; y < rc.y1; ++y) {
-        // Ö»¶ÔÅ¼ÊıĞĞ£¨»ò¼ä¸ôĞĞ£©±ä°µ
+        // åªå¯¹å¶æ•°è¡Œï¼ˆæˆ–é—´éš”è¡Œï¼‰å˜æš—
         if ((y / spacing) % 2 == 0) continue;
         Color* row = rowOf(buf, y);
         for (int x = rc.x0; x < rc.x1; ++x) {
@@ -597,7 +597,7 @@ void scanlines(Buffer& buf, float strength, int spacing,
 
 } // namespace filter
 
-// Filter::apply ÊµÏÖ£¨½«¸ß²ãÃèÊö¶ÔÏóÅÉ·¢µ½µ×²ãº¯Êı£©
+// Filter::apply å®ç°ï¼ˆå°†é«˜å±‚æè¿°å¯¹è±¡æ´¾å‘åˆ°åº•å±‚å‡½æ•°ï¼‰
 void Filter::apply(Buffer& buf) const {
     using T = Filter::Type;
     switch (type) {

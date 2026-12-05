@@ -1,4 +1,4 @@
-#include"../include/color.h"
+﻿#include"../include/color.h"
 namespace pa2d {
     const Color White = 0xFFFFFFFF;
     const Color Black = 0xFF000000;

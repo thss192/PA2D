@@ -1,4 +1,4 @@
-#include"../include/draw.h"
+ï»¿#include"../include/draw.h"
 #include"internal/blend_utils.h"
 
 using namespace pa2d::utils;
@@ -12,7 +12,7 @@ namespace pa2d {
         float strokeWidth,
         bool closed)
     {
-        // ÔçÆÚÍË³ö¼ì²é
+        // æ—©æœŸé€€å‡ºæ£€æŸ¥
         if (!buffer.isValid() || color.a == 0 || strokeWidth <= 0 || points.size() < 2) {
             return;
         }
@@ -20,13 +20,13 @@ namespace pa2d {
         const float colorAlpha_01 = color.a * (1.0f / 255.0f);
         const float halfWidth = strokeWidth * 0.5f;
 
-        // Ê¹ÓÃÈ«¾Ö³£Á¿
-        const float antialiasRange = 1.0f;  // ¶ÔÓ¦ ANTIALIAS_RANGE
+        // ä½¿ç”¨å…¨å±€å¸¸é‡
+        const float antialiasRange = 1.0f;  // å¯¹åº” ANTIALIAS_RANGE
         const float outerEdge = halfWidth + antialiasRange;
 
         if (outerEdge <= 0.0f) return;
 
-        // ¼ÆËãÕû¸öÕÛÏßµÄ°üÎ§ºĞ
+        // è®¡ç®—æ•´ä¸ªæŠ˜çº¿çš„åŒ…å›´ç›’
         Point minPt = points[0];
         Point maxPt = points[0];
 
@@ -37,13 +37,13 @@ namespace pa2d {
             maxPt.y = std::max(maxPt.y, pt.y);
         }
 
-        // À©Õ¹°üÎ§ºĞ¿¼ÂÇÏß¿íºÍ¿¹¾â³İ
+        // æ‰©å±•åŒ…å›´ç›’è€ƒè™‘çº¿å®½å’ŒæŠ—é”¯é½¿
         int minX = static_cast<int>(std::floor(minPt.x - outerEdge));
         int maxX = static_cast<int>(std::ceil(maxPt.x + outerEdge));
         int minY = static_cast<int>(std::floor(minPt.y - outerEdge));
         int maxY = static_cast<int>(std::ceil(maxPt.y + outerEdge));
 
-        // ²Ã¼ôµ½»º³åÇø
+        // è£å‰ªåˆ°ç¼“å†²åŒº
         minX = std::max(0, minX);
         maxX = std::min(buffer.width - 1, maxX);
         minY = std::max(0, minY);
@@ -51,7 +51,7 @@ namespace pa2d {
 
         if (minX > maxX || minY > maxY) return;
 
-        // ×¼±¸Ïß¶ÎÊı¾İ
+        // å‡†å¤‡çº¿æ®µæ•°æ®
         std::vector<std::pair<Point, Point>> segments;
         for (size_t i = 0; i < points.size() - 1; ++i) {
             segments.emplace_back(points[i], points[i + 1]);
@@ -60,7 +60,7 @@ namespace pa2d {
             segments.emplace_back(points.back(), points.front());
         }
 
-        // Ô¤¼ÆËã SIMD ³£Á¿ - Ö»±£ÁôĞèÒª¼ÆËãµÄ¶¯Ì¬±äÁ¿
+        // é¢„è®¡ç®— SIMD å¸¸é‡ - åªä¿ç•™éœ€è¦è®¡ç®—çš„åŠ¨æ€å˜é‡
         const __m256 v_halfWidth = _mm256_set1_ps(halfWidth);
         const __m256 srcR_avx = _mm256_set1_ps(color.r * (1.0f / 255.0f));
         const __m256 srcG_avx = _mm256_set1_ps(color.g * (1.0f / 255.0f));
@@ -74,21 +74,21 @@ namespace pa2d {
         const __m128 srcA_sse = _mm_set1_ps(colorAlpha_01);
 
         for (int y = minY; y <= maxY; ++y) {
-            const float fy = static_cast<float>(y) + 0.5f;  // Ê¹ÓÃ±êÁ¿ 0.5f
+            const float fy = static_cast<float>(y) + 0.5f;  // ä½¿ç”¨æ ‡é‡ 0.5f
             const __m256 v_fy_avx = _mm256_set1_ps(fy);
             const __m128 v_fy_sse = _mm_set1_ps(fy);
             pa2d::Color* row = &buffer.at(0, y);
 
             int x = minX;
 
-            // AVX2 ´¦Àí (8ÏñËØ)
+            // AVX2 å¤„ç† (8åƒç´ )
             for (; x <= maxX - 7; x += 8) {
                 __m256i xBase = _mm256_setr_epi32(x, x + 1, x + 2, x + 3, x + 4, x + 5, x + 6, x + 7);
                 __m256 v_fx = _mm256_add_ps(_mm256_cvtepi32_ps(xBase), HALF_PIXEL_256);
 
                 __m256 finalAlpha = _mm256_setzero_ps();
 
-                // ¶ÔÃ¿¸öÏß¶Î¼ÆËã¹±Ï×
+                // å¯¹æ¯ä¸ªçº¿æ®µè®¡ç®—è´¡çŒ®
                 for (const auto& segment : segments) {
                     const Point& p0 = segment.first;
                     const Point& p1 = segment.second;
@@ -107,7 +107,7 @@ namespace pa2d {
                     __m256 lineDy = _mm256_set1_ps(dy);
                     __m256 v_inv_length_sq = _mm256_set1_ps(inv_length_sq);
 
-                    // ¼ÆËãµ½µ±Ç°Ïß¶ÎµÄ×îĞ¡¾àÀë
+                    // è®¡ç®—åˆ°å½“å‰çº¿æ®µçš„æœ€å°è·ç¦»
                     __m256 px = _mm256_sub_ps(v_fx, lineX0);
                     __m256 py = _mm256_sub_ps(v_fy_avx, lineY0);
                     __m256 dot = _mm256_add_ps(_mm256_mul_ps(px, lineDx), _mm256_mul_ps(py, lineDy));
@@ -119,21 +119,21 @@ namespace pa2d {
                     __m256 distY = _mm256_sub_ps(v_fy_avx, closestY);
                     __m256 distSq = _mm256_add_ps(_mm256_mul_ps(distX, distX), _mm256_mul_ps(distY, distY));
 
-                    // ĞŞÕı£ºÊ¹ÓÃ¾«È·µÄ¾àÀë¼ÆËã
+                    // ä¿®æ­£ï¼šä½¿ç”¨ç²¾ç¡®çš„è·ç¦»è®¡ç®—
                     __m256 dist = _mm256_sqrt_ps(distSq);
 
-                    // ĞŞÕı£ºÕıÈ·µÄ¿¹¾â³İ¼ÆËã
-                    // ºËĞÄÇøÓò£º¾àÀë <= halfWidth£¬alpha = 1.0
-                    // ¿¹¾â³İÇøÓò£ºhalfWidth < ¾àÀë <= halfWidth + antialiasRange£¬alpha ÏßĞÔË¥¼õ
+                    // ä¿®æ­£ï¼šæ­£ç¡®çš„æŠ—é”¯é½¿è®¡ç®—
+                    // æ ¸å¿ƒåŒºåŸŸï¼šè·ç¦» <= halfWidthï¼Œalpha = 1.0
+                    // æŠ—é”¯é½¿åŒºåŸŸï¼šhalfWidth < è·ç¦» <= halfWidth + antialiasRangeï¼Œalpha çº¿æ€§è¡°å‡
                     __m256 innerDist = _mm256_sub_ps(dist, v_halfWidth);
                     __m256 intensity = _mm256_sub_ps(ONE_256, _mm256_mul_ps(innerDist, _mm256_rcp_ps(ANTIALIAS_RANGE_256)));
                     __m256 segmentAlpha = _mm256_max_ps(ZERO_256, _mm256_min_ps(ONE_256, intensity));
 
-                    // ºÏ²¢alpha£ºÈ¡×î´óÖµ£¨±ÜÃâÖØµşÇøÓò¹ı¶È±ä°µ£©
+                    // åˆå¹¶alphaï¼šå–æœ€å¤§å€¼ï¼ˆé¿å…é‡å åŒºåŸŸè¿‡åº¦å˜æš—ï¼‰
                     finalAlpha = _mm256_max_ps(finalAlpha, segmentAlpha);
                 }
 
-                // Ó¦ÓÃ»ìºÏ
+                // åº”ç”¨æ··åˆ
                 __m256 mask = _mm256_cmp_ps(finalAlpha, ZERO_256, _CMP_GT_OQ);
                 if (!_mm256_testz_ps(mask, mask)) {
                     __m256 combinedAlpha = _mm256_mul_ps(finalAlpha, srcA_avx);
@@ -149,7 +149,7 @@ namespace pa2d {
                 }
             }
 
-            // SSE ´¦Àí (4ÏñËØ)
+            // SSE å¤„ç† (4åƒç´ )
             for (; x <= maxX - 3; x += 4) {
                 __m128i xBase = _mm_setr_epi32(x, x + 1, x + 2, x + 3);
                 __m128 v_fx = _mm_add_ps(_mm_cvtepi32_ps(xBase), HALF_PIXEL_128);
@@ -185,10 +185,10 @@ namespace pa2d {
                     __m128 distY = _mm_sub_ps(v_fy_sse, closestY);
                     __m128 distSq = _mm_add_ps(_mm_mul_ps(distX, distX), _mm_mul_ps(distY, distY));
 
-                    // ĞŞÕı£ºÊ¹ÓÃ¾«È·µÄ¾àÀë¼ÆËã
+                    // ä¿®æ­£ï¼šä½¿ç”¨ç²¾ç¡®çš„è·ç¦»è®¡ç®—
                     __m128 dist = _mm_sqrt_ps(distSq);
 
-                    // ĞŞÕı£ºÕıÈ·µÄ¿¹¾â³İ¼ÆËã
+                    // ä¿®æ­£ï¼šæ­£ç¡®çš„æŠ—é”¯é½¿è®¡ç®—
                     __m128 innerDist = _mm_sub_ps(dist, v_halfWidth_sse);
                     __m128 intensity = _mm_sub_ps(ONE_128, _mm_mul_ps(innerDist, _mm_rcp_ps(ANTIALIAS_RANGE_128)));
                     __m128 segmentAlpha = _mm_max_ps(ZERO_128, _mm_min_ps(ONE_128, intensity));
@@ -211,9 +211,9 @@ namespace pa2d {
                 }
             }
 
-            // ±êÁ¿´¦Àí (Ê£ÓàÏñËØ)
+            // æ ‡é‡å¤„ç† (å‰©ä½™åƒç´ )
             for (; x <= maxX; ++x) {
-                const float fx = static_cast<float>(x) + 0.5f;  // Ê¹ÓÃ±êÁ¿ 0.5f
+                const float fx = static_cast<float>(x) + 0.5f;  // ä½¿ç”¨æ ‡é‡ 0.5f
                 float maxAlpha = 0.0f;
 
                 for (const auto& segment : segments) {

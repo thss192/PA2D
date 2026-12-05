@@ -1,4 +1,4 @@
-#include "../include/buffer_blender.h"
+ï»¿#include "../include/buffer_blender.h"
 #include "../include/buffer.h"
 #include <algorithm>
 #include <cstring>
@@ -8,12 +8,12 @@
 namespace pa2d {
 
     // ============================================================================
-    // ¼òµ¥¿½±´»ìºÏ£¨ÎŞÍ¸Ã÷¶È»ìºÏ£©
+    // ç®€å•æ‹·è´æ··åˆï¼ˆæ— é€æ˜åº¦æ··åˆï¼‰
     // ============================================================================
     void blit(const Buffer& src, Buffer& dst, int dstX, int dstY) {
         if (!src.isValid() || !dst.isValid()) return;
 
-        // ±ß½ç¼ÆËã
+        // è¾¹ç•Œè®¡ç®—
         int startX = std::max(0, dstX);
         int startY = std::max(0, dstY);
         int endX = std::min(dst.width, dstX + src.width);
@@ -21,25 +21,25 @@ namespace pa2d {
 
         if (startX >= endX || startY >= endY) return;
 
-        // ÖğĞĞ¿½±´
+        // é€è¡Œæ‹·è´
         for (int y = startY; y < endY; ++y) {
             int srcY = y - dstY;
             Color* destRow = dst.getRow(y) + startX;
             const Color* srcRow = src.getRow(srcY) + (startX - dstX);
             int copyWidth = endX - startX;
 
-            // Ê¹ÓÃmemcpy½øĞĞÅúÁ¿¿½±´
+            // ä½¿ç”¨memcpyè¿›è¡Œæ‰¹é‡æ‹·è´
             std::memcpy(destRow, srcRow, copyWidth * sizeof(Color));
         }
     }
 
     // ============================================================================
-    // AlphaÍ¸Ã÷¶È»ìºÏ
+    // Alphaé€æ˜åº¦æ··åˆ
     // ============================================================================
     void alphaBlend(const Buffer& src, Buffer& dst, int dstX, int dstY, int opacity) {
         if (!src.isValid() || !dst.isValid() || opacity == 0) return;
 
-        // ±ß½ç¼ÆËã
+        // è¾¹ç•Œè®¡ç®—
         int startX = std::max(0, dstX);
         int startY = std::max(0, dstY);
         int endX = std::min(dst.width, dstX + src.width);
@@ -47,7 +47,7 @@ namespace pa2d {
 
         if (startX >= endX || startY >= endY) return;
 
-        // Ô¤¼ÆËã³£Á¿
+        // é¢„è®¡ç®—å¸¸é‡
         const __m256i global_opacity_vec = _mm256_set1_epi32(opacity);
         const __m128i global_opacity_vec_sse = _mm_set1_epi32(opacity);
 
@@ -59,7 +59,7 @@ namespace pa2d {
 
             size_t x = 0;
 
-            // AVX2ÓÅ»¯£¨8ÏñËØ²¢ĞĞ£©
+            // AVX2ä¼˜åŒ–ï¼ˆ8åƒç´ å¹¶è¡Œï¼‰
             const size_t simd_count8 = rowWidth & ~7;
             if (simd_count8 > 0) {
                 const __m256i mask_ff = _mm256_set1_epi32(0xFF);
@@ -67,14 +67,14 @@ namespace pa2d {
                 const __m256i zero = _mm256_setzero_si256();
 
                 for (; x < simd_count8; x += 8) {
-                    // Ô¤È¡ÏÂÒ»»º´æĞĞ
+                    // é¢„å–ä¸‹ä¸€ç¼“å­˜è¡Œ
                     _mm_prefetch((const char*)(srcRow + x + 16), _MM_HINT_T0);
                     _mm_prefetch((const char*)(destRow + x + 16), _MM_HINT_T0);
 
                     __m256i src_vec = _mm256_loadu_si256((const __m256i*)(srcRow + x));
                     __m256i dst_vec = _mm256_loadu_si256((const __m256i*)(destRow + x));
 
-                    // ½â°üRGBAÍ¨µÀ
+                    // è§£åŒ…RGBAé€šé“
                     __m256i src_a = _mm256_srli_epi32(src_vec, 24);
                     __m256i src_r = _mm256_and_si256(_mm256_srli_epi32(src_vec, 16), mask_ff);
                     __m256i src_g = _mm256_and_si256(_mm256_srli_epi32(src_vec, 8), mask_ff);
@@ -85,13 +85,13 @@ namespace pa2d {
                     __m256i dst_g = _mm256_and_si256(_mm256_srli_epi32(dst_vec, 8), mask_ff);
                     __m256i dst_b = _mm256_and_si256(dst_vec, mask_ff);
 
-                    // ¼ÆËãÓĞĞ§alpha²¢¿ìËÙ¼ì²é
+                    // è®¡ç®—æœ‰æ•ˆalphaå¹¶å¿«é€Ÿæ£€æŸ¥
                     __m256i effective_a = _mm256_srli_epi32(_mm256_mullo_epi32(src_a, global_opacity_vec), 8);
                     if (_mm256_testz_si256(effective_a, effective_a)) {
-                        continue; // ËùÓĞÏñËØ¶¼Í¸Ã÷£¬Ìø¹ı
+                        continue; // æ‰€æœ‰åƒç´ éƒ½é€æ˜ï¼Œè·³è¿‡
                     }
 
-                    // »ìºÏ¼ÆËã
+                    // æ··åˆè®¡ç®—
                     __m256i inv_alpha = _mm256_sub_epi32(const_255, effective_a);
 
                     __m256i blended_r = _mm256_srli_epi32(_mm256_add_epi32(
@@ -109,13 +109,13 @@ namespace pa2d {
                     __m256i blended_a = _mm256_add_epi32(effective_a,
                         _mm256_srli_epi32(_mm256_mullo_epi32(dst_a, inv_alpha), 8));
 
-                    // ±¥ºÍÔËËãÈ·±£·¶Î§
+                    // é¥±å’Œè¿ç®—ç¡®ä¿èŒƒå›´
                     blended_r = _mm256_min_epu8(blended_r, const_255);
                     blended_g = _mm256_min_epu8(blended_g, const_255);
                     blended_b = _mm256_min_epu8(blended_b, const_255);
                     blended_a = _mm256_min_epu8(blended_a, const_255);
 
-                    // ´ò°ü½á¹û
+                    // æ‰“åŒ…ç»“æœ
                     __m256i result = _mm256_or_si256(
                         _mm256_slli_epi32(blended_r, 16),
                         _mm256_slli_epi32(blended_g, 8));
@@ -126,7 +126,7 @@ namespace pa2d {
                 }
             }
 
-            // SSE4ÓÅ»¯£¨4ÏñËØ²¢ĞĞ£©
+            // SSE4ä¼˜åŒ–ï¼ˆ4åƒç´ å¹¶è¡Œï¼‰
             const size_t simd_count4 = rowWidth & ~3;
             if (simd_count4 > x) {
                 const __m128i mask_ff = _mm_set1_epi32(0xFF);
@@ -137,7 +137,7 @@ namespace pa2d {
                     __m128i src_vec = _mm_loadu_si128((const __m128i*)(srcRow + x));
                     __m128i dst_vec = _mm_loadu_si128((const __m128i*)(destRow + x));
 
-                    // ½â°üRGBAÍ¨µÀ
+                    // è§£åŒ…RGBAé€šé“
                     __m128i src_a = _mm_srli_epi32(src_vec, 24);
                     __m128i src_r = _mm_and_si128(_mm_srli_epi32(src_vec, 16), mask_ff);
                     __m128i src_g = _mm_and_si128(_mm_srli_epi32(src_vec, 8), mask_ff);
@@ -148,13 +148,13 @@ namespace pa2d {
                     __m128i dst_g = _mm_and_si128(_mm_srli_epi32(dst_vec, 8), mask_ff);
                     __m128i dst_b = _mm_and_si128(dst_vec, mask_ff);
 
-                    // ¼ÆËãÓĞĞ§alpha
+                    // è®¡ç®—æœ‰æ•ˆalpha
                     __m128i effective_a = _mm_srli_epi32(_mm_mullo_epi32(src_a, global_opacity_vec_sse), 8);
                     if (_mm_test_all_zeros(effective_a, effective_a)) {
                         continue;
                     }
 
-                    // »ìºÏ¼ÆËã
+                    // æ··åˆè®¡ç®—
                     __m128i inv_alpha = _mm_sub_epi32(const_255, effective_a);
 
                     __m128i blended_r = _mm_srli_epi32(_mm_add_epi32(
@@ -172,13 +172,13 @@ namespace pa2d {
                     __m128i blended_a = _mm_add_epi32(effective_a,
                         _mm_srli_epi32(_mm_mullo_epi32(dst_a, inv_alpha), 8));
 
-                    // ±¥ºÍÔËËã
+                    // é¥±å’Œè¿ç®—
                     blended_r = _mm_min_epu8(blended_r, const_255);
                     blended_g = _mm_min_epu8(blended_g, const_255);
                     blended_b = _mm_min_epu8(blended_b, const_255);
                     blended_a = _mm_min_epu8(blended_a, const_255);
 
-                    // ´ò°ü
+                    // æ‰“åŒ…
                     __m128i result = _mm_or_si128(
                         _mm_slli_epi32(blended_r, 16),
                         _mm_slli_epi32(blended_g, 8));
@@ -189,12 +189,12 @@ namespace pa2d {
                 }
             }
 
-            // ±êÁ¿´¦Àí£¨Ê£ÓàÏñËØ£©
+            // æ ‡é‡å¤„ç†ï¼ˆå‰©ä½™åƒç´ ï¼‰
             for (; x < rowWidth; ++x) {
                 const Color& src_color = srcRow[x];
                 Color& dst_color = destRow[x];
 
-                // ¿ìËÙÂ·¾¶¼ì²é
+                // å¿«é€Ÿè·¯å¾„æ£€æŸ¥
                 if (src_color.a == 0 || opacity == 0) continue;
 
                 uint32_t effective_alpha = (static_cast<uint32_t>(src_color.a) * opacity) >> 8;
@@ -202,7 +202,7 @@ namespace pa2d {
 
                 uint32_t inv_alpha = 255 - effective_alpha;
 
-                // »ìºÏ¼ÆËã
+                // æ··åˆè®¡ç®—
                 uint32_t r = (static_cast<uint32_t>(src_color.r) * effective_alpha +
                     static_cast<uint32_t>(dst_color.r) * inv_alpha) >> 8;
                 uint32_t g = (static_cast<uint32_t>(src_color.g) * effective_alpha +
@@ -212,7 +212,7 @@ namespace pa2d {
                 uint32_t a = effective_alpha +
                     ((static_cast<uint32_t>(dst_color.a) * inv_alpha) >> 8);
 
-                // È·±£·¶Î§
+                // ç¡®ä¿èŒƒå›´
                 dst_color = Color(
                     static_cast<uint8_t>(a > 255 ? 255 : a),
                     static_cast<uint8_t>(r > 255 ? 255 : r),
@@ -224,12 +224,12 @@ namespace pa2d {
     }
 
     // ============================================================================
-    // ¼Ó·¨»ìºÏ£¨±äÁÁĞ§¹û£©
+    // åŠ æ³•æ··åˆï¼ˆå˜äº®æ•ˆæœï¼‰
     // ============================================================================
     void addBlend(const Buffer& src, Buffer& dst, int dstX, int dstY, int opacity) {
         if (!src.isValid() || !dst.isValid() || opacity == 0) return;
 
-        // ±ß½ç¼ÆËã
+        // è¾¹ç•Œè®¡ç®—
         int startX = std::max(0, dstX);
         int startY = std::max(0, dstY);
         int endX = std::min(dst.width, dstX + src.width);
@@ -248,7 +248,7 @@ namespace pa2d {
 
             size_t x = 0;
 
-            // AVX2ÓÅ»¯
+            // AVX2ä¼˜åŒ–
             const size_t simd_count8 = rowWidth & ~7;
             if (simd_count8 > 0) {
                 const __m256i mask_ff = _mm256_set1_epi32(0xFF);
@@ -256,14 +256,14 @@ namespace pa2d {
                 const __m256i zero = _mm256_setzero_si256();
 
                 for (; x < simd_count8; x += 8) {
-                    // Ô¤È¡ÏÂÒ»»º´æĞĞ
+                    // é¢„å–ä¸‹ä¸€ç¼“å­˜è¡Œ
                     _mm_prefetch((const char*)(srcRow + x + 16), _MM_HINT_T0);
                     _mm_prefetch((const char*)(destRow + x + 16), _MM_HINT_T0);
 
                     __m256i src_vec = _mm256_loadu_si256((const __m256i*)(srcRow + x));
                     __m256i dst_vec = _mm256_loadu_si256((const __m256i*)(destRow + x));
 
-                    // ½â°üRGBAÍ¨µÀ
+                    // è§£åŒ…RGBAé€šé“
                     __m256i src_a = _mm256_srli_epi32(src_vec, 24);
                     __m256i src_r = _mm256_and_si256(_mm256_srli_epi32(src_vec, 16), mask_ff);
                     __m256i src_g = _mm256_and_si256(_mm256_srli_epi32(src_vec, 8), mask_ff);
@@ -274,29 +274,29 @@ namespace pa2d {
                     __m256i dst_g = _mm256_and_si256(_mm256_srli_epi32(dst_vec, 8), mask_ff);
                     __m256i dst_b = _mm256_and_si256(dst_vec, mask_ff);
 
-                    // ±¥ºÍ¼Ó·¨
+                    // é¥±å’ŒåŠ æ³•
                     __m256i r_sum = _mm256_add_epi32(src_r, dst_r);
                     __m256i g_sum = _mm256_add_epi32(src_g, dst_g);
                     __m256i b_sum = _mm256_add_epi32(src_b, dst_b);
 
-                    // ´´½¨±È½ÏÑÚÂë
+                    // åˆ›å»ºæ¯”è¾ƒæ©ç 
                     __m256i r_mask = _mm256_cmpgt_epi32(r_sum, const_255);
                     __m256i g_mask = _mm256_cmpgt_epi32(g_sum, const_255);
                     __m256i b_mask = _mm256_cmpgt_epi32(b_sum, const_255);
 
-                    // Ê¹ÓÃ»ìºÏÖ¸ÁîÑ¡Ôñ½á¹û
+                    // ä½¿ç”¨æ··åˆæŒ‡ä»¤é€‰æ‹©ç»“æœ
                     __m256i r_blend = _mm256_blendv_epi8(r_sum, const_255, r_mask);
                     __m256i g_blend = _mm256_blendv_epi8(g_sum, const_255, g_mask);
                     __m256i b_blend = _mm256_blendv_epi8(b_sum, const_255, b_mask);
 
-                    // ¼ÆËãÓĞĞ§alpha²¢¿ìËÙ¼ì²é
+                    // è®¡ç®—æœ‰æ•ˆalphaå¹¶å¿«é€Ÿæ£€æŸ¥
                     __m256i effective_a = _mm256_srli_epi32(
                         _mm256_mullo_epi32(src_a, global_opacity_vec), 8);
                     if (_mm256_testz_si256(effective_a, effective_a)) {
                         continue;
                     }
 
-                    // »ìºÏ¼ÆËã
+                    // æ··åˆè®¡ç®—
                     __m256i inv_effective_a = _mm256_sub_epi32(const_255, effective_a);
 
                     __m256i r = _mm256_srli_epi32(_mm256_add_epi32(
@@ -314,13 +314,13 @@ namespace pa2d {
                     __m256i a = _mm256_add_epi32(effective_a,
                         _mm256_srli_epi32(_mm256_mullo_epi32(dst_a, inv_effective_a), 8));
 
-                    // È·±£·¶Î§
+                    // ç¡®ä¿èŒƒå›´
                     r = _mm256_min_epu8(_mm256_max_epu8(r, zero), const_255);
                     g = _mm256_min_epu8(_mm256_max_epu8(g, zero), const_255);
                     b = _mm256_min_epu8(_mm256_max_epu8(b, zero), const_255);
                     a = _mm256_min_epu8(_mm256_max_epu8(a, zero), const_255);
 
-                    // ´ò°ü½á¹û
+                    // æ‰“åŒ…ç»“æœ
                     __m256i result = _mm256_or_si256(
                         _mm256_slli_epi32(r, 16),
                         _mm256_slli_epi32(g, 8));
@@ -331,7 +331,7 @@ namespace pa2d {
                 }
             }
 
-            // SSE4ÓÅ»¯
+            // SSE4ä¼˜åŒ–
             const size_t simd_count4 = rowWidth & ~3;
             if (simd_count4 > x) {
                 const __m128i mask_ff = _mm_set1_epi32(0xFF);
@@ -342,7 +342,7 @@ namespace pa2d {
                     __m128i src_vec = _mm_loadu_si128((const __m128i*)(srcRow + x));
                     __m128i dst_vec = _mm_loadu_si128((const __m128i*)(destRow + x));
 
-                    // ½â°ü
+                    // è§£åŒ…
                     __m128i src_a = _mm_srli_epi32(src_vec, 24);
                     __m128i src_r = _mm_and_si128(_mm_srli_epi32(src_vec, 16), mask_ff);
                     __m128i src_g = _mm_and_si128(_mm_srli_epi32(src_vec, 8), mask_ff);
@@ -353,7 +353,7 @@ namespace pa2d {
                     __m128i dst_g = _mm_and_si128(_mm_srli_epi32(dst_vec, 8), mask_ff);
                     __m128i dst_b = _mm_and_si128(dst_vec, mask_ff);
 
-                    // ±¥ºÍ¼Ó·¨
+                    // é¥±å’ŒåŠ æ³•
                     __m128i r_sum = _mm_add_epi32(src_r, dst_r);
                     __m128i g_sum = _mm_add_epi32(src_g, dst_g);
                     __m128i b_sum = _mm_add_epi32(src_b, dst_b);
@@ -366,14 +366,14 @@ namespace pa2d {
                     __m128i g_blend = _mm_blendv_epi8(g_sum, const_255, g_mask);
                     __m128i b_blend = _mm_blendv_epi8(b_sum, const_255, b_mask);
 
-                    // ¼ÆËãÓĞĞ§alpha
+                    // è®¡ç®—æœ‰æ•ˆalpha
                     __m128i effective_a = _mm_srli_epi32(
                         _mm_mullo_epi32(src_a, global_opacity_vec_sse), 8);
                     if (_mm_test_all_zeros(effective_a, effective_a)) {
                         continue;
                     }
 
-                    // »ìºÏ¼ÆËã
+                    // æ··åˆè®¡ç®—
                     __m128i inv_effective_a = _mm_sub_epi32(const_255, effective_a);
 
                     __m128i r = _mm_srli_epi32(_mm_add_epi32(
@@ -391,13 +391,13 @@ namespace pa2d {
                     __m128i a = _mm_add_epi32(effective_a,
                         _mm_srli_epi32(_mm_mullo_epi32(dst_a, inv_effective_a), 8));
 
-                    // È·±£·¶Î§
+                    // ç¡®ä¿èŒƒå›´
                     r = _mm_min_epu8(_mm_max_epu8(r, zero), const_255);
                     g = _mm_min_epu8(_mm_max_epu8(g, zero), const_255);
                     b = _mm_min_epu8(_mm_max_epu8(b, zero), const_255);
                     a = _mm_min_epu8(_mm_max_epu8(a, zero), const_255);
 
-                    // ´ò°ü
+                    // æ‰“åŒ…
                     __m128i result = _mm_or_si128(
                         _mm_slli_epi32(r, 16),
                         _mm_slli_epi32(g, 8));
@@ -408,18 +408,18 @@ namespace pa2d {
                 }
             }
 
-            // ±êÁ¿´¦Àí
+            // æ ‡é‡å¤„ç†
             for (; x < rowWidth; ++x) {
                 const Color& src_color = srcRow[x];
                 Color& dst_color = destRow[x];
 
-                // ¿ìËÙÂ·¾¶¼ì²é
+                // å¿«é€Ÿè·¯å¾„æ£€æŸ¥
                 if (src_color.a == 0 || opacity == 0) continue;
 
                 uint32_t effective_alpha = (static_cast<uint32_t>(src_color.a) * opacity) >> 8;
                 if (effective_alpha == 0) continue;
 
-                // ±¥ºÍ¼Ó·¨
+                // é¥±å’ŒåŠ æ³•
                 uint32_t r_sum = static_cast<uint32_t>(src_color.r) + dst_color.r;
                 uint32_t g_sum = static_cast<uint32_t>(src_color.g) + dst_color.g;
                 uint32_t b_sum = static_cast<uint32_t>(src_color.b) + dst_color.b;
@@ -428,7 +428,7 @@ namespace pa2d {
                 uint32_t g_blend = g_sum > 255 ? 255 : g_sum;
                 uint32_t b_blend = b_sum > 255 ? 255 : b_sum;
 
-                // »ìºÏ¼ÆËã
+                // æ··åˆè®¡ç®—
                 uint32_t inv_alpha = 255 - effective_alpha;
 
                 uint32_t r = (r_blend * effective_alpha +
@@ -440,7 +440,7 @@ namespace pa2d {
                 uint32_t a = effective_alpha +
                     ((static_cast<uint32_t>(dst_color.a) * inv_alpha) >> 8);
 
-                // È·±£·¶Î§
+                // ç¡®ä¿èŒƒå›´
                 dst_color = Color(
                     static_cast<uint8_t>(a > 255 ? 255 : a),
                     static_cast<uint8_t>(r > 255 ? 255 : r),
@@ -452,12 +452,12 @@ namespace pa2d {
     }
 
     // ============================================================================
-    // ÕıÆ¬µşµ×»ìºÏ£¨±ä°µĞ§¹û£©
+    // æ­£ç‰‡å åº•æ··åˆï¼ˆå˜æš—æ•ˆæœï¼‰
     // ============================================================================
     void multiplyBlend(const Buffer& src, Buffer& dst, int dstX, int dstY, int opacity) {
         if (!src.isValid() || !dst.isValid() || opacity == 0) return;
 
-        // ±ß½ç¼ÆËã
+        // è¾¹ç•Œè®¡ç®—
         int startX = std::max(0, dstX);
         int startY = std::max(0, dstY);
         int endX = std::min(dst.width, dstX + src.width);
@@ -476,7 +476,7 @@ namespace pa2d {
 
             size_t x = 0;
 
-            // AVX2ÓÅ»¯
+            // AVX2ä¼˜åŒ–
             const size_t simd_count8 = rowWidth & ~7;
             if (simd_count8 > 0) {
                 const __m256i mask_ff = _mm256_set1_epi32(0xFF);
@@ -484,14 +484,14 @@ namespace pa2d {
                 const __m256i zero = _mm256_setzero_si256();
 
                 for (; x < simd_count8; x += 8) {
-                    // Ô¤È¡ÏÂÒ»»º´æĞĞ
+                    // é¢„å–ä¸‹ä¸€ç¼“å­˜è¡Œ
                     _mm_prefetch((const char*)(srcRow + x + 16), _MM_HINT_T0);
                     _mm_prefetch((const char*)(destRow + x + 16), _MM_HINT_T0);
 
                     __m256i src_vec = _mm256_loadu_si256((const __m256i*)(srcRow + x));
                     __m256i dst_vec = _mm256_loadu_si256((const __m256i*)(destRow + x));
 
-                    // ½â°üRGBAÍ¨µÀ
+                    // è§£åŒ…RGBAé€šé“
                     __m256i src_a = _mm256_srli_epi32(src_vec, 24);
                     __m256i src_r = _mm256_and_si256(_mm256_srli_epi32(src_vec, 16), mask_ff);
                     __m256i src_g = _mm256_and_si256(_mm256_srli_epi32(src_vec, 8), mask_ff);
@@ -502,14 +502,14 @@ namespace pa2d {
                     __m256i dst_g = _mm256_and_si256(_mm256_srli_epi32(dst_vec, 8), mask_ff);
                     __m256i dst_b = _mm256_and_si256(dst_vec, mask_ff);
 
-                    // ¼ÆËãÓĞĞ§alpha²¢¿ìËÙ¼ì²é
+                    // è®¡ç®—æœ‰æ•ˆalphaå¹¶å¿«é€Ÿæ£€æŸ¥
                     __m256i effective_a = _mm256_srli_epi32(
                         _mm256_mullo_epi32(src_a, global_opacity_vec), 8);
                     if (_mm256_testz_si256(effective_a, effective_a)) {
                         continue;
                     }
 
-                    // ºÏ²¢¼ÆËã£ºÕıÆ¬µşµ× + alpha»ìºÏ
+                    // åˆå¹¶è®¡ç®—ï¼šæ­£ç‰‡å åº• + alphaæ··åˆ
                     __m256i inv_effective_a = _mm256_sub_epi32(const_255, effective_a);
 
                     __m256i r_num = _mm256_add_epi32(
@@ -527,22 +527,22 @@ namespace pa2d {
                         _mm256_mullo_epi32(_mm256_mullo_epi32(dst_b, const_255), inv_effective_a)
                     );
 
-                    // ÓÒÒÆ16Î»Íê³É³ıÒÔ65536
+                    // å³ç§»16ä½å®Œæˆé™¤ä»¥65536
                     __m256i r = _mm256_srli_epi32(r_num, 16);
                     __m256i g = _mm256_srli_epi32(g_num, 16);
                     __m256i b = _mm256_srli_epi32(b_num, 16);
 
-                    // AlphaÍ¨µÀ»ìºÏ
+                    // Alphaé€šé“æ··åˆ
                     __m256i a = _mm256_add_epi32(effective_a,
                         _mm256_srli_epi32(_mm256_mullo_epi32(dst_a, inv_effective_a), 8));
 
-                    // ±¥ºÍÔËËã
+                    // é¥±å’Œè¿ç®—
                     r = _mm256_min_epu8(_mm256_max_epu8(r, zero), const_255);
                     g = _mm256_min_epu8(_mm256_max_epu8(g, zero), const_255);
                     b = _mm256_min_epu8(_mm256_max_epu8(b, zero), const_255);
                     a = _mm256_min_epu8(_mm256_max_epu8(a, zero), const_255);
 
-                    // ´ò°ü½á¹û
+                    // æ‰“åŒ…ç»“æœ
                     __m256i result = _mm256_or_si256(
                         _mm256_slli_epi32(r, 16),
                         _mm256_slli_epi32(g, 8));
@@ -553,7 +553,7 @@ namespace pa2d {
                 }
             }
 
-            // SSE4ÓÅ»¯
+            // SSE4ä¼˜åŒ–
             const size_t simd_count4 = rowWidth & ~3;
             if (simd_count4 > x) {
                 const __m128i mask_ff = _mm_set1_epi32(0xFF);
@@ -564,7 +564,7 @@ namespace pa2d {
                     __m128i src_vec = _mm_loadu_si128((const __m128i*)(srcRow + x));
                     __m128i dst_vec = _mm_loadu_si128((const __m128i*)(destRow + x));
 
-                    // ½â°ü
+                    // è§£åŒ…
                     __m128i src_a = _mm_srli_epi32(src_vec, 24);
                     __m128i src_r = _mm_and_si128(_mm_srli_epi32(src_vec, 16), mask_ff);
                     __m128i src_g = _mm_and_si128(_mm_srli_epi32(src_vec, 8), mask_ff);
@@ -575,14 +575,14 @@ namespace pa2d {
                     __m128i dst_g = _mm_and_si128(_mm_srli_epi32(dst_vec, 8), mask_ff);
                     __m128i dst_b = _mm_and_si128(dst_vec, mask_ff);
 
-                    // ¼ÆËãÓĞĞ§alpha
+                    // è®¡ç®—æœ‰æ•ˆalpha
                     __m128i effective_a = _mm_srli_epi32(
                         _mm_mullo_epi32(src_a, global_opacity_vec_sse), 8);
                     if (_mm_test_all_zeros(effective_a, effective_a)) {
                         continue;
                     }
 
-                    // ºÏ²¢¼ÆËã
+                    // åˆå¹¶è®¡ç®—
                     __m128i inv_effective_a = _mm_sub_epi32(const_255, effective_a);
 
                     __m128i r_num = _mm_add_epi32(
@@ -606,13 +606,13 @@ namespace pa2d {
                     __m128i a = _mm_add_epi32(effective_a,
                         _mm_srli_epi32(_mm_mullo_epi32(dst_a, inv_effective_a), 8));
 
-                    // ±¥ºÍÔËËã
+                    // é¥±å’Œè¿ç®—
                     r = _mm_min_epu8(_mm_max_epu8(r, zero), const_255);
                     g = _mm_min_epu8(_mm_max_epu8(g, zero), const_255);
                     b = _mm_min_epu8(_mm_max_epu8(b, zero), const_255);
                     a = _mm_min_epu8(_mm_max_epu8(a, zero), const_255);
 
-                    // ´ò°ü
+                    // æ‰“åŒ…
                     __m128i result = _mm_or_si128(
                         _mm_slli_epi32(r, 16),
                         _mm_slli_epi32(g, 8));
@@ -623,18 +623,18 @@ namespace pa2d {
                 }
             }
 
-            // ±êÁ¿´¦Àí
+            // æ ‡é‡å¤„ç†
             for (; x < rowWidth; ++x) {
                 const Color& src_color = srcRow[x];
                 Color& dst_color = destRow[x];
 
-                // ¿ìËÙÂ·¾¶¼ì²é
+                // å¿«é€Ÿè·¯å¾„æ£€æŸ¥
                 if (src_color.a == 0 || opacity == 0) continue;
 
                 uint32_t effective_alpha = (static_cast<uint32_t>(src_color.a) * opacity) >> 8;
                 if (effective_alpha == 0) continue;
 
-                // ºÏ²¢¼ÆËã
+                // åˆå¹¶è®¡ç®—
                 uint32_t inv_alpha = 255 - effective_alpha;
 
                 uint32_t r = (static_cast<uint32_t>(src_color.r) * dst_color.r * effective_alpha +
@@ -649,7 +649,7 @@ namespace pa2d {
                 uint32_t a = effective_alpha +
                     ((static_cast<uint32_t>(dst_color.a) * inv_alpha) >> 8);
 
-                // È·±£·¶Î§
+                // ç¡®ä¿èŒƒå›´
                 dst_color = Color(
                     static_cast<uint8_t>(a > 255 ? 255 : a),
                     static_cast<uint8_t>(r > 255 ? 255 : r),
@@ -661,12 +661,12 @@ namespace pa2d {
     }
 
     // ============================================================================
-    // ÆÁÄ»»ìºÏ£¨±äÁÁĞ§¹û£©
+    // å±å¹•æ··åˆï¼ˆå˜äº®æ•ˆæœï¼‰
     // ============================================================================
     void screenBlend(const Buffer& src, Buffer& dst, int dstX, int dstY, int opacity) {
         if (!src.isValid() || !dst.isValid() || opacity == 0) return;
 
-        // ±ß½ç¼ÆËã
+        // è¾¹ç•Œè®¡ç®—
         int startX = std::max(0, dstX);
         int startY = std::max(0, dstY);
         int endX = std::min(dst.width, dstX + src.width);
@@ -685,7 +685,7 @@ namespace pa2d {
 
             size_t x = 0;
 
-            // AVX2ÓÅ»¯
+            // AVX2ä¼˜åŒ–
             const size_t simd_count8 = rowWidth & ~7;
             if (simd_count8 > 0) {
                 const __m256i mask_ff = _mm256_set1_epi32(0xFF);
@@ -693,14 +693,14 @@ namespace pa2d {
                 const __m256i zero = _mm256_setzero_si256();
 
                 for (; x < simd_count8; x += 8) {
-                    // Ô¤È¡ÏÂÒ»»º´æĞĞ
+                    // é¢„å–ä¸‹ä¸€ç¼“å­˜è¡Œ
                     _mm_prefetch((const char*)(srcRow + x + 16), _MM_HINT_T0);
                     _mm_prefetch((const char*)(destRow + x + 16), _MM_HINT_T0);
 
                     __m256i src_vec = _mm256_loadu_si256((const __m256i*)(srcRow + x));
                     __m256i dst_vec = _mm256_loadu_si256((const __m256i*)(destRow + x));
 
-                    // ½â°üRGBAÍ¨µÀ
+                    // è§£åŒ…RGBAé€šé“
                     __m256i src_a = _mm256_srli_epi32(src_vec, 24);
                     __m256i src_r = _mm256_and_si256(_mm256_srli_epi32(src_vec, 16), mask_ff);
                     __m256i src_g = _mm256_and_si256(_mm256_srli_epi32(src_vec, 8), mask_ff);
@@ -711,14 +711,14 @@ namespace pa2d {
                     __m256i dst_g = _mm256_and_si256(_mm256_srli_epi32(dst_vec, 8), mask_ff);
                     __m256i dst_b = _mm256_and_si256(dst_vec, mask_ff);
 
-                    // ¼ÆËãÓĞĞ§alpha²¢¿ìËÙ¼ì²é
+                    // è®¡ç®—æœ‰æ•ˆalphaå¹¶å¿«é€Ÿæ£€æŸ¥
                     __m256i effective_a = _mm256_srli_epi32(
                         _mm256_mullo_epi32(src_a, global_opacity_vec), 8);
                     if (_mm256_testz_si256(effective_a, effective_a)) {
                         continue;
                     }
 
-                    // ÆÁÄ»»ìºÏ¹«Ê½£ºsrc + dst - (src*dst >> 8)
+                    // å±å¹•æ··åˆå…¬å¼ï¼šsrc + dst - (src*dst >> 8)
                     __m256i r_product = _mm256_srli_epi32(_mm256_mullo_epi32(src_r, dst_r), 8);
                     __m256i g_product = _mm256_srli_epi32(_mm256_mullo_epi32(src_g, dst_g), 8);
                     __m256i b_product = _mm256_srli_epi32(_mm256_mullo_epi32(src_b, dst_b), 8);
@@ -727,7 +727,7 @@ namespace pa2d {
                     __m256i g_blend = _mm256_sub_epi32(_mm256_add_epi32(src_g, dst_g), g_product);
                     __m256i b_blend = _mm256_sub_epi32(_mm256_add_epi32(src_b, dst_b), b_product);
 
-                    // ºÏ²¢ÆÁÄ»»ìºÏºÍalpha»ìºÏ
+                    // åˆå¹¶å±å¹•æ··åˆå’Œalphaæ··åˆ
                     __m256i inv_effective_a = _mm256_sub_epi32(const_255, effective_a);
 
                     __m256i r_num = _mm256_add_epi32(
@@ -745,22 +745,22 @@ namespace pa2d {
                         _mm256_mullo_epi32(dst_b, inv_effective_a)
                     );
 
-                    // ÓÒÒÆ8Î»Íê³É³ıÒÔ256
+                    // å³ç§»8ä½å®Œæˆé™¤ä»¥256
                     __m256i r = _mm256_srli_epi32(r_num, 8);
                     __m256i g = _mm256_srli_epi32(g_num, 8);
                     __m256i b = _mm256_srli_epi32(b_num, 8);
 
-                    // AlphaÍ¨µÀ»ìºÏ
+                    // Alphaé€šé“æ··åˆ
                     __m256i a = _mm256_add_epi32(effective_a,
                         _mm256_srli_epi32(_mm256_mullo_epi32(dst_a, inv_effective_a), 8));
 
-                    // ±¥ºÍÔËËã
+                    // é¥±å’Œè¿ç®—
                     r = _mm256_min_epu8(_mm256_max_epu8(r, zero), const_255);
                     g = _mm256_min_epu8(_mm256_max_epu8(g, zero), const_255);
                     b = _mm256_min_epu8(_mm256_max_epu8(b, zero), const_255);
                     a = _mm256_min_epu8(_mm256_max_epu8(a, zero), const_255);
 
-                    // ´ò°ü½á¹û
+                    // æ‰“åŒ…ç»“æœ
                     __m256i result = _mm256_or_si256(
                         _mm256_slli_epi32(r, 16),
                         _mm256_slli_epi32(g, 8));
@@ -771,7 +771,7 @@ namespace pa2d {
                 }
             }
 
-            // SSE4ÓÅ»¯
+            // SSE4ä¼˜åŒ–
             const size_t simd_count4 = rowWidth & ~3;
             if (simd_count4 > x) {
                 const __m128i mask_ff = _mm_set1_epi32(0xFF);
@@ -782,7 +782,7 @@ namespace pa2d {
                     __m128i src_vec = _mm_loadu_si128((const __m128i*)(srcRow + x));
                     __m128i dst_vec = _mm_loadu_si128((const __m128i*)(destRow + x));
 
-                    // ½â°ü
+                    // è§£åŒ…
                     __m128i src_a = _mm_srli_epi32(src_vec, 24);
                     __m128i src_r = _mm_and_si128(_mm_srli_epi32(src_vec, 16), mask_ff);
                     __m128i src_g = _mm_and_si128(_mm_srli_epi32(src_vec, 8), mask_ff);
@@ -793,14 +793,14 @@ namespace pa2d {
                     __m128i dst_g = _mm_and_si128(_mm_srli_epi32(dst_vec, 8), mask_ff);
                     __m128i dst_b = _mm_and_si128(dst_vec, mask_ff);
 
-                    // ¼ÆËãÓĞĞ§alpha
+                    // è®¡ç®—æœ‰æ•ˆalpha
                     __m128i effective_a = _mm_srli_epi32(
                         _mm_mullo_epi32(src_a, global_opacity_vec_sse), 8);
                     if (_mm_test_all_zeros(effective_a, effective_a)) {
                         continue;
                     }
 
-                    // ÆÁÄ»»ìºÏ¼ÆËã
+                    // å±å¹•æ··åˆè®¡ç®—
                     __m128i r_product = _mm_srli_epi32(_mm_mullo_epi32(src_r, dst_r), 8);
                     __m128i g_product = _mm_srli_epi32(_mm_mullo_epi32(src_g, dst_g), 8);
                     __m128i b_product = _mm_srli_epi32(_mm_mullo_epi32(src_b, dst_b), 8);
@@ -809,7 +809,7 @@ namespace pa2d {
                     __m128i g_blend = _mm_sub_epi32(_mm_add_epi32(src_g, dst_g), g_product);
                     __m128i b_blend = _mm_sub_epi32(_mm_add_epi32(src_b, dst_b), b_product);
 
-                    // ºÏ²¢¼ÆËã
+                    // åˆå¹¶è®¡ç®—
                     __m128i inv_effective_a = _mm_sub_epi32(const_255, effective_a);
 
                     __m128i r_num = _mm_add_epi32(
@@ -833,13 +833,13 @@ namespace pa2d {
                     __m128i a = _mm_add_epi32(effective_a,
                         _mm_srli_epi32(_mm_mullo_epi32(dst_a, inv_effective_a), 8));
 
-                    // ±¥ºÍÔËËã
+                    // é¥±å’Œè¿ç®—
                     r = _mm_min_epu8(_mm_max_epu8(r, zero), const_255);
                     g = _mm_min_epu8(_mm_max_epu8(g, zero), const_255);
                     b = _mm_min_epu8(_mm_max_epu8(b, zero), const_255);
                     a = _mm_min_epu8(_mm_max_epu8(a, zero), const_255);
 
-                    // ´ò°ü
+                    // æ‰“åŒ…
                     __m128i result = _mm_or_si128(
                         _mm_slli_epi32(r, 16),
                         _mm_slli_epi32(g, 8));
@@ -850,18 +850,18 @@ namespace pa2d {
                 }
             }
 
-            // ±êÁ¿´¦Àí
+            // æ ‡é‡å¤„ç†
             for (; x < rowWidth; ++x) {
                 const Color& src_color = srcRow[x];
                 Color& dst_color = destRow[x];
 
-                // ¿ìËÙÂ·¾¶¼ì²é
+                // å¿«é€Ÿè·¯å¾„æ£€æŸ¥
                 if (src_color.a == 0 || opacity == 0) continue;
 
                 uint32_t effective_alpha = (static_cast<uint32_t>(src_color.a) * opacity) >> 8;
                 if (effective_alpha == 0) continue;
 
-                // ÆÁÄ»»ìºÏ¹«Ê½
+                // å±å¹•æ··åˆå…¬å¼
                 uint32_t r_product = (static_cast<uint32_t>(src_color.r) * dst_color.r) >> 8;
                 uint32_t g_product = (static_cast<uint32_t>(src_color.g) * dst_color.g) >> 8;
                 uint32_t b_product = (static_cast<uint32_t>(src_color.b) * dst_color.b) >> 8;
@@ -870,7 +870,7 @@ namespace pa2d {
                 uint32_t g_blend = src_color.g + dst_color.g - g_product;
                 uint32_t b_blend = src_color.b + dst_color.b - b_product;
 
-                // ºÏ²¢¼ÆËã
+                // åˆå¹¶è®¡ç®—
                 uint32_t inv_alpha = 255 - effective_alpha;
 
                 uint32_t r = (r_blend * effective_alpha +
@@ -885,7 +885,7 @@ namespace pa2d {
                 uint32_t a = effective_alpha +
                     ((static_cast<uint32_t>(dst_color.a) * inv_alpha) >> 8);
 
-                // È·±£·¶Î§
+                // ç¡®ä¿èŒƒå›´
                 dst_color = Color(
                     static_cast<uint8_t>(a > 255 ? 255 : a),
                     static_cast<uint8_t>(r > 255 ? 255 : r),
@@ -897,12 +897,12 @@ namespace pa2d {
     }
 
     // ============================================================================
-    // µş¼Ó»ìºÏ£¨ÔöÇ¿¶Ô±È¶È£©
+    // å åŠ æ··åˆï¼ˆå¢å¼ºå¯¹æ¯”åº¦ï¼‰
     // ============================================================================
     void overlayBlend(const Buffer& src, Buffer& dst, int dstX, int dstY, int opacity) {
         if (!src.isValid() || !dst.isValid() || opacity == 0) return;
 
-        // ±ß½ç¼ÆËã
+        // è¾¹ç•Œè®¡ç®—
         int startX = std::max(0, dstX);
         int startY = std::max(0, dstY);
         int endX = std::min(dst.width, dstX + src.width);
@@ -921,7 +921,7 @@ namespace pa2d {
 
             size_t x = 0;
 
-            // AVX2ÓÅ»¯
+            // AVX2ä¼˜åŒ–
             const size_t simd_count8 = rowWidth & ~7;
             if (simd_count8 > 0) {
                 const __m256i mask_ff = _mm256_set1_epi32(0xFF);
@@ -930,14 +930,14 @@ namespace pa2d {
                 const __m256i half_val = _mm256_set1_epi32(128);
 
                 for (; x < simd_count8; x += 8) {
-                    // Ô¤È¡ÏÂÒ»»º´æĞĞ
+                    // é¢„å–ä¸‹ä¸€ç¼“å­˜è¡Œ
                     _mm_prefetch((const char*)(srcRow + x + 16), _MM_HINT_T0);
                     _mm_prefetch((const char*)(destRow + x + 16), _MM_HINT_T0);
 
                     __m256i src_vec = _mm256_loadu_si256((const __m256i*)(srcRow + x));
                     __m256i dst_vec = _mm256_loadu_si256((const __m256i*)(destRow + x));
 
-                    // ½â°üRGBAÍ¨µÀ
+                    // è§£åŒ…RGBAé€šé“
                     __m256i src_a = _mm256_srli_epi32(src_vec, 24);
                     __m256i src_r = _mm256_and_si256(_mm256_srli_epi32(src_vec, 16), mask_ff);
                     __m256i src_g = _mm256_and_si256(_mm256_srli_epi32(src_vec, 8), mask_ff);
@@ -948,16 +948,16 @@ namespace pa2d {
                     __m256i dst_g = _mm256_and_si256(_mm256_srli_epi32(dst_vec, 8), mask_ff);
                     __m256i dst_b = _mm256_and_si256(dst_vec, mask_ff);
 
-                    // ¼ÆËãÓĞĞ§alpha²¢¿ìËÙ¼ì²é
+                    // è®¡ç®—æœ‰æ•ˆalphaå¹¶å¿«é€Ÿæ£€æŸ¥
                     __m256i effective_a = _mm256_srli_epi32(
                         _mm256_mullo_epi32(src_a, global_opacity_vec), 8);
                     if (_mm256_testz_si256(effective_a, effective_a)) {
                         continue;
                     }
 
-                    // ÎŞ·ÖÖ§µş¼Ó»ìºÏ¼ÆËã
+                    // æ— åˆ†æ”¯å åŠ æ··åˆè®¡ç®—
                     auto overlay_channel_avx = [&](__m256i src_ch, __m256i dst_ch) -> __m256i {
-                        // ¼ÆËãÁ½ÖÖÇé¿öµÄÖĞ¼ä½á¹û
+                        // è®¡ç®—ä¸¤ç§æƒ…å†µçš„ä¸­é—´ç»“æœ
                         __m256i dark = _mm256_srli_epi32(_mm256_mullo_epi32(src_ch, dst_ch), 7); // *2/256
 
                         __m256i inv_src = _mm256_sub_epi32(const_255, src_ch);
@@ -965,18 +965,18 @@ namespace pa2d {
                         __m256i light = _mm256_sub_epi32(const_255,
                             _mm256_srli_epi32(_mm256_mullo_epi32(inv_src, inv_dst), 7));
 
-                        // Ê¹ÓÃ±È½Ï½á¹û×÷Îª»ìºÏÑÚÂë
+                        // ä½¿ç”¨æ¯”è¾ƒç»“æœä½œä¸ºæ··åˆæ©ç 
                         __m256i use_light_mask = _mm256_cmpgt_epi32(dst_ch, half_val);
 
                         return _mm256_blendv_epi8(dark, light, use_light_mask);
                     };
 
-                    // ¼ÆËãµş¼Ó»ìºÏ½á¹û
+                    // è®¡ç®—å åŠ æ··åˆç»“æœ
                     __m256i r_blend = overlay_channel_avx(src_r, dst_r);
                     __m256i g_blend = overlay_channel_avx(src_g, dst_g);
                     __m256i b_blend = overlay_channel_avx(src_b, dst_b);
 
-                    // »ìºÏ¼ÆËã
+                    // æ··åˆè®¡ç®—
                     __m256i inv_effective_a = _mm256_sub_epi32(const_255, effective_a);
 
                     __m256i r = _mm256_srli_epi32(_mm256_add_epi32(
@@ -991,17 +991,17 @@ namespace pa2d {
                         _mm256_mullo_epi32(b_blend, effective_a),
                         _mm256_mullo_epi32(dst_b, inv_effective_a)), 8);
 
-                    // AlphaÍ¨µÀ»ìºÏ
+                    // Alphaé€šé“æ··åˆ
                     __m256i a = _mm256_add_epi32(effective_a,
                         _mm256_srli_epi32(_mm256_mullo_epi32(dst_a, inv_effective_a), 8));
 
-                    // ±¥ºÍÔËËã
+                    // é¥±å’Œè¿ç®—
                     r = _mm256_min_epu8(_mm256_max_epu8(r, zero), const_255);
                     g = _mm256_min_epu8(_mm256_max_epu8(g, zero), const_255);
                     b = _mm256_min_epu8(_mm256_max_epu8(b, zero), const_255);
                     a = _mm256_min_epu8(_mm256_max_epu8(a, zero), const_255);
 
-                    // ´ò°ü½á¹û
+                    // æ‰“åŒ…ç»“æœ
                     __m256i result = _mm256_or_si256(
                         _mm256_slli_epi32(r, 16),
                         _mm256_slli_epi32(g, 8));
@@ -1012,7 +1012,7 @@ namespace pa2d {
                 }
             }
 
-            // SSE4ÓÅ»¯
+            // SSE4ä¼˜åŒ–
             const size_t simd_count4 = rowWidth & ~3;
             if (simd_count4 > x) {
                 const __m128i mask_ff = _mm_set1_epi32(0xFF);
@@ -1024,7 +1024,7 @@ namespace pa2d {
                     __m128i src_vec = _mm_loadu_si128((const __m128i*)(srcRow + x));
                     __m128i dst_vec = _mm_loadu_si128((const __m128i*)(destRow + x));
 
-                    // ½â°ü
+                    // è§£åŒ…
                     __m128i src_a = _mm_srli_epi32(src_vec, 24);
                     __m128i src_r = _mm_and_si128(_mm_srli_epi32(src_vec, 16), mask_ff);
                     __m128i src_g = _mm_and_si128(_mm_srli_epi32(src_vec, 8), mask_ff);
@@ -1035,14 +1035,14 @@ namespace pa2d {
                     __m128i dst_g = _mm_and_si128(_mm_srli_epi32(dst_vec, 8), mask_ff);
                     __m128i dst_b = _mm_and_si128(dst_vec, mask_ff);
 
-                    // ¼ÆËãÓĞĞ§alpha
+                    // è®¡ç®—æœ‰æ•ˆalpha
                     __m128i effective_a = _mm_srli_epi32(
                         _mm_mullo_epi32(src_a, global_opacity_vec_sse), 8);
                     if (_mm_test_all_zeros(effective_a, effective_a)) {
                         continue;
                     }
 
-                    // ÎŞ·ÖÖ§µş¼Ó»ìºÏ£¨SSE°æ±¾£©
+                    // æ— åˆ†æ”¯å åŠ æ··åˆï¼ˆSSEç‰ˆæœ¬ï¼‰
                     auto overlay_channel_sse = [&](__m128i src_ch, __m128i dst_ch) -> __m128i {
                         __m128i dark = _mm_srli_epi32(_mm_mullo_epi32(src_ch, dst_ch), 7);
 
@@ -1056,12 +1056,12 @@ namespace pa2d {
                         return _mm_blendv_epi8(dark, light, use_light_mask);
                     };
 
-                    // ¼ÆËãµş¼Ó»ìºÏ½á¹û
+                    // è®¡ç®—å åŠ æ··åˆç»“æœ
                     __m128i r_blend = overlay_channel_sse(src_r, dst_r);
                     __m128i g_blend = overlay_channel_sse(src_g, dst_g);
                     __m128i b_blend = overlay_channel_sse(src_b, dst_b);
 
-                    // »ìºÏ¼ÆËã
+                    // æ··åˆè®¡ç®—
                     __m128i inv_effective_a = _mm_sub_epi32(const_255, effective_a);
 
                     __m128i r = _mm_srli_epi32(_mm_add_epi32(
@@ -1079,13 +1079,13 @@ namespace pa2d {
                     __m128i a = _mm_add_epi32(effective_a,
                         _mm_srli_epi32(_mm_mullo_epi32(dst_a, inv_effective_a), 8));
 
-                    // ±¥ºÍÔËËã
+                    // é¥±å’Œè¿ç®—
                     r = _mm_min_epu8(_mm_max_epu8(r, zero), const_255);
                     g = _mm_min_epu8(_mm_max_epu8(g, zero), const_255);
                     b = _mm_min_epu8(_mm_max_epu8(b, zero), const_255);
                     a = _mm_min_epu8(_mm_max_epu8(a, zero), const_255);
 
-                    // ´ò°ü
+                    // æ‰“åŒ…
                     __m128i result = _mm_or_si128(
                         _mm_slli_epi32(r, 16),
                         _mm_slli_epi32(g, 8));
@@ -1096,24 +1096,24 @@ namespace pa2d {
                 }
             }
 
-            // ±êÁ¿´¦Àí
+            // æ ‡é‡å¤„ç†
             for (; x < rowWidth; ++x) {
                 const Color& src_color = srcRow[x];
                 Color& dst_color = destRow[x];
 
-                // ¿ìËÙÂ·¾¶¼ì²é
+                // å¿«é€Ÿè·¯å¾„æ£€æŸ¥
                 if (src_color.a == 0 || opacity == 0) continue;
 
                 uint32_t effective_alpha = (static_cast<uint32_t>(src_color.a) * opacity) >> 8;
                 if (effective_alpha == 0) continue;
 
-                // ÎŞ·ÖÖ§µş¼Ó»ìºÏ¼ÆËã
+                // æ— åˆ†æ”¯å åŠ æ··åˆè®¡ç®—
                 auto overlay_channel_scalar = [](uint32_t s, uint32_t d) -> uint32_t {
-                    // Ô¤ÏÈ¼ÆËãÁ½ÖÖÇé¿ö
+                    // é¢„å…ˆè®¡ç®—ä¸¤ç§æƒ…å†µ
                     uint32_t dark = (2 * s * d) >> 8;
                     uint32_t light = 255 - ((2 * (255 - s) * (255 - d)) >> 8);
 
-                    // Ê¹ÓÃÌõ¼şÑ¡ÔñÌæ´ú·ÖÖ§
+                    // ä½¿ç”¨æ¡ä»¶é€‰æ‹©æ›¿ä»£åˆ†æ”¯
                     return d < 128 ? dark : light;
                     };
 
@@ -1121,7 +1121,7 @@ namespace pa2d {
                 uint32_t g_blend = overlay_channel_scalar(src_color.g, dst_color.g);
                 uint32_t b_blend = overlay_channel_scalar(src_color.b, dst_color.b);
 
-                // »ìºÏ¼ÆËã
+                // æ··åˆè®¡ç®—
                 uint32_t inv_alpha = 255 - effective_alpha;
 
                 uint32_t r = (r_blend * effective_alpha +
@@ -1136,7 +1136,7 @@ namespace pa2d {
                 uint32_t a = effective_alpha +
                     ((static_cast<uint32_t>(dst_color.a) * inv_alpha) >> 8);
 
-                // È·±£·¶Î§
+                // ç¡®ä¿èŒƒå›´
                 dst_color = Color(
                     static_cast<uint8_t>(a > 255 ? 255 : a),
                     static_cast<uint8_t>(r > 255 ? 255 : r),
@@ -1148,12 +1148,12 @@ namespace pa2d {
     }
 
     // ============================================================================
-    // Ä¿±êAlpha»ìºÏ£¨»ùÓÚÄ¿±êalphaµÄ»ìºÏ£©
+    // ç›®æ ‡Alphaæ··åˆï¼ˆåŸºäºç›®æ ‡alphaçš„æ··åˆï¼‰
     // ============================================================================
     void destAlphaBlend(const Buffer& src, Buffer& dst, int dstX, int dstY, int opacity) {
         if (!src.isValid() || !dst.isValid() || opacity == 0) return;
 
-        // ±ß½ç¼ÆËã
+        // è¾¹ç•Œè®¡ç®—
         int startX = std::max(0, dstX);
         int startY = std::max(0, dstY);
         int endX = std::min(dst.width, dstX + src.width);
@@ -1161,7 +1161,7 @@ namespace pa2d {
 
         if (startX >= endX || startY >= endY) return;
 
-        // ÔÚÑ­»·ÍâÉèÖÃ³£Á¿
+        // åœ¨å¾ªç¯å¤–è®¾ç½®å¸¸é‡
         const __m256i global_opacity_vec = _mm256_set1_epi32(opacity);
         const __m128i global_opacity_vec_sse = _mm_set1_epi32(opacity);
 
@@ -1173,7 +1173,7 @@ namespace pa2d {
 
             size_t x = 0;
 
-            // AVX2ÓÅ»¯
+            // AVX2ä¼˜åŒ–
             const size_t simd_count8 = rowWidth & ~7;
             if (simd_count8 > 0) {
                 const __m256i mask_ff = _mm256_set1_epi32(0xFF);
@@ -1181,14 +1181,14 @@ namespace pa2d {
                 const __m256i zero = _mm256_setzero_si256();
 
                 for (; x < simd_count8; x += 8) {
-                    // Ô¤È¡ÏÂÒ»»º´æĞĞ
+                    // é¢„å–ä¸‹ä¸€ç¼“å­˜è¡Œ
                     _mm_prefetch((const char*)(srcRow + x + 16), _MM_HINT_T0);
                     _mm_prefetch((const char*)(destRow + x + 16), _MM_HINT_T0);
 
                     __m256i src_vec = _mm256_loadu_si256((const __m256i*)(srcRow + x));
                     __m256i dst_vec = _mm256_loadu_si256((const __m256i*)(destRow + x));
 
-                    // ½â°üRGBAÍ¨µÀ
+                    // è§£åŒ…RGBAé€šé“
                     __m256i src_a = _mm256_srli_epi32(src_vec, 24);
                     __m256i src_r = _mm256_and_si256(_mm256_srli_epi32(src_vec, 16), mask_ff);
                     __m256i src_g = _mm256_and_si256(_mm256_srli_epi32(src_vec, 8), mask_ff);
@@ -1199,16 +1199,16 @@ namespace pa2d {
                     __m256i dst_g = _mm256_and_si256(_mm256_srli_epi32(dst_vec, 8), mask_ff);
                     __m256i dst_b = _mm256_and_si256(dst_vec, mask_ff);
 
-                    // ºÏ²¢¼ÆËã²½Öè£ºeffective_blend_alpha = (src.a * dst.a * opacity) >> 16
+                    // åˆå¹¶è®¡ç®—æ­¥éª¤ï¼šeffective_blend_alpha = (src.a * dst.a * opacity) >> 16
                     __m256i effective_blend_alpha = _mm256_srli_epi32(
                         _mm256_mullo_epi32(_mm256_mullo_epi32(src_a, dst_a), global_opacity_vec), 16);
 
-                    // ¿ìËÙÂ·¾¶£ºÈç¹ûËùÓĞ»ìºÏalpha¶¼Îª0£¬Ìø¹ı´¦Àí
+                    // å¿«é€Ÿè·¯å¾„ï¼šå¦‚æœæ‰€æœ‰æ··åˆalphaéƒ½ä¸º0ï¼Œè·³è¿‡å¤„ç†
                     if (_mm256_testz_si256(effective_blend_alpha, effective_blend_alpha)) {
                         continue;
                     }
 
-                    // ºÏ²¢ÑÕÉ«ºÍalpha»ìºÏ¼ÆËã
+                    // åˆå¹¶é¢œè‰²å’Œalphaæ··åˆè®¡ç®—
                     __m256i inv_blend_alpha = _mm256_sub_epi32(const_255, effective_blend_alpha);
 
                     __m256i r_num = _mm256_add_epi32(
@@ -1224,25 +1224,25 @@ namespace pa2d {
                         _mm256_mullo_epi32(dst_b, inv_blend_alpha)
                     );
 
-                    // AlphaÍ¨µÀ»ìºÏ
+                    // Alphaé€šé“æ··åˆ
                     __m256i a_num = _mm256_add_epi32(
                         _mm256_mullo_epi32(effective_blend_alpha, const_255),
                         _mm256_mullo_epi32(dst_a, inv_blend_alpha)
                     );
 
-                    // ÓÒÒÆ8Î»Íê³É³ıÒÔ256
+                    // å³ç§»8ä½å®Œæˆé™¤ä»¥256
                     __m256i r = _mm256_srli_epi32(r_num, 8);
                     __m256i g = _mm256_srli_epi32(g_num, 8);
                     __m256i b = _mm256_srli_epi32(b_num, 8);
                     __m256i a = _mm256_srli_epi32(a_num, 8);
 
-                    // ±¥ºÍÔËËã
+                    // é¥±å’Œè¿ç®—
                     r = _mm256_min_epu8(_mm256_max_epu8(r, zero), const_255);
                     g = _mm256_min_epu8(_mm256_max_epu8(g, zero), const_255);
                     b = _mm256_min_epu8(_mm256_max_epu8(b, zero), const_255);
                     a = _mm256_min_epu8(_mm256_max_epu8(a, zero), const_255);
 
-                    // ´ò°ü½á¹û
+                    // æ‰“åŒ…ç»“æœ
                     __m256i result = _mm256_or_si256(
                         _mm256_slli_epi32(r, 16),
                         _mm256_slli_epi32(g, 8));
@@ -1253,7 +1253,7 @@ namespace pa2d {
                 }
             }
 
-            // SSE4ÓÅ»¯
+            // SSE4ä¼˜åŒ–
             const size_t simd_count4 = rowWidth & ~3;
             if (simd_count4 > x) {
                 const __m128i mask_ff = _mm_set1_epi32(0xFF);
@@ -1264,7 +1264,7 @@ namespace pa2d {
                     __m128i src_vec = _mm_loadu_si128((const __m128i*)(srcRow + x));
                     __m128i dst_vec = _mm_loadu_si128((const __m128i*)(destRow + x));
 
-                    // ½â°ü
+                    // è§£åŒ…
                     __m128i src_a = _mm_srli_epi32(src_vec, 24);
                     __m128i src_r = _mm_and_si128(_mm_srli_epi32(src_vec, 16), mask_ff);
                     __m128i src_g = _mm_and_si128(_mm_srli_epi32(src_vec, 8), mask_ff);
@@ -1275,16 +1275,16 @@ namespace pa2d {
                     __m128i dst_g = _mm_and_si128(_mm_srli_epi32(dst_vec, 8), mask_ff);
                     __m128i dst_b = _mm_and_si128(dst_vec, mask_ff);
 
-                    // ºÏ²¢¼ÆËã²½Öè
+                    // åˆå¹¶è®¡ç®—æ­¥éª¤
                     __m128i effective_blend_alpha = _mm_srli_epi32(
                         _mm_mullo_epi32(_mm_mullo_epi32(src_a, dst_a), global_opacity_vec_sse), 16);
 
-                    // ¿ìËÙ¼ì²é
+                    // å¿«é€Ÿæ£€æŸ¥
                     if (_mm_test_all_zeros(effective_blend_alpha, effective_blend_alpha)) {
                         continue;
                     }
 
-                    // ºÏ²¢»ìºÏ¼ÆËã
+                    // åˆå¹¶æ··åˆè®¡ç®—
                     __m128i inv_blend_alpha = _mm_sub_epi32(const_255, effective_blend_alpha);
 
                     __m128i r_num = _mm_add_epi32(
@@ -1309,13 +1309,13 @@ namespace pa2d {
                     __m128i b = _mm_srli_epi32(b_num, 8);
                     __m128i a = _mm_srli_epi32(a_num, 8);
 
-                    // ±¥ºÍÔËËã
+                    // é¥±å’Œè¿ç®—
                     r = _mm_min_epu8(_mm_max_epu8(r, zero), const_255);
                     g = _mm_min_epu8(_mm_max_epu8(g, zero), const_255);
                     b = _mm_min_epu8(_mm_max_epu8(b, zero), const_255);
                     a = _mm_min_epu8(_mm_max_epu8(a, zero), const_255);
 
-                    // ´ò°ü
+                    // æ‰“åŒ…
                     __m128i result = _mm_or_si128(
                         _mm_slli_epi32(r, 16),
                         _mm_slli_epi32(g, 8));
@@ -1326,21 +1326,21 @@ namespace pa2d {
                 }
             }
 
-            // ±êÁ¿´¦Àí
+            // æ ‡é‡å¤„ç†
             for (; x < rowWidth; ++x) {
                 const Color& src_color = srcRow[x];
                 Color& dst_color = destRow[x];
 
-                // ºÏ²¢¼ÆËã²½Öè£ºeffective_blend_alpha = (src.a * dst.a * opacity) >> 16
+                // åˆå¹¶è®¡ç®—æ­¥éª¤ï¼šeffective_blend_alpha = (src.a * dst.a * opacity) >> 16
                 uint32_t effective_blend_alpha = (static_cast<uint32_t>(src_color.a) *
                     static_cast<uint32_t>(dst_color.a) * opacity) >> 16;
 
-                // ¿ìËÙÂ·¾¶¼ì²é
+                // å¿«é€Ÿè·¯å¾„æ£€æŸ¥
                 if (effective_blend_alpha == 0) {
                     continue;
                 }
 
-                // ºÏ²¢»ìºÏ¼ÆËã
+                // åˆå¹¶æ··åˆè®¡ç®—
                 uint32_t inv_blend_alpha = 255 - effective_blend_alpha;
 
                 uint32_t r = (static_cast<uint32_t>(src_color.r) * effective_blend_alpha +
@@ -1355,7 +1355,7 @@ namespace pa2d {
                 uint32_t a = (effective_blend_alpha * 255 +
                     static_cast<uint32_t>(dst_color.a) * inv_blend_alpha) >> 8;
 
-                // È·±£·¶Î§
+                // ç¡®ä¿èŒƒå›´
                 dst_color = Color(
                     static_cast<uint8_t>(a > 255 ? 255 : a),
                     static_cast<uint8_t>(r > 255 ? 255 : r),

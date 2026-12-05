@@ -1,4 +1,4 @@
-#include "../include/window.h"
+﻿#include "../include/window.h"
 #include "../include/canvas.h"
 #include <windowsx.h>
 #include <shellapi.h> 

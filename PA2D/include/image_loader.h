@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 #include "buffer.h"
 namespace pa2d {
     bool loadImage(Buffer& buffer, const char* filePath);

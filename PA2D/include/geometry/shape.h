@@ -1,10 +1,10 @@
-#pragma once
+ï»¿#pragma once
 #include <vector>
 #include "point.h"
 #ifndef SHAPE_H
 #define SHAPE_H
 namespace pa2d {
-    class Rect;  // Ç°ÏòÉùÃ÷
+    class Rect;  // å‰å‘å£°æ˜
     class Shape {
     public:
         enum class GeometryType {
@@ -20,23 +20,23 @@ namespace pa2d {
         };
         GeometryType getType() const { return type_; }
 
-        // Æ½ÒÆ
+        // å¹³ç§»
         virtual Shape& translate(float dx, float dy) = 0;
         virtual Shape& translate(Point delta) = 0;
 
-        // Ëõ·Å
+        // ç¼©æ”¾
         virtual Shape& scale(float factor) = 0;
         virtual Shape& scale(float factorX, float factorY) = 0;
         virtual Shape& scaleOnSelf(float factorX, float factorY) = 0;
         virtual Shape& scaleOnSelf(float factor) = 0;
 
-        // Ğı×ª
+        // æ—‹è½¬
         virtual Shape& rotate(float angleDegrees, float centerX, float centerY) = 0;
         virtual Shape& rotate(float angleDegrees, Point center) = 0;
         virtual Shape& rotate(float angleDegrees) = 0;
         virtual Shape& rotateOnSelf(float angleDegrees) = 0;
 
-        // ¼¸ºÎ¼ÆËã
+        // å‡ ä½•è®¡ç®—
         virtual bool contains(Point point) const = 0;
         virtual Rect getBoundingBox() const = 0;
         virtual Point getCenter() const = 0;

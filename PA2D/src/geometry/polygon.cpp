@@ -1,4 +1,4 @@
-#include "../include/geometry/polygon.h"
+﻿#include "../include/geometry/polygon.h"
 #include "../include/geometry/rect.h"
 #include <algorithm>
 #include <cmath>

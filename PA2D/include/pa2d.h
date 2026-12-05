@@ -1,4 +1,4 @@
-#pragma once
+ï»¿#pragma once
 // PA2D - CPU-Side Software 2D Graphics Library
 // Copyright (c) 2025 PrismArch
 //
@@ -92,7 +92,7 @@ namespace pa2d {
         Color stroke_;      Style& stroke(Color);
         float width_;       Style& width(float);
         float radius_ ;     Style& radius(float);
-        // ÈıÌ¬£º-1 = Î´ÉèÖÃ(°´Ä¬ÈÏ¿ª´¦Àí) / 0 = ¹Ø / 1 = ¿ª
+        // ä¸‰æ€ï¼š-1 = æœªè®¾ç½®(æŒ‰é»˜è®¤å¼€å¤„ç†) / 0 = å…³ / 1 = å¼€
         signed char arc_;          Style& arc(bool);
         signed char edges_;        Style& edges(bool);
         Style(Color fill_ = 0, Color stroke_ = 0, float width_ = 1.0f, float radius_ = 0.0f, bool arc_ = true, bool edges_ = true);
@@ -594,7 +594,7 @@ namespace pa2d {
     bool textFitRect(Buffer& buffer, float rectX, float rectY, float rectWidth, float rectHeight, const std::wstring& text, int preferredFontSize, const Color& color, const FontStyle& style, const std::wstring& fontName);
     bool textFitRect(Buffer& buffer, float rectX, float rectY, float rectWidth, float rectHeight, const std::string& text, int preferredFontSize, const Color& color, const FontStyle& style, const std::string& fontName);
      }
-    // String °æ±¾
+    // String ç‰ˆæœ¬
 #ifndef PA2D_DISABLE_LITERALS
 inline pa2d::Style operator"" _fill(unsigned long long hex) { return pa2d::Style().fill((uint32_t)hex); }
 inline pa2d::Style operator"" _stroke(unsigned long long hex) { return pa2d::Style().stroke((uint32_t)hex); }

@@ -1,15 +1,15 @@
-// draw_flower.h - »¨¶ääÖÈ¾º¯Êı
+ï»¿// draw_flower.h - èŠ±æœµæ¸²æŸ“å‡½æ•°
 #pragma once
 #include "pa2d.h"
 
 /**
- * @brief Ê¹ÓÃÑùÊ½¶ÔÏóäÖÈ¾»¨¶ä
- * @param src Ä¿±ê»­²¼
- * @param cx »¨¶äÖĞĞÄx×ø±ê
- * @param cy »¨¶äÖĞĞÄy×ø±ê
- * @param radius »¨¶ä°ë¾¶
- * @param angle Ğı×ª½Ç¶È(»¡¶È)
- * @param style »¨¶äÑùÊ½
+ * @brief ä½¿ç”¨æ ·å¼å¯¹è±¡æ¸²æŸ“èŠ±æœµ
+ * @param src ç›®æ ‡ç”»å¸ƒ
+ * @param cx èŠ±æœµä¸­å¿ƒxåæ ‡
+ * @param cy èŠ±æœµä¸­å¿ƒyåæ ‡
+ * @param radius èŠ±æœµåŠå¾„
+ * @param angle æ—‹è½¬è§’åº¦(å¼§åº¦)
+ * @param style èŠ±æœµæ ·å¼
  */
 void drawFlower(
     pa2d::Canvas& src,
@@ -20,15 +20,15 @@ void drawFlower(
 );
 
 /**
- * @brief äÖÈ¾»¨¶äµ½»­²¼ÉÏ
- * @param src Ä¿±ê»­²¼
- * @param cx »¨¶äÖĞĞÄx×ø±ê
- * @param cy »¨¶äÖĞĞÄy×ø±ê
- * @param radius »¨¶ä°ë¾¶
- * @param angle Ğı×ª½Ç¶È(»¡¶È)
- * @param fillColor Ìî³äÑÕÉ«
- * @param strokeColor Ãè±ßÑÕÉ«
- * @param strokeWidth Ãè±ß¿í¶È
+ * @brief æ¸²æŸ“èŠ±æœµåˆ°ç”»å¸ƒä¸Š
+ * @param src ç›®æ ‡ç”»å¸ƒ
+ * @param cx èŠ±æœµä¸­å¿ƒxåæ ‡
+ * @param cy èŠ±æœµä¸­å¿ƒyåæ ‡
+ * @param radius èŠ±æœµåŠå¾„
+ * @param angle æ—‹è½¬è§’åº¦(å¼§åº¦)
+ * @param fillColor å¡«å……é¢œè‰²
+ * @param strokeColor æè¾¹é¢œè‰²
+ * @param strokeWidth æè¾¹å®½åº¦
  */
 void drawFlower(
     pa2d::Canvas& src,

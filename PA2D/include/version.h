@@ -1,9 +1,9 @@
-namespace pa2d {
-    // ==================== °æ±¾ĞÅÏ¢ ====================
+ï»¿namespace pa2d {
+    // ==================== ç‰ˆæœ¬ä¿¡æ¯ ====================
     extern const char* VERSION_STRING;
-    // »ñÈ¡ÍêÕû°æ±¾ĞÅÏ¢
+    // è·å–å®Œæ•´ç‰ˆæœ¬ä¿¡æ¯
     extern const char* getVersion();
-    // Ó²¼şÖ§³Ö¼ì²â
+    // ç¡¬ä»¶æ”¯æŒæ£€æµ‹
     struct AVX2_Verifier {
         AVX2_Verifier();
     private:

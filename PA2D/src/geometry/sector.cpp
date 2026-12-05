@@ -1,4 +1,4 @@
-#include "../include/geometry/sector.h"
+﻿#include "../include/geometry/sector.h"
 #include "../include/geometry/rect.h"
 #include <cmath>
 #include <vector>

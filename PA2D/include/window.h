@@ -1,7 +1,7 @@
-#pragma once
+ï»¿#pragma once
 #define WIN32_LEAN_AND_MEAN
 #ifdef _WIN32
-#define NOMINMAX  // ±ÜÃâmax,minºê³åÍ»
+#define NOMINMAX  // é¿å…max,minå®å†²çª
 #include <windows.h>
 #endif
 #include <future>
@@ -20,11 +20,11 @@ namespace pa2d {
 
     struct MouseEvent {
         int x, y;
-        int button;       // 0=×ó¼ü, 1=ÓÒ¼ü, 2=ÖĞ¼ü, -1=¹öÂÖ, -2=ÒÆ¶¯, -3=Àë¿ª
-        bool pressed;     // ¶ÔÓÚ°´¼ü°´ÏÂ/ÊÍ·Å
-        int wheelDelta;  // ¹öÂÖÔöÁ¿
+        int button;       // 0=å·¦é”®, 1=å³é”®, 2=ä¸­é”®, -1=æ»šè½®, -2=ç§»åŠ¨, -3=ç¦»å¼€
+        bool pressed;     // å¯¹äºæŒ‰é”®æŒ‰ä¸‹/é‡Šæ”¾
+        int wheelDelta;  // æ»šè½®å¢é‡
     };
-    // ÊÂ¼ş»Øµ÷
+    // äº‹ä»¶å›è°ƒ
     using KeyCallback = std::function<void(const KeyEvent&)>;
     using MouseCallback = std::function<void(const MouseEvent&)>;
     using ResizeCallback = std::function<void(int, int)>;
@@ -41,8 +41,8 @@ namespace pa2d {
         using HICON = void*;
         using HCURSOR = void*;
         using COLORREF = unsigned long;
-        // ==================== ³£ÓÃ¹¦ÄÜ ====================
-        // ¹¹Ôì/Îö¹¹
+        // ==================== å¸¸ç”¨åŠŸèƒ½ ====================
+        // æ„é€ /ææ„
         Window(int width = -1, int height = -1, const char* title ="PA2D Window");
         Window(const Window& other);
         Window(Window&& other) noexcept;
@@ -52,7 +52,7 @@ namespace pa2d {
 
 
         HWND getHandle() const;
-        // ´°¿Ú×´Ì¬²éÑ¯
+        // çª—å£çŠ¶æ€æŸ¥è¯¢
         int width() const;
         int height() const;
         bool isOpen() const;
@@ -62,17 +62,17 @@ namespace pa2d {
         bool isMinimized() const;
         bool isFullscreen() const;
 
-        // ´°¿Ú²Ù×÷
+        // çª—å£æ“ä½œ
         Window& show();
         Window& hide();
         Window& close();
         Window& setVisible(bool visible);
         Window& focus();
 
-        // ¶ÂÈûµÈ´ı
+        // å µå¡ç­‰å¾…
         void waitForClose();
 
-        // ´°¿Ú´óĞ¡ºÍÎ»ÖÃ
+        // çª—å£å¤§å°å’Œä½ç½®
         Window& setPosition(int x, int y);
         Window& setClientSize(int width, int height);
         Window& setWindowSize(int width, int height);
@@ -80,13 +80,13 @@ namespace pa2d {
         Size getClientSize() const;
         Size getWindowSize() const;
 
-        // äÖÈ¾¹¦ÄÜ
+        // æ¸²æŸ“åŠŸèƒ½
         Window& render(const Canvas& canvas, int destX = 0, int destY = 0, int srcX = 0, int srcY = 0, int width = -1, int height = -1, bool clearBackground = true, COLORREF bgColor = 0);
         Window& renderCentered(const Canvas& canvas, bool clearBackground = true, COLORREF bgColor = 0);
         Window& render(const Buffer& buffer, int destX = 0, int destY = 0, int srcX = 0, int srcY = 0, int width = -1, int height = -1, bool clearBackground = true, COLORREF bgColor = 0);
         Window& renderCentered(const Buffer& buffer, bool clearBackground = true, COLORREF bgColor = 0);
 
-        // ==================== ÊÂ¼ş»Øµ÷ ====================
+        // ==================== äº‹ä»¶å›è°ƒ ====================
         Window& onKey(KeyCallback cb);
         Window& onMouse(MouseCallback cb);
         Window& onResize(ResizeCallback cb);
@@ -98,7 +98,7 @@ namespace pa2d {
         Window& onClipboardFiles(FileListCallback cb);
         Window& disableClipboardFiles();
 
-        // ==================== ÊäÈë×´Ì¬ ====================
+        // ==================== è¾“å…¥çŠ¶æ€ ====================
         Point getMousePosition() const;
         bool isMouseInWindow() const;
         bool isMouseButtonPressed(int button) const;
@@ -107,7 +107,7 @@ namespace pa2d {
         bool isCtrlPressed() const;
         bool isAltPressed() const;
 
-        // ==================== ¸ß¼¶´°¿Ú¿ØÖÆ ====================
+        // ==================== é«˜çº§çª—å£æ§åˆ¶ ====================
         Window& maximize();
         Window& minimize();
         Window& restore();
@@ -123,7 +123,7 @@ namespace pa2d {
         Window& setMaximizeButton(bool show);
         Window& setCloseButton(bool show);
 
-        // ==================== Íâ¹ÛÉèÖÃ ====================
+        // ==================== å¤–è§‚è®¾ç½® ====================
         Window& setTitle(const char* title);
         Window& setTitle(const wchar_t* title);
         std::string getTitle() const;
@@ -138,10 +138,10 @@ namespace pa2d {
         Window& setIcon(HICON icon);
         Window& setIconFromResource(int resourceId);
 
-        // ==================== ÊäÈë¿ØÖÆ ====================
+        // ==================== è¾“å…¥æ§åˆ¶ ====================
         Window& setMouseCapture(bool capture);
 
-        // ==================== ¼ôÌù°åºÍÎÄ¼ş ====================
+        // ==================== å‰ªè´´æ¿å’Œæ–‡ä»¶ ====================
         bool setClipboardText(const std::string& text);
         std::string getClipboardText();
         bool setClipboardText(const std::wstring& text);
@@ -151,7 +151,7 @@ namespace pa2d {
         bool hasClipboardFiles() const;
         Window& enableFileDrop(bool enable = true);
 
-        // ==================== ²Ëµ¥¹¦ÄÜ ====================
+        // ==================== èœå•åŠŸèƒ½ ====================
         Window& setMenu(HMENU menu);
         HMENU createMenu();
         HMENU createPopupMenu();
@@ -159,22 +159,22 @@ namespace pa2d {
         Window& appendMenuSeparator(HMENU menu);
         Window& appendMenuPopup(HMENU menu, const char* text, HMENU popupMenu);
         Window& destroyMenu(HMENU menu);
-        // ¾²Ì¬Window Proc
+        // é™æ€Window Proc
         static LRESULT CALLBACK windowProc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam);
     private:
         struct Impl;
         Impl* pImpl_;
-        // ÄÚ²¿·½·¨
+        // å†…éƒ¨æ–¹æ³•
         void startMessageThread(int width, int height, const std::string& title);
         void stopMessageThread();
         void handleMouse(UINT msg, WPARAM wparam, LPARAM lparam);
         void initializeRender();
         void updateWindowStyles();
 
-        // ¾²Ì¬×¢²áº¯Êı
+        // é™æ€æ³¨å†Œå‡½æ•°
         static void registerWindowClassOnce();
 };
-// ==================== ÏµÍ³ĞÅÏ¢ ====================
+// ==================== ç³»ç»Ÿä¿¡æ¯ ====================
 Point getGlobalMousePosition();
 Point getScreenSize();
 Point getWorkAreaSize();

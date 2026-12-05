@@ -1,4 +1,4 @@
-#pragma once
+ï»¿#pragma once
 #include "shape.h"
 #include "point.h"
 #include "points.h"
@@ -20,7 +20,7 @@ namespace pa2d {
         std::vector<Point>& getPoints();
         const std::vector<Point>& getPoints() const;
 
-        // ±ä»»·½·¨
+        // å˜æ¢æ–¹æ³•
         virtual Polygon& translate(float dx, float dy) override;
         virtual Polygon& translate(Point delta) override;
         virtual Polygon& scale(float factor) override;
@@ -32,12 +32,12 @@ namespace pa2d {
         virtual Polygon& rotate(float angleDegrees) override;
         virtual Polygon& rotateOnSelf(float angleDegrees) override;
 
-        // ¼¸ºÎ¼ÆËã
+        // å‡ ä½•è®¡ç®—
         virtual bool contains(Point point) const override;
         virtual Rect getBoundingBox() const override;
         virtual Point getCenter() const override;
 
-        // ×ª»»ÔËËã·û
+        // è½¬æ¢è¿ç®—ç¬¦
         operator std::vector<Point>() const;
         operator const std::vector<Point>&() const;
     };

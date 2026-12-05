@@ -1,4 +1,4 @@
-#pragma once
+ï»¿#pragma once
 #include <cmath>
 #ifndef POINT_H
 #define POINT_H
@@ -9,7 +9,7 @@ namespace pa2d {
         Point() = default;
         Point(float x, float y);
 
-        // ÔËËã·ûÖØÔØ
+        // è¿ç®—ç¬¦é‡è½½
         Point operator+(const Point&) const;
         Point& operator+=(const Point&);
         Point operator-(const Point&) const;
@@ -29,7 +29,7 @@ namespace pa2d {
 
         friend Point operator*(float, const Point&);
 
-        // ±ä»»·½·¨
+        // å˜æ¢æ–¹æ³•
         Point& translate(float dx, float dy);
         Point& scale(float factorX, float factorY);
         Point& scale(float factor);

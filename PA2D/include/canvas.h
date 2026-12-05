@@ -1,4 +1,4 @@
-#pragma once
+ï»¿#pragma once
 #include "color.h"
 #include "buffer.h"
 #include "style.h"
@@ -22,7 +22,7 @@ namespace pa2d {
         Canvas& drawImpl(const Points& points, const Style& style);
         Canvas& drawImpl(const Polygon& polygon, const Style& style);
     public:
-        // ¹¹Ôìº¯Êı
+        // æ„é€ å‡½æ•°
         Canvas();
         Canvas(int width, int height, Color background = 0xFFFFFFFF);
         Canvas(const Buffer& rhs);
@@ -35,16 +35,16 @@ namespace pa2d {
         Canvas(int resourceID);
         Canvas& operator=(const Canvas& rhs);
         Canvas& operator=(const Buffer& rhs);
-        // »ù´¡ÊôĞÔ·ÃÎÊ
+        // åŸºç¡€å±æ€§è®¿é—®
         int width() const;
         int height() const;
         bool isValid() const;
         const Buffer& getBuffer() const;
         Buffer& getBuffer();
-        // ÏñËØ·ÃÎÊ
+        // åƒç´ è®¿é—®
         Color& at(int x, int y);
         const Color& at(int x, int y) const;
-        // Í¼Ïñ²Ù×÷
+        // å›¾åƒæ“ä½œ
         bool loadImage(const char* filePath, int width = -1, int height = -1);
         bool loadImage(int resourceID, int width = -1, int height = -1);
         Canvas& clear(Color color = 0xFFFFFFFF);
@@ -52,7 +52,7 @@ namespace pa2d {
         Canvas& crop(int x, int y, int width, int height);
         Canvas& resize(int width, int height);
         Canvas& resizeBuffer(int width, int height, uint32_t clearColor = 0xFFFFFFFF);
-        // »ìºÏ²Ù×÷
+        // æ··åˆæ“ä½œ
         Canvas& blend(const Canvas& src, int x = 0, int y = 0, int alpha = 255, int Mode = 0);
         Canvas& alphaBlend(const Canvas& src, int dstX = 0, int dstY = 0, int alpha = 255);
         Canvas& addBlend(const Canvas& src, int dstX = 0, int dstY = 0, int alpha = 255);
@@ -60,7 +60,7 @@ namespace pa2d {
         Canvas& screenBlend(const Canvas& src, int dstX = 0, int dstY = 0, int alpha = 255);
         Canvas& overlayBlend(const Canvas& src, int dstX = 0, int dstY = 0, int alpha = 255);
         Canvas& destAlphaBlend(const Canvas& src, int dstX = 0, int dstY = 0, int alpha = 255);
-        // ±ä»»²Ù×÷
+        // å˜æ¢æ“ä½œ
         Canvas& draw(const Canvas& src, float centerX, float centerY, int alpha = 255);
         Canvas& drawRotated(const Canvas& src, float centerX, float centerY, float rotation);
         Canvas& drawScaled(const Canvas& src, float centerX, float centerY, float scaleX, float scaleY);
@@ -68,7 +68,7 @@ namespace pa2d {
         Canvas& drawScaled(const Canvas& src, float centerX, float centerY, float scale);
         Canvas& drawTransformed(const Canvas& src, float centerX, float centerY, float scale, float rotation);
         Canvas& drawTransformed(const Canvas& src, float centerX, float centerY, float scaleX, float scaleY, float rotation);
-        // ´´½¨±ä»»ºóµÄ¸±±¾
+        // åˆ›å»ºå˜æ¢åçš„å‰¯æœ¬
         Canvas cropped(int x, int y, int width, int height) const;
         Canvas scaled(float scaleX, float scaleY) const;
         Canvas resized(int width, int height) const;
@@ -76,7 +76,7 @@ namespace pa2d {
         Canvas rotated(float rotation) const;
         Canvas transformed(float scale, float rotation) const;
         Canvas transformed(float scaleX, float scaleY, float rotation) const;
-        // »ù´¡»æÖÆ·½·¨
+        // åŸºç¡€ç»˜åˆ¶æ–¹æ³•
         Canvas& rect(float x, float y, float width, float height, const Style& style);
         Canvas& rect(float centerX, float centerY, float width, float height, float angle, const Style& style);
         Canvas& circle(float centerX, float centerY, float radius, const Style& style);
@@ -87,9 +87,9 @@ namespace pa2d {
         Canvas& line(float x0, float y0, float x1, float y1, const Style& style);
         Canvas& polyline(const std::vector<Point>& points, const Style& style, bool closed = false);
         Canvas& polygon(const std::vector<Point>& vertices, const Style& style);
-        // ÖÇÄÜ»æÖÆº¯Êı
+        // æ™ºèƒ½ç»˜åˆ¶å‡½æ•°
         Canvas& draw(const Shape& shape, const Style& style);
-        // ÎÄ±¾»æÖÆ·½·¨
+        // æ–‡æœ¬ç»˜åˆ¶æ–¹æ³•
         Canvas& text(int x, int y, const std::wstring& text, int fontSize = 16, const Color& color = 0xFF000000, FontStyle style = FontStyle::Regular, const std::wstring& fontName = L"Microsoft YaHei");
         Canvas& text(int x, int y, const std::string& text, int fontSize = 16, const Color& color = 0xFF000000, FontStyle style = FontStyle::Regular, const std::string& fontName = "Microsoft YaHei");
         Canvas& textCentered(int centerX, int centerY, const std::wstring& text, int fontSize = 16, const Color& color = 0xFF000000, FontStyle style = FontStyle::Regular, const std::wstring& fontName = L"Microsoft YaHei");

@@ -1,4 +1,4 @@
-// blend_utils.h
+ï»¿// blend_utils.h
 #include"../include/color.h"
 #include <immintrin.h>
 #include <emmintrin.h>
@@ -10,13 +10,13 @@ namespace pa2d {
         const float GEOMETRY_EPSILON = 1e-6f;
 
         namespace simd {
-            // AVX ³£Á¿
+            // AVX å¸¸é‡
             extern const __m256 ZERO_256;
             extern const __m256 ONE_256;
             extern const __m256 _255_256;
             extern const __m256 _255_RECIP_256;
 
-            // ¼¸ºÎÏà¹Ø³£Á¿
+            // å‡ ä½•ç›¸å…³å¸¸é‡
             extern const __m256 HALF_PIXEL_256;  // 0.5f
             extern const __m256 ANTIALIAS_RANGE_256;  // 1.0f
             extern const __m256 ANTIALIAS_RANGE_INV_256;  // 1.0f / 1.0f = 1.0f
@@ -29,13 +29,13 @@ namespace pa2d {
             extern const __m256i SHIFT_16;
             extern const __m256i SHIFT_24;
 
-            // SSE ³£Á¿
+            // SSE å¸¸é‡
             extern const __m128 ZERO_128;
             extern const __m128 ONE_128;
             extern const __m128 _255_128;
             extern const __m128 _255_RECIP_128;
 
-            // ¼¸ºÎÏà¹Ø³£Á¿
+            // å‡ ä½•ç›¸å…³å¸¸é‡
             extern const __m128 HALF_PIXEL_128;  // 0.5f
             extern const __m128 ANTIALIAS_RANGE_128;  // 1.0f
             extern const __m128 ANTIALIAS_RANGE_INV_128;  // 1.0f / 1.0f = 1.0f
@@ -56,9 +56,9 @@ namespace pa2d {
             const __m256& srcG_01,
             const __m256& srcB_01
         ) {
-            using namespace simd; // Ê¹ÓÃÃüÃû¿Õ¼äÖĞµÄ³£Á¿
+            using namespace simd; // ä½¿ç”¨å‘½åç©ºé—´ä¸­çš„å¸¸é‡
 
-            // 1. ½â°üÄ¿±ê
+            // 1. è§£åŒ…ç›®æ ‡
             __m256i b_i = _mm256_and_si256(dest, MASK_BLUE);
             __m256i g_i = _mm256_and_si256(_mm256_srli_epi32(dest, 8), MASK_BLUE);
             __m256i r_i = _mm256_and_si256(_mm256_srli_epi32(dest, 16), MASK_BLUE);
@@ -69,7 +69,7 @@ namespace pa2d {
             __m256 fr = _mm256_mul_ps(_mm256_cvtepi32_ps(r_i), _255_RECIP_256);
             __m256 fa = _mm256_mul_ps(_mm256_cvtepi32_ps(a_i), _255_RECIP_256); // DstA
 
-            // 2. »ìºÏ
+            // 2. æ··åˆ
             __m256 invCombinedAlpha = _mm256_sub_ps(ONE_256, combinedAlpha); // 1 - SrcA
 
             // OutA = SrcA + DstA * (1 - SrcA)
@@ -77,7 +77,7 @@ namespace pa2d {
 
             __m256 invOutAlpha = _mm256_div_ps(ONE_256, blendedA);
             __m256 zero_mask = _mm256_cmp_ps(blendedA, ZERO_256, _CMP_EQ_OQ);
-            invOutAlpha = _mm256_andnot_ps(zero_mask, invOutAlpha); // ±ÜÃâ³ıÒÔ 0
+            invOutAlpha = _mm256_andnot_ps(zero_mask, invOutAlpha); // é¿å…é™¤ä»¥ 0
 
             // OutRGB = (SrcRGB * SrcA + DstRGB * DstA * (1 - SrcA)) / OutA
             __m256 numR = _mm256_add_ps(_mm256_mul_ps(srcR_01, combinedAlpha), _mm256_mul_ps(fr, _mm256_mul_ps(fa, invCombinedAlpha)));
@@ -88,13 +88,13 @@ namespace pa2d {
             __m256 blendedG = _mm256_mul_ps(numG, invOutAlpha);
             __m256 blendedB = _mm256_mul_ps(numB, invOutAlpha);
 
-            // 3. ×ª»»»Ø 0-255
+            // 3. è½¬æ¢å› 0-255
             __m256i ri = _mm256_cvtps_epi32(_mm256_mul_ps(_mm256_min_ps(_mm256_max_ps(blendedR, ZERO_256), ONE_256), _255_256));
             __m256i gi = _mm256_cvtps_epi32(_mm256_mul_ps(_mm256_min_ps(_mm256_max_ps(blendedG, ZERO_256), ONE_256), _255_256));
             __m256i bi = _mm256_cvtps_epi32(_mm256_mul_ps(_mm256_min_ps(_mm256_max_ps(blendedB, ZERO_256), ONE_256), _255_256));
             __m256i ai = _mm256_cvtps_epi32(_mm256_mul_ps(_mm256_min_ps(_mm256_max_ps(blendedA, ZERO_256), ONE_256), _255_256));
 
-            // 4. ´ò°ü
+            // 4. æ‰“åŒ…
             return _mm256_or_si256(
                 _mm256_or_si256(_mm256_slli_epi32(ai, 24), _mm256_slli_epi32(ri, 16)),
                 _mm256_or_si256(_mm256_slli_epi32(gi, 8), bi)
@@ -108,9 +108,9 @@ namespace pa2d {
             const __m128& srcG_01,
             const __m128& srcB_01
         ) {
-            using namespace simd; // Ê¹ÓÃÃüÃû¿Õ¼äÖĞµÄ³£Á¿
+            using namespace simd; // ä½¿ç”¨å‘½åç©ºé—´ä¸­çš„å¸¸é‡
 
-            // 1. ½â°ü
+            // 1. è§£åŒ…
             __m128i b_i = _mm_and_si128(dest, MASK_BLUE_128);
             __m128i g_i = _mm_and_si128(_mm_srli_epi32(dest, 8), MASK_BLUE_128);
             __m128i r_i = _mm_and_si128(_mm_srli_epi32(dest, 16), MASK_BLUE_128);
@@ -121,7 +121,7 @@ namespace pa2d {
             __m128 fr = _mm_mul_ps(_mm_cvtepi32_ps(r_i), _255_RECIP_128);
             __m128 fa = _mm_mul_ps(_mm_cvtepi32_ps(a_i), _255_RECIP_128);
 
-            // 2. »ìºÏ
+            // 2. æ··åˆ
             __m128 invCombinedAlpha = _mm_sub_ps(ONE_128, combinedAlpha);
             __m128 blendedA = _mm_add_ps(combinedAlpha, _mm_mul_ps(fa, invCombinedAlpha));
             __m128 invOutAlpha = _mm_div_ps(ONE_128, blendedA);
@@ -135,13 +135,13 @@ namespace pa2d {
             __m128 blendedG = _mm_mul_ps(numG, invOutAlpha);
             __m128 blendedB = _mm_mul_ps(numB, invOutAlpha);
 
-            // 3. ×ª»»
+            // 3. è½¬æ¢
             __m128i ri = _mm_cvtps_epi32(_mm_mul_ps(_mm_min_ps(_mm_max_ps(blendedR, ZERO_128), ONE_128), _255_128));
             __m128i gi = _mm_cvtps_epi32(_mm_mul_ps(_mm_min_ps(_mm_max_ps(blendedG, ZERO_128), ONE_128), _255_128));
             __m128i bi = _mm_cvtps_epi32(_mm_mul_ps(_mm_min_ps(_mm_max_ps(blendedB, ZERO_128), ONE_128), _255_128));
             __m128i ai = _mm_cvtps_epi32(_mm_mul_ps(_mm_min_ps(_mm_max_ps(blendedA, ZERO_128), ONE_128), _255_128));
 
-            // 4. ´ò°ü
+            // 4. æ‰“åŒ…
             return _mm_or_si128(
                 _mm_or_si128(_mm_slli_epi32(ai, 24), _mm_slli_epi32(ri, 16)),
                 _mm_or_si128(_mm_slli_epi32(gi, 8), bi)
@@ -149,21 +149,21 @@ namespace pa2d {
         }
 
         inline Color Blend(const Color& src, const Color& dst) {
-            // ÌáÈ¡Alpha·ÖÁ¿
+            // æå–Alphaåˆ†é‡
             unsigned int srcAlpha = src.a;
             unsigned int dstAlpha = dst.a;
 
-            // ¼ÆËã»ìºÏºóµÄ×ÜAlpha
-            // ¹«Ê½£ºout_alpha = src_alpha + dst_alpha * (1 - src_alpha/255)
+            // è®¡ç®—æ··åˆåçš„æ€»Alpha
+            // å…¬å¼ï¼šout_alpha = src_alpha + dst_alpha * (1 - src_alpha/255)
             unsigned int outAlpha = srcAlpha + dstAlpha - (srcAlpha * dstAlpha) / 255;
 
-            // Èç¹û×ÜAlphaÎª0£¬·µ»ØÍêÈ«Í¸Ã÷É«
+            // å¦‚æœæ€»Alphaä¸º0ï¼Œè¿”å›å®Œå…¨é€æ˜è‰²
             if (outAlpha == 0) {
                 return Color(0, 0, 0, 0);
             }
 
-            // ¼ÆËã»ìºÏºóµÄRGB·ÖÁ¿
-            // ¹«Ê½£ºcolor = (src * src_alpha + dst * dst_alpha * (1 - src_alpha/255)) / out_alpha
+            // è®¡ç®—æ··åˆåçš„RGBåˆ†é‡
+            // å…¬å¼ï¼šcolor = (src * src_alpha + dst * dst_alpha * (1 - src_alpha/255)) / out_alpha
             unsigned int invSrcAlpha = 255 - srcAlpha;
             unsigned int dstWeight = dstAlpha * invSrcAlpha / 255;
 
@@ -171,7 +171,7 @@ namespace pa2d {
             unsigned int green = src.g * srcAlpha + dst.g * dstWeight;
             unsigned int blue = src.b * srcAlpha + dst.b * dstWeight;
 
-            // ¹éÒ»»¯²¢·µ»Ø½á¹û
+            // å½’ä¸€åŒ–å¹¶è¿”å›ç»“æœ
             return Color(
                 static_cast<unsigned char>(outAlpha),
                 static_cast<unsigned char>(red / outAlpha),

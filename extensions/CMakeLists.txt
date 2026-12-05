@@ -3,12 +3,12 @@ project(extensions)
 file(GLOB SOURCE_FILES CONFIGURE_DEPENDS 
     "graphics/src/*.cpp"
     "extensions.cpp"
-    "filter/src/*.cpp"   # Ìí¼ÓÁËÂË¾µÄ£¿é
+    "filter/src/*.cpp"   # æ·»åŠ äº†æ»¤é•œæ¨¡å—
 )
 
 add_executable(extensions ${SOURCE_FILES})
 
-# Á´½Ópa2d¾²Ì¬¿â
+# é“¾æ¥pa2dé™æ€åº“
 target_link_libraries(extensions PRIVATE pa2d)
 
 target_include_directories(extensions PRIVATE

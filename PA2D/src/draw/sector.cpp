@@ -1,4 +1,4 @@
-#include"../include/draw.h"
+ï»¿#include"../include/draw.h"
 #include"internal/blend_utils.h"
 
 using namespace pa2d::utils;
@@ -32,7 +32,7 @@ namespace pa2d {
         bool drawArc,
         bool drawRadialEdges
     ) {
-        // --- 1. ²ÎÊıĞ£ÑéºÍÔ¤´¦Àí ---
+        // --- 1. å‚æ•°æ ¡éªŒå’Œé¢„å¤„ç† ---
         if (!buffer.isValid() || radius <= 0) return;
 
         const float finalFillOpacity = fillColor.a * (1.0f / 255.0f);
@@ -53,24 +53,24 @@ namespace pa2d {
         const float halfEdgeStrokeWidth = edgeStrokeWidth * 0.5f;
         const float EPSILON = GEOMETRY_EPSILON;
 
-        // ½Ç¶È´¦Àí£º¹æ·¶»¯
+        // è§’åº¦å¤„ç†ï¼šè§„èŒƒåŒ–
         float startAngle = ((std::fmod(startAngleDeg, 360.0f)) * GEOMETRY_PI / 180.0f);
         float endAngle = ((std::fmod(endAngleDeg, 360.0f)) * GEOMETRY_PI / 180.0f);
 
-        // ´¦ÀíendAngle¿ÉÄÜĞ¡ÓÚstartAngleµÄÇé¿ö
+        // å¤„ç†endAngleå¯èƒ½å°äºstartAngleçš„æƒ…å†µ
         if (endAngleDeg < startAngleDeg) {
-            // Èç¹û½áÊø½Ç¶ÈĞ¡ÓÚ¿ªÊ¼½Ç¶È£¬¼ÓÉÏ360¶È
+            // å¦‚æœç»“æŸè§’åº¦å°äºå¼€å§‹è§’åº¦ï¼ŒåŠ ä¸Š360åº¦
             endAngle += 2.0f * GEOMETRY_PI;
         }
 
-        // È·±£½Ç¶È·¶Î§ºÏÀí
+        // ç¡®ä¿è§’åº¦èŒƒå›´åˆç†
         startAngle = std::fmod(startAngle, 2.0f * GEOMETRY_PI);
         if (startAngle < 0.0f) startAngle += 2.0f * GEOMETRY_PI;
 
         float angleDiff = endAngle - startAngle;
 
         if (angleDiff > 2.0f * GEOMETRY_PI - EPSILON) {
-            // Èç¹û½Ç¶È²î½Ó½ü2¦Ğ£¬ÉèÎªÍêÕûÔ²
+            // å¦‚æœè§’åº¦å·®æ¥è¿‘2Ï€ï¼Œè®¾ä¸ºå®Œæ•´åœ†
             angleDiff = 2.0f * GEOMETRY_PI;
         }
 
@@ -79,10 +79,10 @@ namespace pa2d {
             angleDiff = 2.0f * GEOMETRY_PI;
         }
 
-        // ¼ÆËã½áÊø½Ç¶È
+        // è®¡ç®—ç»“æŸè§’åº¦
         const float actualEndAngle = startAngle + angleDiff;
 
-        // --- 2. ±ß½ç¼ÆËãºÍ²Ã¼ô ---
+        // --- 2. è¾¹ç•Œè®¡ç®—å’Œè£å‰ª ---
         const float maxExt = radius + halfArcStrokeWidth + 1.0f;
 
         int minX = static_cast<int>(std::floor(cx - maxExt));
@@ -97,7 +97,7 @@ namespace pa2d {
 
         if (minX > maxX || minY > maxY) return;
 
-        // --- 3. SIMD ³£Á¿×¼±¸ ---
+        // --- 3. SIMD å¸¸é‡å‡†å¤‡ ---
         const __m256 cx_v = _mm256_set1_ps(cx);
         const __m256 cy_v = _mm256_set1_ps(cy);
         const __m256 radius_v = _mm256_set1_ps(radius);
@@ -107,13 +107,13 @@ namespace pa2d {
         const float edge_sdf_offset_f = halfArcStrokeWidth * 0.5f;
         const __m256 edge_sdf_offset_v = _mm256_set1_ps(edge_sdf_offset_f);
 
-        // ½Ç¶È³£Á¿
+        // è§’åº¦å¸¸é‡
         const __m256 start_cos_v = _mm256_set1_ps(std::cos(startAngle));
         const __m256 start_sin_v = _mm256_set1_ps(std::sin(startAngle));
         const __m256 end_cos_v = _mm256_set1_ps(std::cos(actualEndAngle));
         const __m256 end_sin_v = _mm256_set1_ps(std::sin(actualEndAngle));
 
-        // ÑÕÉ«³£Á¿
+        // é¢œè‰²å¸¸é‡
         const __m256 fillA_v = _mm256_set1_ps(finalFillOpacity);
         const __m256 strokeA_v = _mm256_set1_ps(finalStrokeOpacity);
         const __m256 fillR_v = _mm256_set1_ps(fillColor.r * (1.0f / 255.0f));
@@ -123,25 +123,25 @@ namespace pa2d {
         const __m256 strokeG_v = _mm256_set1_ps(strokeColor.g * (1.0f / 255.0f));
         const __m256 strokeB_v = _mm256_set1_ps(strokeColor.b * (1.0f / 255.0f));
 
-        // ¹âÏßSDFËùĞèµÄ½Ç¶È²î³£Á¿
+        // å…‰çº¿SDFæ‰€éœ€çš„è§’åº¦å·®å¸¸é‡
         const __m256 angleDiff_v = _mm256_set1_ps(angleDiff);
         const __m256 angleDiff_cos_v = _mm256_set1_ps(std::cos(angleDiff));
         const __m256 angleDiff_sin_v = _mm256_set1_ps(std::sin(angleDiff));
 
-        // SSE³£Á¿
+        // SSEå¸¸é‡
         const __m128 cx_sse = _mm_set1_ps(cx);
         const __m128 cy_sse = _mm_set1_ps(cy);
         const __m128 radius_sse = _mm_set1_ps(radius);
         const __m128 halfArcStrokeWidth_sse = _mm_set1_ps(halfArcStrokeWidth);
         const __m128 edge_sdf_offset_sse = _mm_set1_ps(edge_sdf_offset_f);
 
-        // SSE ½Ç¶È³£Á¿
+        // SSE è§’åº¦å¸¸é‡
         const __m128 start_cos_sse = _mm_set1_ps(std::cos(startAngle));
         const __m128 start_sin_sse = _mm_set1_ps(std::sin(startAngle));
         const __m128 end_cos_sse = _mm_set1_ps(std::cos(actualEndAngle));
         const __m128 end_sin_sse = _mm_set1_ps(std::sin(actualEndAngle));
 
-        // SSE ÑÕÉ«³£Á¿
+        // SSE é¢œè‰²å¸¸é‡
         const __m128 fillA_sse = _mm_set1_ps(finalFillOpacity);
         const __m128 strokeA_sse = _mm_set1_ps(finalStrokeOpacity);
         const __m128 fillR_sse = _mm_set1_ps(fillColor.r * (1.0f / 255.0f));
@@ -151,12 +151,12 @@ namespace pa2d {
         const __m128 strokeG_sse = _mm_set1_ps(strokeColor.g * (1.0f / 255.0f));
         const __m128 strokeB_sse = _mm_set1_ps(strokeColor.b * (1.0f / 255.0f));
 
-        // ¹âÏßSDFËùĞèµÄ½Ç¶È²î³£Á¿
+        // å…‰çº¿SDFæ‰€éœ€çš„è§’åº¦å·®å¸¸é‡
         const __m128 angleDiff_sse = _mm_set1_ps(angleDiff);
         const __m128 angleDiff_cos_sse = _mm_set1_ps(std::cos(angleDiff));
         const __m128 angleDiff_sin_sse = _mm_set1_ps(std::sin(angleDiff));
 
-        // --- 4. ×Ô¶¨Òå¾ø¶ÔÖµº¯Êı ---
+        // --- 4. è‡ªå®šä¹‰ç»å¯¹å€¼å‡½æ•° ---
         auto mm256_abs_ps = [](__m256 x) -> __m256 {
             __m256 sign_mask = _mm256_set1_ps(-0.0f);
             return _mm256_andnot_ps(sign_mask, x);
@@ -167,9 +167,9 @@ namespace pa2d {
             return _mm_andnot_ps(sign_mask, x);
         };
 
-        // --- 5. ĞŞÕıµÄ SDF º¯Êı ---
+        // --- 5. ä¿®æ­£çš„ SDF å‡½æ•° ---
 
-        // ** Ìî³ä SDF (AVX2) **
+        // ** å¡«å…… SDF (AVX2) **
         auto sector_sdf_avx2 = [&](__m256 dx, __m256 dy) -> __m256 {
             __m256 dist_sq = _mm256_add_ps(_mm256_mul_ps(dx, dx), _mm256_mul_ps(dy, dy));
             __m256 dist = _mm256_sqrt_ps(dist_sq);
@@ -177,25 +177,25 @@ namespace pa2d {
 
             if (isFullCircle) return circle_sdf;
 
-            // Ğı×ª×ø±êµ½ÆğÊ¼½Ç¶ÈÎª0
+            // æ—‹è½¬åæ ‡åˆ°èµ·å§‹è§’åº¦ä¸º0
             __m256 px_rot = _mm256_add_ps(_mm256_mul_ps(dx, start_cos_v), _mm256_mul_ps(dy, start_sin_v));
             __m256 py_rot = _mm256_sub_ps(_mm256_mul_ps(dy, start_cos_v), _mm256_mul_ps(dx, start_sin_v));
 
-            // ¼ÆËãÏà¶Ô½Ç¶È
+            // è®¡ç®—ç›¸å¯¹è§’åº¦
             __m256 angle = _mm256_atan2_ps(py_rot, px_rot);
 
-            // ¹æ·¶»¯½Ç¶Èµ½ [0, 2¦Ğ)
+            // è§„èŒƒåŒ–è§’åº¦åˆ° [0, 2Ï€)
             __m256 mask_neg = _mm256_cmp_ps(angle, ZERO_256, _CMP_LT_OQ);
             __m256 two_pi = _mm256_set1_ps(2.0f * GEOMETRY_PI);
             angle = _mm256_add_ps(angle, _mm256_and_ps(two_pi, mask_neg));
 
-            // ¼ì²éÊÇ·ñÔÚ½Ç¶È·¶Î§ÄÚ [0, angleDiff]
+            // æ£€æŸ¥æ˜¯å¦åœ¨è§’åº¦èŒƒå›´å†… [0, angleDiff]
             __m256 in_range = _mm256_and_ps(
                 _mm256_cmp_ps(angle, ZERO_256, _CMP_GE_OQ),
                 _mm256_cmp_ps(angle, _mm256_set1_ps(angleDiff), _CMP_LE_OQ)
             );
 
-            // ¼ÆËãµ½±ßÔµµÄ¾àÀë (ÓÃÓÚÉÈĞÎÍâ²¿)
+            // è®¡ç®—åˆ°è¾¹ç¼˜çš„è·ç¦» (ç”¨äºæ‰‡å½¢å¤–éƒ¨)
             __m256 dist_to_start = _mm256_mul_ps(dist, mm256_abs_ps(angle));
             __m256 dist_to_end = _mm256_mul_ps(dist, mm256_abs_ps(_mm256_sub_ps(angle, _mm256_set1_ps(angleDiff))));
             __m256 dist_to_edge = _mm256_min_ps(dist_to_start, dist_to_end);
@@ -205,17 +205,17 @@ namespace pa2d {
             return _mm256_blendv_ps(outside_sdf, circle_sdf, in_range);
         };
 
-        // ** »¡Ïß SDF (AVX2) **
+        // ** å¼§çº¿ SDF (AVX2) **
         auto arc_sdf_avx2 = [&](__m256 dx, __m256 dy) -> __m256 {
             if (!drawArc || isFullCircle) return _mm256_set1_ps(1000.0f);
 
             __m256 dist_sq = _mm256_add_ps(_mm256_mul_ps(dx, dx), _mm256_mul_ps(dy, dy));
             __m256 dist = _mm256_sqrt_ps(dist_sq);
 
-            // Ô²»¡µÄSDFÊÇµ½Ô²»·µÄ¾àÀë
+            // åœ†å¼§çš„SDFæ˜¯åˆ°åœ†ç¯çš„è·ç¦»
             __m256 arc_sdf = mm256_abs_ps(_mm256_sub_ps(dist, radius_v));
 
-            // Ê¹ÓÃÓëÌî³äSDFÏàÍ¬µÄĞı×ª·½·¨À´¼ì²é½Ç¶È
+            // ä½¿ç”¨ä¸å¡«å……SDFç›¸åŒçš„æ—‹è½¬æ–¹æ³•æ¥æ£€æŸ¥è§’åº¦
             __m256 px_rot = _mm256_add_ps(_mm256_mul_ps(dx, start_cos_v), _mm256_mul_ps(dy, start_sin_v));
             __m256 py_rot = _mm256_sub_ps(_mm256_mul_ps(dy, start_cos_v), _mm256_mul_ps(dx, start_sin_v));
             __m256 angle_rel = _mm256_atan2_ps(py_rot, px_rot);
@@ -224,25 +224,25 @@ namespace pa2d {
             __m256 two_pi = _mm256_set1_ps(2.0f * GEOMETRY_PI);
             angle_rel = _mm256_add_ps(angle_rel, _mm256_and_ps(two_pi, mask_neg));
 
-            // ¼ì²éÊÇ·ñÔÚ½Ç¶È·¶Î§ÄÚ [0, angleDiff]
+            // æ£€æŸ¥æ˜¯å¦åœ¨è§’åº¦èŒƒå›´å†… [0, angleDiff]
             __m256 in_angle_range = _mm256_and_ps(
                 _mm256_cmp_ps(angle_rel, ZERO_256, _CMP_GE_OQ),
                 _mm256_cmp_ps(angle_rel, _mm256_set1_ps(angleDiff), _CMP_LE_OQ)
             );
 
-            // ¶ÔÓÚ½Ç¶È·¶Î§ÍâµÄµã£¬·µ»Ø´óÖµ
+            // å¯¹äºè§’åº¦èŒƒå›´å¤–çš„ç‚¹ï¼Œè¿”å›å¤§å€¼
             return _mm256_blendv_ps(_mm256_set1_ps(1000.0f), arc_sdf, in_angle_range);
         };
 
-        // ** ¾¶Ïò±ß SDF (AVX2) **
+        // ** å¾„å‘è¾¹ SDF (AVX2) **
         auto radial_edges_sdf_avx2 = [&](__m256 dx, __m256 dy) -> __m256 {
             if (!drawRadialEdges || isFullCircle) return _mm256_set1_ps(1000.0f);
 
-            // --- 1. Ğı×ª×ø±ê ---
+            // --- 1. æ—‹è½¬åæ ‡ ---
             __m256 px_rot = _mm256_add_ps(_mm256_mul_ps(dx, start_cos_v), _mm256_mul_ps(dy, start_sin_v));
             __m256 py_rot = _mm256_sub_ps(_mm256_mul_ps(dy, start_cos_v), _mm256_mul_ps(dx, start_sin_v));
 
-            // --- 2. ¼ì²éÊÇ·ñÔÚÉÈĞÎ½ÇÄÚ²¿ ---
+            // --- 2. æ£€æŸ¥æ˜¯å¦åœ¨æ‰‡å½¢è§’å†…éƒ¨ ---
             __m256 angle_rel = _mm256_atan2_ps(py_rot, px_rot);
             __m256 mask_neg = _mm256_cmp_ps(angle_rel, ZERO_256, _CMP_LT_OQ);
             __m256 two_pi = _mm256_set1_ps(2.0f * GEOMETRY_PI);
@@ -253,15 +253,15 @@ namespace pa2d {
                 _mm256_cmp_ps(angle_rel, angleDiff_v, _CMP_LE_OQ)
             );
 
-            // --- 3. ¼ì²éÊÇ·ñÔÚ°ë¾¶·¶Î§ÄÚ ---
+            // --- 3. æ£€æŸ¥æ˜¯å¦åœ¨åŠå¾„èŒƒå›´å†… ---
             __m256 dist_sq = _mm256_add_ps(_mm256_mul_ps(dx, dx), _mm256_mul_ps(dy, dy));
             __m256 dist = _mm256_sqrt_ps(dist_sq);
             __m256 in_radius_range = _mm256_cmp_ps(dist, radius_v, _CMP_LE_OQ);
 
-            // ×éºÏÑÚÂë£º±ØĞëÔÚ½Ç¶ÈºÍ°ë¾¶ÄÚ²¿
+            // ç»„åˆæ©ç ï¼šå¿…é¡»åœ¨è§’åº¦å’ŒåŠå¾„å†…éƒ¨
             __m256 valid_edge = _mm256_and_ps(in_angle_range, in_radius_range);
 
-            // --- 4. ¼ÆËãµ½±ßÔµ¹âÏßµÄSDF ---
+            // --- 4. è®¡ç®—åˆ°è¾¹ç¼˜å…‰çº¿çš„SDF ---
             __m256 dot_p_v_start_rot = px_rot;
             __m256 dist_to_start_line_rot = mm256_abs_ps(py_rot);
             __m256 behind_start_rot = _mm256_cmp_ps(dot_p_v_start_rot, ZERO_256, _CMP_LT_OQ);
@@ -280,16 +280,16 @@ namespace pa2d {
             __m256 behind_end_rot = _mm256_cmp_ps(dot_p_v_end_rot, ZERO_256, _CMP_LT_OQ);
             __m256 sdf_end_ray_rot = _mm256_blendv_ps(dist_to_end_line_rot, dist, behind_end_rot);
 
-            // Á½¸ö¹âÏßSDFµÄ×îĞ¡Öµ
+            // ä¸¤ä¸ªå…‰çº¿SDFçš„æœ€å°å€¼
             __m256 dist_to_edges = _mm256_min_ps(sdf_start_ray_rot, sdf_end_ray_rot);
 
             __m256 modified_dist_to_edges = _mm256_sub_ps(dist_to_edges, edge_sdf_offset_v);
 
-            // --- 5. »ìºÏ ---
+            // --- 5. æ··åˆ ---
             return _mm256_blendv_ps(_mm256_set1_ps(1000.0f), modified_dist_to_edges, valid_edge);
         };
 
-        // ** ×éºÏÃè±ß SDF (AVX2) **
+        // ** ç»„åˆæè¾¹ SDF (AVX2) **
         auto combined_stroke_sdf_avx2 = [&](__m256 dx, __m256 dy) -> __m256 {
             if (!drawStroke) return _mm256_set1_ps(1000.0f);
 
@@ -304,11 +304,11 @@ namespace pa2d {
                 edges_sdf = radial_edges_sdf_avx2(dx, dy);
             }
 
-            // È¡×îĞ¡µÄSDFÖµ£¨×î½Ó½üÃè±ßµÄ¾àÀë£©
+            // å–æœ€å°çš„SDFå€¼ï¼ˆæœ€æ¥è¿‘æè¾¹çš„è·ç¦»ï¼‰
             return _mm256_min_ps(arc_sdf, edges_sdf);
         };
 
-        // ** Ìî³ä SDF (SSE) **
+        // ** å¡«å…… SDF (SSE) **
         auto sector_sdf_sse = [&](__m128 dx, __m128 dy) -> __m128 {
             __m128 dist_sq = _mm_add_ps(_mm_mul_ps(dx, dx), _mm_mul_ps(dy, dy));
             __m128 dist = _mm_sqrt_ps(dist_sq);
@@ -316,25 +316,25 @@ namespace pa2d {
 
             if (isFullCircle) return circle_sdf;
 
-            // Ğı×ªµ½ÆğÊ¼½Ç¶ÈÎª0
+            // æ—‹è½¬åˆ°èµ·å§‹è§’åº¦ä¸º0
             __m128 px_rot = _mm_add_ps(_mm_mul_ps(dx, start_cos_sse), _mm_mul_ps(dy, start_sin_sse));
             __m128 py_rot = _mm_sub_ps(_mm_mul_ps(dy, start_cos_sse), _mm_mul_ps(dx, start_sin_sse));
 
-            // ¼ÆËã½Ç¶È
+            // è®¡ç®—è§’åº¦
             __m128 angle = _mm_atan2_ps(py_rot, px_rot);
 
-            // ¹æ·¶»¯½Ç¶È
+            // è§„èŒƒåŒ–è§’åº¦
             __m128 mask_neg = _mm_cmplt_ps(angle, ZERO_128);
             __m128 two_pi = _mm_set1_ps(2.0f * GEOMETRY_PI);
             angle = _mm_add_ps(angle, _mm_and_ps(two_pi, mask_neg));
 
-            // ¼ì²éÊÇ·ñÔÚ½Ç¶È·¶Î§ÄÚ [0, angleDiff]
+            // æ£€æŸ¥æ˜¯å¦åœ¨è§’åº¦èŒƒå›´å†… [0, angleDiff]
             __m128 in_range = _mm_and_ps(
                 _mm_cmpge_ps(angle, ZERO_128),
                 _mm_cmple_ps(angle, _mm_set1_ps(angleDiff))
             );
 
-            // ¼ÆËãµ½±ßÔµµÄ¾àÀë
+            // è®¡ç®—åˆ°è¾¹ç¼˜çš„è·ç¦»
             __m128 dist_to_start = _mm_mul_ps(dist, mm_abs_ps(angle));
             __m128 dist_to_end = _mm_mul_ps(dist, mm_abs_ps(_mm_sub_ps(angle, _mm_set1_ps(angleDiff))));
             __m128 dist_to_edge = _mm_min_ps(dist_to_start, dist_to_end);
@@ -347,7 +347,7 @@ namespace pa2d {
             );
         };
 
-        // ** »¡Ïß SDF (SSE) **
+        // ** å¼§çº¿ SDF (SSE) **
         auto arc_sdf_sse = [&](__m128 dx, __m128 dy) -> __m128 {
             if (!drawArc || isFullCircle) return _mm_set1_ps(1000.0f);
 
@@ -355,7 +355,7 @@ namespace pa2d {
             __m128 dist = _mm_sqrt_ps(dist_sq);
             __m128 arc_sdf = mm_abs_ps(_mm_sub_ps(dist, radius_sse));
 
-            // Ê¹ÓÃĞı×ª·½·¨¼ì²é½Ç¶È
+            // ä½¿ç”¨æ—‹è½¬æ–¹æ³•æ£€æŸ¥è§’åº¦
             __m128 px_rot = _mm_add_ps(_mm_mul_ps(dx, start_cos_sse), _mm_mul_ps(dy, start_sin_sse));
             __m128 py_rot = _mm_sub_ps(_mm_mul_ps(dy, start_cos_sse), _mm_mul_ps(dx, start_sin_sse));
             __m128 angle_rel = _mm_atan2_ps(py_rot, px_rot);
@@ -375,15 +375,15 @@ namespace pa2d {
             );
         };
 
-        // ** ¾¶Ïò±ß SDF (SSE) **
+        // ** å¾„å‘è¾¹ SDF (SSE) **
         auto radial_edges_sdf_sse = [&](__m128 dx, __m128 dy) -> __m128 {
             if (!drawRadialEdges || isFullCircle) return _mm_set1_ps(1000.0f);
 
-            // --- 1. Ğı×ª×ø±ê ---
+            // --- 1. æ—‹è½¬åæ ‡ ---
             __m128 px_rot = _mm_add_ps(_mm_mul_ps(dx, start_cos_sse), _mm_mul_ps(dy, start_sin_sse));
             __m128 py_rot = _mm_sub_ps(_mm_mul_ps(dy, start_cos_sse), _mm_mul_ps(dx, start_sin_sse));
 
-            // --- 2. ¼ì²éÊÇ·ñÔÚÉÈĞÎ½ÇÄÚ²¿ ---
+            // --- 2. æ£€æŸ¥æ˜¯å¦åœ¨æ‰‡å½¢è§’å†…éƒ¨ ---
             __m128 angle_rel = _mm_atan2_ps(py_rot, px_rot);
             __m128 mask_neg = _mm_cmplt_ps(angle_rel, ZERO_128);
             __m128 two_pi = _mm_set1_ps(2.0f * GEOMETRY_PI);
@@ -394,15 +394,15 @@ namespace pa2d {
                 _mm_cmple_ps(angle_rel, angleDiff_sse)
             );
 
-            // --- 3. ¼ì²éÊÇ·ñÔÚ°ë¾¶·¶Î§ÄÚ ---
+            // --- 3. æ£€æŸ¥æ˜¯å¦åœ¨åŠå¾„èŒƒå›´å†… ---
             __m128 dist_sq = _mm_add_ps(_mm_mul_ps(dx, dx), _mm_mul_ps(dy, dy));
             __m128 dist = _mm_sqrt_ps(dist_sq);
             __m128 in_radius_range = _mm_cmple_ps(dist, radius_sse);
 
-            // ×éºÏÑÚÂë
+            // ç»„åˆæ©ç 
             __m128 valid_edge = _mm_and_ps(in_angle_range, in_radius_range);
 
-            // --- 4. ¼ÆËãµ½±ßÔµ¹âÏßµÄSDF ---
+            // --- 4. è®¡ç®—åˆ°è¾¹ç¼˜å…‰çº¿çš„SDF ---
             __m128 dot_p_v_start_rot = px_rot;
             __m128 dist_to_start_line_rot = mm_abs_ps(py_rot);
             __m128 behind_start_rot = _mm_cmplt_ps(dot_p_v_start_rot, ZERO_128);
@@ -427,19 +427,19 @@ namespace pa2d {
                 _mm_andnot_ps(behind_end_rot, dist_to_end_line_rot)
             );
 
-            // Á½¸ö¹âÏßSDFµÄ×îĞ¡Öµ
+            // ä¸¤ä¸ªå…‰çº¿SDFçš„æœ€å°å€¼
             __m128 dist_to_edges = _mm_min_ps(sdf_start_ray_rot, sdf_end_ray_rot);
 
             __m128 modified_dist_to_edges = _mm_sub_ps(dist_to_edges, edge_sdf_offset_sse);
 
-            // --- 5. »ìºÏ ---
+            // --- 5. æ··åˆ ---
             return _mm_or_ps(
                 _mm_and_ps(modified_dist_to_edges, valid_edge),
                 _mm_andnot_ps(valid_edge, _mm_set1_ps(1000.0f))
             );
         };
 
-        // ** ×éºÏÃè±ß SDF (SSE) **
+        // ** ç»„åˆæè¾¹ SDF (SSE) **
         auto combined_stroke_sdf_sse = [&](__m128 dx, __m128 dy) -> __m128 {
             if (!drawStroke) return _mm_set1_ps(1000.0f);
 
@@ -457,7 +457,7 @@ namespace pa2d {
             return _mm_min_ps(arc_sdf, edges_sdf);
         };
 
-        // ** ±êÁ¿°æ±¾ **
+        // ** æ ‡é‡ç‰ˆæœ¬ **
         auto sector_sdf_scalar = [&](float dx, float dy) -> float {
             float dist = std::sqrt(dx * dx + dy * dy);
             float circle_sdf = dist - radius;
@@ -489,14 +489,14 @@ namespace pa2d {
             }
             };
 
-        // ** ±êÁ¿»¡Ïß SDF **
+        // ** æ ‡é‡å¼§çº¿ SDF **
         auto arc_sdf_scalar = [&](float dx, float dy) -> float {
             if (!drawArc || isFullCircle) return 1000.0f;
 
             float dist = std::sqrt(dx * dx + dy * dy);
             float arc_sdf = std::abs(dist - radius);
 
-            // Ê¹ÓÃĞı×ª·½·¨¼ì²é½Ç¶È
+            // ä½¿ç”¨æ—‹è½¬æ–¹æ³•æ£€æŸ¥è§’åº¦
             float px_rot = dx * std::cos(startAngle) + dy * std::sin(startAngle);
             float py_rot = dy * std::cos(startAngle) - dx * std::sin(startAngle);
             float angle_rel = std::atan2(py_rot, px_rot);
@@ -507,32 +507,32 @@ namespace pa2d {
             return in_angle_range ? arc_sdf : 1000.0f;
             };
 
-        // ** ±êÁ¿¾¶Ïò±ß SDF **
+        // ** æ ‡é‡å¾„å‘è¾¹ SDF **
         auto radial_edges_sdf_scalar = [&](float dx, float dy) -> float {
             if (!drawRadialEdges || isFullCircle) return 1000.0f;
 
-            // --- 1. Ğı×ª×ø±ê ---
+            // --- 1. æ—‹è½¬åæ ‡ ---
             const float s_cos = std::cos(startAngle);
             const float s_sin = std::sin(startAngle);
             float px_rot = dx * s_cos + dy * s_sin;
             float py_rot = dy * s_cos - dx * s_sin;
 
-            // --- 2. ¼ì²éÊÇ·ñÔÚÉÈĞÎ½ÇÄÚ²¿ ---
+            // --- 2. æ£€æŸ¥æ˜¯å¦åœ¨æ‰‡å½¢è§’å†…éƒ¨ ---
             float angle_rel = std::atan2(py_rot, px_rot);
             if (angle_rel < 0.0f) angle_rel += 2.0f * GEOMETRY_PI;
 
             bool in_angle_range = (angle_rel >= -EPSILON && angle_rel <= angleDiff + EPSILON);
 
-            // --- 3. ¼ì²éÊÇ·ñÔÚ°ë¾¶·¶Î§ÄÚ ---
+            // --- 3. æ£€æŸ¥æ˜¯å¦åœ¨åŠå¾„èŒƒå›´å†… ---
             float dist = std::sqrt(dx * dx + dy * dy);
             bool in_radius_range = (dist <= radius + EPSILON);
 
-            // ×éºÏÑÚÂë
+            // ç»„åˆæ©ç 
             if (!in_angle_range || !in_radius_range) {
                 return 1000.0f;
             }
 
-            // --- 4. ¼ÆËãµ½±ßÔµ¹âÏßµÄSDF ---
+            // --- 4. è®¡ç®—åˆ°è¾¹ç¼˜å…‰çº¿çš„SDF ---
             float dot_p_v_start_rot = px_rot;
             float dist_to_start_line_rot = std::abs(py_rot);
             float sdf_start_ray_rot = (dot_p_v_start_rot < 0.0f) ? dist : dist_to_start_line_rot;
@@ -544,7 +544,7 @@ namespace pa2d {
             float dist_to_end_line_rot = std::abs(px_rot * (-a_sin) + py_rot * a_cos);
             float sdf_end_ray_rot = (dot_p_v_end_rot < 0.0f) ? dist : dist_to_end_line_rot;
 
-            // Á½¸ö¹âÏßSDFµÄ×îĞ¡Öµ
+            // ä¸¤ä¸ªå…‰çº¿SDFçš„æœ€å°å€¼
             float dist_to_edges = std::min(sdf_start_ray_rot, sdf_end_ray_rot);
 
             return dist_to_edges - edge_sdf_offset_f;
@@ -567,7 +567,7 @@ namespace pa2d {
             return std::min(arc_sdf, edges_sdf);
             };
 
-        // --- 6. Ö÷»æÖÆÑ­»· ---
+        // --- 6. ä¸»ç»˜åˆ¶å¾ªç¯ ---
         for (int py = minY; py <= maxY; ++py) {
             const float fy = static_cast<float>(py) + 0.5f;
             pa2d::Color* row = &buffer.at(0, py);
@@ -577,7 +577,7 @@ namespace pa2d {
 
             int px = minX;
 
-            // AVX2´¦Àí (8ÏñËØ)
+            // AVX2å¤„ç† (8åƒç´ )
             for (; px <= maxX - 7; px += 8) {
                 __m256i xBase = _mm256_setr_epi32(px, px + 1, px + 2, px + 3, px + 4, px + 5, px + 6, px + 7);
                 __m256 px_v = _mm256_add_ps(_mm256_cvtepi32_ps(xBase), HALF_PIXEL_256);
@@ -585,11 +585,11 @@ namespace pa2d {
                 __m256 dx = _mm256_sub_ps(px_v, cx_v);
                 __m256 dy = _mm256_sub_ps(py_v, cy_v);
 
-                // ¼ÆËãSDF
+                // è®¡ç®—SDF
                 __m256 sdf_fill = sector_sdf_avx2(dx, dy);
                 __m256 sdf_stroke = combined_stroke_sdf_avx2(dx, dy);
 
-                // Ìî³ä¼ÆËã
+                // å¡«å……è®¡ç®—
                 __m256 fill_alpha = ZERO_256;
                 if (drawFill) {
                     __m256 t = _mm256_div_ps(_mm256_sub_ps(ANTIALIAS_RANGE_256, sdf_fill), ANTIALIAS_RANGE_256);
@@ -599,7 +599,7 @@ namespace pa2d {
 
                 __m256 stroke_alpha = ZERO_256;
                 if (drawStroke) {
-                    // Í³Ò»µÄÓĞĞ§°ë¿í¶È
+                    // ç»Ÿä¸€çš„æœ‰æ•ˆåŠå®½åº¦
                     __m256 effective_half_stroke_width = halfArcStrokeWidth_v;
 
                     __m256 t_stroke = _mm256_div_ps(_mm256_sub_ps(effective_half_stroke_width, sdf_stroke), ANTIALIAS_RANGE_256);
@@ -611,28 +611,28 @@ namespace pa2d {
                 __m256 final_r, final_g, final_b;
 
                 if (mode_stroke_over_fill) {
-                    // »ìºÏÂß¼­: A_new = A_stroke + A_fill * (1 - A_stroke)
+                    // æ··åˆé€»è¾‘: A_new = A_stroke + A_fill * (1 - A_stroke)
                     // C_new = (C_stroke * A_stroke + C_fill * A_fill * (1 - A_stroke)) / A_new
                     __m256 one_minus_stroke = _mm256_sub_ps(ONE_256, stroke_alpha);
                     __m256 fill_contribution_alpha = _mm256_mul_ps(fill_alpha, one_minus_stroke);
                     final_alpha = _mm256_add_ps(stroke_alpha, fill_contribution_alpha);
 
-                    // C_stroke * A_stroke: Ãè±ßÏñËØ¶Ô×îÖÕÑÕÉ«µÄ¹±Ï× (ÒÑÔ¤³Ë)
+                    // C_stroke * A_stroke: æè¾¹åƒç´ å¯¹æœ€ç»ˆé¢œè‰²çš„è´¡çŒ® (å·²é¢„ä¹˜)
                     __m256 stroke_premult_r = _mm256_mul_ps(strokeR_v, stroke_alpha);
                     __m256 stroke_premult_g = _mm256_mul_ps(strokeG_v, stroke_alpha);
                     __m256 stroke_premult_b = _mm256_mul_ps(strokeB_v, stroke_alpha);
 
-                    // C_fill * A_fill * (1 - A_stroke): Ìî³äÏñËØ¶Ô×îÖÕÑÕÉ«µÄ¹±Ï× (ÒÑÔ¤³Ë)
+                    // C_fill * A_fill * (1 - A_stroke): å¡«å……åƒç´ å¯¹æœ€ç»ˆé¢œè‰²çš„è´¡çŒ® (å·²é¢„ä¹˜)
                     __m256 fill_premult_r = _mm256_mul_ps(fillR_v, fill_contribution_alpha);
                     __m256 fill_premult_g = _mm256_mul_ps(fillG_v, fill_contribution_alpha);
                     __m256 fill_premult_b = _mm256_mul_ps(fillB_v, fill_contribution_alpha);
 
-                    // ×ÜÑÕÉ«¹±Ï× (Ô¤³Ë)
+                    // æ€»é¢œè‰²è´¡çŒ® (é¢„ä¹˜)
                     __m256 total_premult_r = _mm256_add_ps(stroke_premult_r, fill_premult_r);
                     __m256 total_premult_g = _mm256_add_ps(stroke_premult_g, fill_premult_g);
                     __m256 total_premult_b = _mm256_add_ps(stroke_premult_b, fill_premult_b);
 
-                    // ½â³ıÔ¤³Ë: C_new = C_premult / A_new
+                    // è§£é™¤é¢„ä¹˜: C_new = C_premult / A_new
                     __m256 final_alpha_recip = _mm256_div_ps(ONE_256, final_alpha);
 
                     final_r = _mm256_mul_ps(total_premult_r, final_alpha_recip);
@@ -646,14 +646,14 @@ namespace pa2d {
                     final_b = strokeB_v;
                 }
                 else {
-                    // ½öÌî³äÄ£Ê½
+                    // ä»…å¡«å……æ¨¡å¼
                     final_alpha = fill_alpha;
                     final_r = fillR_v;
                     final_g = fillG_v;
                     final_b = fillB_v;
                 }
 
-                // Ğ´ÈëÏñËØ
+                // å†™å…¥åƒç´ 
                 __m256 mask = _mm256_cmp_ps(final_alpha, ZERO_256, _CMP_GT_OQ);
                 if (!_mm256_testz_ps(mask, mask)) {
                     __m256i dest = _mm256_loadu_si256((__m256i*) & row[px]);
@@ -663,7 +663,7 @@ namespace pa2d {
                 }
             }
 
-            // SSE´¦Àí (4ÏñËØ)
+            // SSEå¤„ç† (4åƒç´ )
             for (; px <= maxX - 3; px += 4) {
                 __m128i xBase = _mm_setr_epi32(px, px + 1, px + 2, px + 3);
                 __m128 px_v_sse = _mm_add_ps(_mm_cvtepi32_ps(xBase), HALF_PIXEL_128);
@@ -671,11 +671,11 @@ namespace pa2d {
                 __m128 dx = _mm_sub_ps(px_v_sse, cx_sse);
                 __m128 dy = _mm_sub_ps(py_v_sse, cy_sse);
 
-                // ¼ÆËãSDF
+                // è®¡ç®—SDF
                 __m128 sdf_fill = sector_sdf_sse(dx, dy);
                 __m128 sdf_stroke = combined_stroke_sdf_sse(dx, dy);
 
-                // Ìî³ä¼ÆËã
+                // å¡«å……è®¡ç®—
                 __m128 fill_alpha = ZERO_128;
                 if (drawFill) {
                     __m128 t = _mm_div_ps(_mm_sub_ps(ANTIALIAS_RANGE_128, sdf_fill), ANTIALIAS_RANGE_128);
@@ -685,7 +685,7 @@ namespace pa2d {
 
                 __m128 stroke_alpha = ZERO_128;
                 if (drawStroke) {
-                    // Í³Ò»µÄÓĞĞ§°ë¿í¶È
+                    // ç»Ÿä¸€çš„æœ‰æ•ˆåŠå®½åº¦
                     __m128 effective_half_stroke_width = halfArcStrokeWidth_sse;
 
                     __m128 t_stroke = _mm_div_ps(_mm_sub_ps(effective_half_stroke_width, sdf_stroke), ANTIALIAS_RANGE_128);
@@ -701,7 +701,7 @@ namespace pa2d {
                     __m128 fill_contribution_alpha = _mm_mul_ps(fill_alpha, one_minus_stroke);
                     final_alpha = _mm_add_ps(stroke_alpha, fill_contribution_alpha);
 
-                    // ÑÕÉ«Ô¤³Ë
+                    // é¢œè‰²é¢„ä¹˜
                     __m128 stroke_premult_r = _mm_mul_ps(strokeR_sse, stroke_alpha);
                     __m128 stroke_premult_g = _mm_mul_ps(strokeG_sse, stroke_alpha);
                     __m128 stroke_premult_b = _mm_mul_ps(strokeB_sse, stroke_alpha);
@@ -713,7 +713,7 @@ namespace pa2d {
                     __m128 total_premult_g = _mm_add_ps(stroke_premult_g, fill_premult_g);
                     __m128 total_premult_b = _mm_add_ps(stroke_premult_b, fill_premult_b);
 
-                    // ½â³ıÔ¤³Ë
+                    // è§£é™¤é¢„ä¹˜
                     __m128 final_alpha_recip = _mm_div_ps(ONE_128, final_alpha);
 
                     final_r = _mm_mul_ps(total_premult_r, final_alpha_recip);
@@ -733,7 +733,7 @@ namespace pa2d {
                     final_b = fillB_sse;
                 }
 
-                // Ğ´ÈëÏñËØ
+                // å†™å…¥åƒç´ 
                 __m128 mask = _mm_cmpgt_ps(final_alpha, ZERO_128);
                 if (_mm_movemask_ps(mask)) {
                     __m128i dest = _mm_loadu_si128((__m128i*) & row[px]);
@@ -743,17 +743,17 @@ namespace pa2d {
                 }
             }
 
-            // ±êÁ¿ÊÕÎ²´¦Àí
+            // æ ‡é‡æ”¶å°¾å¤„ç†
             for (; px <= maxX; ++px) {
                 const float fx = static_cast<float>(px) + 0.5f;
                 float dx = fx - cx;
                 float dy = fy - cy;
 
-                // ¼ÆËãSDF
+                // è®¡ç®—SDF
                 float sdf_fill = sector_sdf_scalar(dx, dy);
                 float sdf_stroke = combined_stroke_sdf_scalar(dx, dy);
 
-                // Ìî³äalpha
+                // å¡«å……alpha
                 float fill_alpha = 0.0f;
                 if (drawFill) {
                     float t = (1.0f - sdf_fill) / 1.0f;
@@ -763,7 +763,7 @@ namespace pa2d {
 
                 float stroke_alpha = 0.0f;
                 if (drawStroke) {
-                    // Í³Ò»µÄÓĞĞ§°ë¿í¶È
+                    // ç»Ÿä¸€çš„æœ‰æ•ˆåŠå®½åº¦
                     float effective_half_stroke_width = halfArcStrokeWidth;
 
                     float t_stroke = (effective_half_stroke_width - sdf_stroke) / 1.0f;
@@ -780,12 +780,12 @@ namespace pa2d {
                         float final_alpha = stroke_alpha + fill_contribution_alpha;
 
                         if (final_alpha > 0.0f) {
-                            // Ô¤³ËÑÕÉ«
+                            // é¢„ä¹˜é¢œè‰²
                             float pre_r = strokeColor.r * stroke_alpha + fillColor.r * fill_contribution_alpha;
                             float pre_g = strokeColor.g * stroke_alpha + fillColor.g * fill_contribution_alpha;
                             float pre_b = strokeColor.b * stroke_alpha + fillColor.b * fill_contribution_alpha;
 
-                            // ½â³ıÔ¤³Ë
+                            // è§£é™¤é¢„ä¹˜
                             srcColor.r = static_cast<uint8_t>(std::min(255.0f, pre_r / final_alpha));
                             srcColor.g = static_cast<uint8_t>(std::min(255.0f, pre_g / final_alpha));
                             srcColor.b = static_cast<uint8_t>(std::min(255.0f, pre_b / final_alpha));
@@ -799,7 +799,7 @@ namespace pa2d {
                         srcColor.a = static_cast<uint8_t>(std::min(255.0f, stroke_alpha * 255.0f));
                     }
                     else {
-                        // ½öÌî³äÄ£Ê½
+                        // ä»…å¡«å……æ¨¡å¼
                         srcColor.r = fillColor.r;
                         srcColor.g = fillColor.g;
                         srcColor.b = fillColor.b;

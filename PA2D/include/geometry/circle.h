@@ -1,4 +1,4 @@
-#pragma once
+ï»¿#pragma once
 #include "shape.h"
 #include "point.h"
 #ifndef CIRCLE_H
@@ -14,21 +14,21 @@ namespace pa2d {
         Circle(float centerX, float centerY, float radius);
         Circle(const Point& center, float radius);
 
-        // ÊôĞÔÉèÖÃ
+        // å±æ€§è®¾ç½®
         Circle& x(float x);
         Circle& y(float y);
         Circle& center(const Point& center);
         Circle& center(float x, float y);
         Circle& radius(float radius);
 
-        // ÊôĞÔ»ñÈ¡
+        // å±æ€§è·å–
         float x() const;
         float y() const;
         Point center() const;
         Point& center();
         float radius() const;
 
-        // ±ä»»·½·¨
+        // å˜æ¢æ–¹æ³•
         virtual Circle& translate(float dx, float dy) override;
         virtual Circle& translate(Point delta) override;
         virtual Circle& scale(float factor) override;
@@ -40,12 +40,12 @@ namespace pa2d {
         virtual Circle& rotate(float angleDegrees) override;
         virtual Circle& rotateOnSelf(float angleDegrees) override;
 
-        // ¼¸ºÎ¼ÆËã
+        // å‡ ä½•è®¡ç®—
         virtual bool contains(Point point) const override;
         virtual Rect getBoundingBox() const override;
         virtual Point getCenter() const override;
 
-        // ×ª»»ÔËËã·û
+        // è½¬æ¢è¿ç®—ç¬¦
         operator Point() const;
     };
 }

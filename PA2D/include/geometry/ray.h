@@ -1,4 +1,4 @@
-#pragma once
+ï»¿#pragma once
 #include "shape.h"
 #include "point.h"
 #include <vector>
@@ -15,7 +15,7 @@ namespace pa2d {
         Ray(const Point& start, const Point& end);
         Ray(const Point& start, float length = 0.0f, float angle = 0.0f);
 
-        // ¶Ëµã²Ù×÷
+        // ç«¯ç‚¹æ“ä½œ
         Ray& start(float x, float y);
         Ray& start(const Point& start);
         Ray& end(float x, float y);
@@ -23,7 +23,7 @@ namespace pa2d {
         Point start() const;
         Point end() const;
 
-        // ÉäÏßÌØÓĞ²Ù×÷
+        // å°„çº¿ç‰¹æœ‰æ“ä½œ
         Ray& angle(float angle);
         float angle() const;
         Ray& length(float length);
@@ -32,7 +32,7 @@ namespace pa2d {
         Ray& stretch(float factor);
         Ray& spin(float angle);
 
-        // ±ä»»·½·¨
+        // å˜æ¢æ–¹æ³•
         virtual Ray& translate(float dx, float dy) override;
         virtual Ray& translate(Point delta) override;
         virtual Ray& scale(float factor) override;
@@ -44,12 +44,12 @@ namespace pa2d {
         virtual Ray& rotate(float angleDegrees) override;
         virtual Ray& rotateOnSelf(float angleDegrees) override;
 
-        // ¼¸ºÎ¼ÆËã
+        // å‡ ä½•è®¡ç®—
         virtual bool contains(Point point) const override;
         virtual Rect getBoundingBox() const override;
         virtual Point getCenter() const override;
 
-        // ×ª»»ÔËËã·û
+        // è½¬æ¢è¿ç®—ç¬¦
         operator std::vector<Point>() const;
     };
 }

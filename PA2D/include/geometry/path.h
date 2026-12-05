@@ -1,4 +1,4 @@
-#pragma once
+ï»¿#pragma once
 #include "point.h"
 #include <vector>
 #ifndef PATH_H
@@ -15,7 +15,7 @@ namespace pa2d {
             Builder(Builder&&) = default;
             Builder& operator=(Builder&&) = default;
 
-            // ¹¹½¨·½·¨
+            // æ„å»ºæ–¹æ³•
             Builder move(float dx, float dy) &&;
             Builder moveTo(float x, float y) &&;
             Builder translate(float dx, float dy) &&;
@@ -27,7 +27,7 @@ namespace pa2d {
             Builder rotate(float angleDegrees, float centerX, float centerY) &&;
             Builder rotateOnSelf(float angleDegrees) &&;
 
-            // ×ª»»Îª¾ßÌåĞÎ×´
+            // è½¬æ¢ä¸ºå…·ä½“å½¢çŠ¶
             template<typename T>
             T to() && {
                 return T(std::move(points_));

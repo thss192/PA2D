@@ -1,4 +1,4 @@
-#include"../include/draw.h"
+ï»¿#include"../include/draw.h"
 #include <cfloat>
 #include"internal/blend_utils.h"
 
@@ -6,17 +6,17 @@ using namespace pa2d::utils;
 using namespace pa2d::utils::simd;
 
 namespace pa2d {
-    // Ô¤¼ÆËãµÄ±ßÊı¾İ½á¹¹£¬¶ÔÆëÒÔÓÅ»¯¼ÓÔØ
+    // é¢„è®¡ç®—çš„è¾¹æ•°æ®ç»“æ„ï¼Œå¯¹é½ä»¥ä¼˜åŒ–åŠ è½½
     struct EdgeParams {
         float ax, ay;
         float dx, dy;
         float invLenSq; // 1.0 / (dx*dx + dy*dy)
 
-        // ÉäÏß·¨Ïà¹Ø²ÎÊı
+        // å°„çº¿æ³•ç›¸å…³å‚æ•°
         float yMin, yMax;
-        float xOfYMin;    // yMin ¶ÔÓ¦µÄ x ×ø±ê
-        float invSlope;   // (x2 - x1) / (y2 - y1)£¬ÓÃÓÚ¿ìËÙ¼ÆËã½»µã X
-        bool  isHorizontal; // ÊÇ·ñË®Æ½Ïß
+        float xOfYMin;    // yMin å¯¹åº”çš„ x åæ ‡
+        float invSlope;   // (x2 - x1) / (y2 - y1)ï¼Œç”¨äºå¿«é€Ÿè®¡ç®—äº¤ç‚¹ X
+        bool  isHorizontal; // æ˜¯å¦æ°´å¹³çº¿
     };
 
 
@@ -29,7 +29,7 @@ namespace pa2d {
     ) {
         if (!buffer.isValid() || vertices.size() < 3) return;
 
-        // 1. ÑÕÉ«Óë²»Í¸Ã÷¶ÈÔ¤´¦Àí
+        // 1. é¢œè‰²ä¸ä¸é€æ˜åº¦é¢„å¤„ç†
         const float finalFillOpacity = fillColor.a * (1.0f / 255.0f);
         const float finalStrokeOpacity = strokeColor.a * (1.0f / 255.0f);
         const bool drawFill = (finalFillOpacity > 0.0f);
@@ -39,7 +39,7 @@ namespace pa2d {
         const bool mode_stroke_over_fill = drawStroke && drawFill;
         const bool mode_only_stroke = drawStroke && !drawFill;
 
-        // 2. ¼¸ºÎ²ÎÊıÓë°üÎ§ºĞ
+        // 2. å‡ ä½•å‚æ•°ä¸åŒ…å›´ç›’
         const float halfStrokeWidth = strokeWidth == 0 ? 0 : (strokeWidth + 1.0) * 0.5f;
         const float maxExt = halfStrokeWidth + 1.0f;
 
@@ -47,7 +47,7 @@ namespace pa2d {
         pa2d::Point maxPt = vertices[0];
         size_t n = vertices.size();
 
-        // 3. Ô¤¼ÆËãËùÓĞ±ß²ÎÊı (¹Ø¼üÓÅ»¯)
+        // 3. é¢„è®¡ç®—æ‰€æœ‰è¾¹å‚æ•° (å…³é”®ä¼˜åŒ–)
         std::vector<EdgeParams> edges;
         edges.reserve(n);
 
@@ -65,7 +65,7 @@ namespace pa2d {
             float lenSq = e.dx * e.dx + e.dy * e.dy;
             e.invLenSq = (lenSq > GEOMETRY_EPSILON) ? (1.0f / lenSq) : 0.0f;
 
-            // ÉäÏß·¨Ô¤´¦Àí
+            // å°„çº¿æ³•é¢„å¤„ç†
             e.isHorizontal = (std::abs(e.dy) < GEOMETRY_EPSILON);
             if (p1.y < p2.y) {
                 e.yMin = p1.y; e.yMax = p2.y; e.xOfYMin = p1.x;
@@ -73,7 +73,7 @@ namespace pa2d {
             else {
                 e.yMin = p2.y; e.yMax = p1.y; e.xOfYMin = p2.x;
             }
-            e.invSlope = e.isHorizontal ? 0.0f : (e.dx / e.dy); // Ë®Æ½Ïß²»»á´¥·¢Ïà½»Âß¼­£¬invSlope ÉèÎª0°²È«
+            e.invSlope = e.isHorizontal ? 0.0f : (e.dx / e.dy); // æ°´å¹³çº¿ä¸ä¼šè§¦å‘ç›¸äº¤é€»è¾‘ï¼ŒinvSlope è®¾ä¸º0å®‰å…¨
 
             edges.push_back(e);
         }
@@ -85,13 +85,13 @@ namespace pa2d {
 
         if (minX > maxX || minY > maxY) return;
 
-        // 4. SIMD ³£Á¿
+        // 4. SIMD å¸¸é‡
         const __m256 halfStrokeWidth_v = _mm256_set1_ps(halfStrokeWidth);
         const __m256 v_FLT_MAX = _mm256_set1_ps(FLT_MAX);
-        // ·ûºÅÎ»ÑÚÂë: 0x80000000
+        // ç¬¦å·ä½æ©ç : 0x80000000
         const __m256 sign_bit_mask = _mm256_castsi256_ps(_mm256_set1_epi32(0x80000000));
 
-        // ÑÕÉ«³£Á¿
+        // é¢œè‰²å¸¸é‡
         const __m256 fillR_v = _mm256_set1_ps(fillColor.r * (1.0f / 255.0f));
         const __m256 fillG_v = _mm256_set1_ps(fillColor.g * (1.0f / 255.0f));
         const __m256 fillB_v = _mm256_set1_ps(fillColor.b * (1.0f / 255.0f));
@@ -102,7 +102,7 @@ namespace pa2d {
         const __m256 strokeB_v = _mm256_set1_ps(strokeColor.b * (1.0f / 255.0f));
         const __m256 strokeA_v = _mm256_set1_ps(finalStrokeOpacity);
 
-        // SSE ³£Á¿
+        // SSE å¸¸é‡
         const __m128 halfStrokeWidth_sse = _mm_set1_ps(halfStrokeWidth);
         const __m128 v_FLT_MAX_sse = _mm_set1_ps(FLT_MAX);
         const __m128 sign_bit_mask_sse = _mm_castsi128_ps(_mm_set1_epi32(0x80000000));
@@ -117,7 +117,7 @@ namespace pa2d {
         const __m128 strokeB_sse = _mm_set1_ps(strokeColor.b * (1.0f / 255.0f));
         const __m128 strokeA_sse = _mm_set1_ps(finalStrokeOpacity);
 
-        // 5. äÖÈ¾Ñ­»·
+        // 5. æ¸²æŸ“å¾ªç¯
         for (int py = minY; py <= maxY; ++py) {
             const float fy = static_cast<float>(py) + 0.5f;
             pa2d::Color* row = &buffer.at(0, py);
@@ -133,11 +133,11 @@ namespace pa2d {
                 __m256 px_v = _mm256_add_ps(_mm256_cvtepi32_ps(xBase), HALF_PIXEL_256);
 
                 __m256 min_dist_sq = v_FLT_MAX;
-                // ÓÃÓÚÀÛ»ıÆæÅ¼¹æÔòµÄÑÚÂë (0 = Íâ²¿, All 1s = ÄÚ²¿)
-                // ³õÊ¼ÉèÎª 0 (Íâ²¿)
+                // ç”¨äºç´¯ç§¯å¥‡å¶è§„åˆ™çš„æ©ç  (0 = å¤–éƒ¨, All 1s = å†…éƒ¨)
+                // åˆå§‹è®¾ä¸º 0 (å¤–éƒ¨)
                 __m256 inside_mask_acc = ZERO_256;
 
-                // ±éÀúËùÓĞ±ß (Í¬Ê±¼ÆËã¾àÀëºÍ·ûºÅ£¬Ìá¸ß»º´æÀûÓÃÂÊ)
+                // éå†æ‰€æœ‰è¾¹ (åŒæ—¶è®¡ç®—è·ç¦»å’Œç¬¦å·ï¼Œæé«˜ç¼“å­˜åˆ©ç”¨ç‡)
                 for (const auto& edge : edges) {
                     // 1. Distance Squared to Segment
                     __m256 v_ax = _mm256_set1_ps(edge.ax);
@@ -160,29 +160,29 @@ namespace pa2d {
                     min_dist_sq = _mm256_min_ps(min_dist_sq, distSq);
 
                     // 2. Ray Casting Inside/Outside Test (Vectorized)
-                    // Ö»ÓĞµ±±ß¿çÔ½µ±Ç°É¨ÃèÏß y Ê±²Å¼ÆËã
-                    // ±êÁ¿ÅĞ¶Ï£ºÕâÒ»ĞĞ¶ÔÓÚÕâÒ»Ìõ±ßÊÇ·ñ"¸ĞĞËÈ¤"
+                    // åªæœ‰å½“è¾¹è·¨è¶Šå½“å‰æ‰«æçº¿ y æ—¶æ‰è®¡ç®—
+                    // æ ‡é‡åˆ¤æ–­ï¼šè¿™ä¸€è¡Œå¯¹äºè¿™ä¸€æ¡è¾¹æ˜¯å¦"æ„Ÿå…´è¶£"
                     if (edge.yMin <= fy && edge.yMax > fy) {
-                        // ¼ÆËã½»µãµÄ X ×ø±ê (¶ÔÓÚÕâ 8 ¸öÏñËØ£¬y ÏàÍ¬£¬ËùÒÔ X ½»µãÏàÍ¬)
+                        // è®¡ç®—äº¤ç‚¹çš„ X åæ ‡ (å¯¹äºè¿™ 8 ä¸ªåƒç´ ï¼Œy ç›¸åŒï¼Œæ‰€ä»¥ X äº¤ç‚¹ç›¸åŒ)
                         // X = x_at_ymin + (fy - ymin) * invSlope
                         float intersectX = edge.xOfYMin + (fy - edge.yMin) * edge.invSlope;
 
-                        // Èç¹û intersectX > px£¬Ôò½»²æÊı +1 (ÆæÅ¼¹æÔò·­×ª)
+                        // å¦‚æœ intersectX > pxï¼Œåˆ™äº¤å‰æ•° +1 (å¥‡å¶è§„åˆ™ç¿»è½¬)
                         __m256 v_intersect = _mm256_set1_ps(intersectX);
-                        // ±È½Ï: intersectX > px
+                        // æ¯”è¾ƒ: intersectX > px
                         __m256 cross_mask = _mm256_cmp_ps(v_intersect, px_v, _CMP_GT_OQ);
-                        // Ê¹ÓÃ XOR ·­×ª×´Ì¬
+                        // ä½¿ç”¨ XOR ç¿»è½¬çŠ¶æ€
                         inside_mask_acc = _mm256_xor_ps(inside_mask_acc, cross_mask);
                     }
                 }
 
                 __m256 dist_unsigned = _mm256_sqrt_ps(min_dist_sq);
 
-                // Ó¦ÓÃ·ûºÅ£ºÈç¹û mask Îª true (NaN/All 1s)£¬ÔòÊÇÄÚ²¿ (-)£¬·ñÔòÊÇÍâ²¿ (+)
-                // inside_mask_acc Îª 1s (True) Ê±´ú±íÄÚ²¿
-                // ÎÒÃÇĞèÒª: Inside -> Negative SDF, Outside -> Positive SDF
-                // ¿ÉÒÔÊ¹ÓÃ bitwise OR with sign bit mask Èç¹ûÊÇÄÚ²¿
-                // »òÕß¸ü¼òµ¥£ºblend 
+                // åº”ç”¨ç¬¦å·ï¼šå¦‚æœ mask ä¸º true (NaN/All 1s)ï¼Œåˆ™æ˜¯å†…éƒ¨ (-)ï¼Œå¦åˆ™æ˜¯å¤–éƒ¨ (+)
+                // inside_mask_acc ä¸º 1s (True) æ—¶ä»£è¡¨å†…éƒ¨
+                // æˆ‘ä»¬éœ€è¦: Inside -> Negative SDF, Outside -> Positive SDF
+                // å¯ä»¥ä½¿ç”¨ bitwise OR with sign bit mask å¦‚æœæ˜¯å†…éƒ¨
+                // æˆ–è€…æ›´ç®€å•ï¼šblend 
                 // Mask True (Inside) -> -dist, False (Outside) -> dist
                 __m256 neg_dist = _mm256_sub_ps(ZERO_256, dist_unsigned);
                 __m256 sdf = _mm256_blendv_ps(dist_unsigned, neg_dist, inside_mask_acc);

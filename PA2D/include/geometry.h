@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 #include "geometry/shape.h"
 #include "geometry/point.h"
 #include "geometry/points.h"

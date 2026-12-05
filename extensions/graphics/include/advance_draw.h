@@ -1,8 +1,8 @@
-// advance_draw.h - ½ø½×äÖÈ¾º¯Êı
+ï»¿// advance_draw.h - è¿›é˜¶æ¸²æŸ“å‡½æ•°
 #pragma once
-// Îå½Ç»¨°êäÖÈ¾
+// äº”è§’èŠ±ç“£æ¸²æŸ“
 #include"draw_flower.h"
-// ĞÄĞÎäÖÈ¾
+// å¿ƒå½¢æ¸²æŸ“
 #include"draw_heart.h"
-// ¾¶Ïò½¥±äÁ£×ÓäÖÈ¾
+// å¾„å‘æ¸å˜ç²’å­æ¸²æŸ“
 #include"draw_particle.h"

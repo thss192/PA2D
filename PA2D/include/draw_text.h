@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 #include "buffer.h"
 #include "color.h"
 #include<string>

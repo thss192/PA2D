@@ -1,4 +1,4 @@
-#include"../include/draw.h"
+ï»¿#include"../include/draw.h"
 #include"internal/blend_utils.h"
 #include <algorithm>
 
@@ -16,7 +16,7 @@ namespace pa2d {
     ) {
         if (!buffer.isValid() || width <= 0 || height <= 0) return;
 
-        // --- 1. ÑÕÉ«ºÍ»æÖÆÄ£Ê½Ô¤´¦Àí ---
+        // --- 1. é¢œè‰²å’Œç»˜åˆ¶æ¨¡å¼é¢„å¤„ç† ---
         const float finalFillOpacity = fillColor.a * (1.0f / 255.0f);
         const float finalStrokeOpacity = strokeColor.a * (1.0f / 255.0f);
 
@@ -29,7 +29,7 @@ namespace pa2d {
         const bool mode_only_stroke = drawStroke && !drawFill;
         const bool mode_only_fill = drawFill && !drawStroke;
 
-        // --- 2. ¼¸ºÎ²ÎÊı ---
+        // --- 2. å‡ ä½•å‚æ•° ---
         cornerRadius = std::max(0.0f, std::min(cornerRadius, std::min(width, height) * 0.5f));
         const float centerX = x + width * 0.5f;
         const float centerY = y + height * 0.5f;
@@ -37,7 +37,7 @@ namespace pa2d {
         const float halfHeight = height * 0.5f;
         const float halfStrokeWidth = strokeWidth == 0 ? 0 : (strokeWidth + 1.0f) * 0.5f;
 
-        // --- 3. ±ß½ç¼ÆËãºÍ²Ã¼ô (°²È«Âß¼­) ---
+        // --- 3. è¾¹ç•Œè®¡ç®—å’Œè£å‰ª (å®‰å…¨é€»è¾‘) ---
         const float antialiasRange = 1.0f;
         const float maxExt = std::max({ cornerRadius, halfWidth, halfHeight });
         const float maxRadius = maxExt + halfStrokeWidth + antialiasRange;
@@ -61,7 +61,7 @@ namespace pa2d {
 
         if (clampedMinX > clampedMaxX || clampedMinY > clampedMaxY) return;
 
-        // --- 4. AVX2 ³£Á¿ ---
+        // --- 4. AVX2 å¸¸é‡ ---
         const __m256 centerX_v = _mm256_set1_ps(centerX);
         const __m256 centerY_v = _mm256_set1_ps(centerY);
         const __m256 halfWidth_v = _mm256_set1_ps(halfWidth);
@@ -78,7 +78,7 @@ namespace pa2d {
         const __m256 fillA_v = _mm256_set1_ps(finalFillOpacity);
         const __m256 strokeA_v = _mm256_set1_ps(finalStrokeOpacity);
 
-        // --- 5. SSE ³£Á¿ ---
+        // --- 5. SSE å¸¸é‡ ---
         const __m128 centerX_sse = _mm_set1_ps(centerX);
         const __m128 centerY_sse = _mm_set1_ps(centerY);
         const __m128 halfWidth_sse = _mm_set1_ps(halfWidth);
@@ -101,22 +101,22 @@ namespace pa2d {
             __m256 halfWidth_v, __m256 halfHeight_v,
             __m256 cornerRadius_v)
             {
-                // P Ïà¶Ô C µÄ¾ø¶Ô×ø±ê
+                // P ç›¸å¯¹ C çš„ç»å¯¹åæ ‡
                 __m256 dx_abs = _mm256_sub_ps(_mm256_max_ps(px_v, centerX_v), _mm256_min_ps(px_v, centerX_v));
                 __m256 dy_abs = _mm256_sub_ps(_mm256_max_ps(py_v, centerY_v), _mm256_min_ps(py_v, centerY_v));
 
-                // Q ÏòÁ¿£ºQ = abs(P) - B + R
+                // Q å‘é‡ï¼šQ = abs(P) - B + R
                 __m256 ax = _mm256_sub_ps(_mm256_sub_ps(dx_abs, halfWidth_v), _mm256_sub_ps(ZERO_256, cornerRadius_v));
                 __m256 ay = _mm256_sub_ps(_mm256_sub_ps(dy_abs, halfHeight_v), _mm256_sub_ps(ZERO_256, cornerRadius_v));
 
-                // Íâ²¿¾àÀëÏî length(max(Q, 0.0)) µÄÁ½¸ö²¿·Ö (cx, cy)
+                // å¤–éƒ¨è·ç¦»é¡¹ length(max(Q, 0.0)) çš„ä¸¤ä¸ªéƒ¨åˆ† (cx, cy)
                 __m256 cx = _mm256_max_ps(ax, ZERO_256);
                 __m256 cy = _mm256_max_ps(ay, ZERO_256);
 
                 __m256 distSq = _mm256_add_ps(_mm256_mul_ps(cx, cx), _mm256_mul_ps(cy, cy));
                 __m256 dist = _mm256_sqrt_ps(distSq);
 
-                // ×îÖÕ SDF = min(max(Q.x, Q.y), 0.0) + dist - R
+                // æœ€ç»ˆ SDF = min(max(Q.x, Q.y), 0.0) + dist - R
                 __m256 min_max_aa = _mm256_min_ps(_mm256_max_ps(ax, ay), ZERO_256);
                 __m256 sdf = _mm256_sub_ps(_mm256_add_ps(min_max_aa, dist), cornerRadius_v);
 
@@ -129,29 +129,29 @@ namespace pa2d {
             __m128 halfWidth_v, __m128 halfHeight_v,
             __m128 cornerRadius_v)
             {
-                // P Ïà¶Ô C µÄ¾ø¶Ô×ø±ê
+                // P ç›¸å¯¹ C çš„ç»å¯¹åæ ‡
                 __m128 dx_abs = _mm_sub_ps(_mm_max_ps(px_v, centerX_v), _mm_min_ps(px_v, centerX_v));
                 __m128 dy_abs = _mm_sub_ps(_mm_max_ps(py_v, centerY_v), _mm_min_ps(py_v, centerY_v));
 
-                // Q ÏòÁ¿£ºQ = abs(P) - B + R
+                // Q å‘é‡ï¼šQ = abs(P) - B + R
                 __m128 ax = _mm_sub_ps(_mm_sub_ps(dx_abs, halfWidth_v), _mm_sub_ps(ZERO_128, cornerRadius_v));
                 __m128 ay = _mm_sub_ps(_mm_sub_ps(dy_abs, halfHeight_v), _mm_sub_ps(ZERO_128, cornerRadius_v));
 
-                // Íâ²¿¾àÀëÏî length(max(Q, 0.0)) µÄÁ½¸ö²¿·Ö (cx, cy)
+                // å¤–éƒ¨è·ç¦»é¡¹ length(max(Q, 0.0)) çš„ä¸¤ä¸ªéƒ¨åˆ† (cx, cy)
                 __m128 cx = _mm_max_ps(ax, ZERO_128);
                 __m128 cy = _mm_max_ps(ay, ZERO_128);
 
                 __m128 distSq = _mm_add_ps(_mm_mul_ps(cx, cx), _mm_mul_ps(cy, cy));
                 __m128 dist = _mm_sqrt_ps(distSq);
 
-                // ×îÖÕ SDF = min(max(Q.x, Q.y), 0.0) + dist - R
+                // æœ€ç»ˆ SDF = min(max(Q.x, Q.y), 0.0) + dist - R
                 __m128 min_max_aa = _mm_min_ps(_mm_max_ps(ax, ay), ZERO_128);
                 __m128 sdf = _mm_sub_ps(_mm_add_ps(min_max_aa, dist), cornerRadius_v);
 
                 return sdf;
             };
 
-        // --- 6. Ö÷»æÖÆÑ­»· ---
+        // --- 6. ä¸»ç»˜åˆ¶å¾ªç¯ ---
         for (int py = clampedMinY; py <= clampedMaxY; ++py) {
             const float fy = static_cast<float>(py) + 0.5f;
             pa2d::Color* row = &buffer.at(0, py);
@@ -161,18 +161,18 @@ namespace pa2d {
 
             int px = clampedMinX;
 
-            // --- AVX2´¦Àí (8ÏñËØ) ---
+            // --- AVX2å¤„ç† (8åƒç´ ) ---
             for (; px <= clampedMaxX - 7; px += 8) {
                 __m256i xBase = _mm256_setr_epi32(px, px + 1, px + 2, px + 3, px + 4, px + 5, px + 6, px + 7);
                 __m256 px_v = _mm256_add_ps(_mm256_cvtepi32_ps(xBase), HALF_PIXEL_256);
 
-                // A. ¼ÆËã SDF ¾àÀë
+                // A. è®¡ç®— SDF è·ç¦»
                 __m256 sdf = RoundRectSDF_AVX2(
                     px_v, py_v, centerX_v, centerY_v,
                     halfWidth_v, halfHeight_v, cornerRadius_v
                 );
 
-                // B. Alpha ¼ÆËã (SDF -> Alpha)
+                // B. Alpha è®¡ç®— (SDF -> Alpha)
                 __m256 effectiveFillAlpha = ZERO_256;
                 if (drawFill) {
                     __m256 t_fill = _mm256_div_ps(_mm256_sub_ps(sdf, ANTIALIAS_RANGE_256), ANTIALIAS_RANGE_256);
@@ -190,7 +190,7 @@ namespace pa2d {
                     effectiveStrokeAlpha = _mm256_mul_ps(strokeAlpha_raw, strokeA_v);
                 }
 
-                // C. ÑÕÉ«»ìºÏºÍĞ´Èë
+                // C. é¢œè‰²æ··åˆå’Œå†™å…¥
                 __m256 finalAlpha;
                 __m256 finalR, finalG, finalB;
 
@@ -229,18 +229,18 @@ namespace pa2d {
                 _mm256_storeu_si256((__m256i*) & row[px], rgba);
             }
 
-            // --- SSE´¦Àí (4ÏñËØ) ---
+            // --- SSEå¤„ç† (4åƒç´ ) ---
             for (; px <= clampedMaxX - 3; px += 4) {
                 __m128i xBase = _mm_setr_epi32(px, px + 1, px + 2, px + 3);
                 __m128 px_v_sse = _mm_add_ps(_mm_cvtepi32_ps(xBase), HALF_PIXEL_128);
 
-                // A. ¼ÆËã SSE SDF ¾àÀë
+                // A. è®¡ç®— SSE SDF è·ç¦»
                 __m128 sdf = RoundRectSDF_SSE(
                     px_v_sse, py_v_sse, centerX_sse, centerY_sse,
                     halfWidth_sse, halfHeight_sse, cornerRadius_sse
                 );
 
-                // B. Alpha ¼ÆËã (SDF -> Alpha)
+                // B. Alpha è®¡ç®— (SDF -> Alpha)
                 __m128 effectiveFillAlpha = ZERO_128;
                 if (drawFill) {
                     __m128 t_fill = _mm_div_ps(_mm_sub_ps(sdf, ANTIALIAS_RANGE_128), ANTIALIAS_RANGE_128);
@@ -258,7 +258,7 @@ namespace pa2d {
                     effectiveStrokeAlpha = _mm_mul_ps(strokeAlpha_raw, strokeA_sse);
                 }
 
-                // C. ÑÕÉ«»ìºÏºÍĞ´Èë
+                // C. é¢œè‰²æ··åˆå’Œå†™å…¥
                 __m128 finalAlpha;
                 __m128 finalR, finalG, finalB;
 
@@ -297,11 +297,11 @@ namespace pa2d {
                 }
             }
 
-            // --- ±êÁ¿ÊÕÎ² (1-3 ÏñËØ) ---
+            // --- æ ‡é‡æ”¶å°¾ (1-3 åƒç´ ) ---
             for (; px <= clampedMaxX; ++px) {
                 const float fx = static_cast<float>(px) + 0.5f;
 
-                // A. ±êÁ¿ SDF ¾àÀë¼ÆËã
+                // A. æ ‡é‡ SDF è·ç¦»è®¡ç®—
                 float dx_abs = std::abs(fx - centerX);
                 float dy_abs = std::abs(fy - centerY);
 
@@ -313,7 +313,7 @@ namespace pa2d {
 
                 float sdf = std::min(std::max(ax, ay), 0.0f) + std::sqrt(cx * cx + cy * cy) - cornerRadius;
 
-                // B. Alpha ¼ÆËã
+                // B. Alpha è®¡ç®—
                 float effectiveFillAlpha = 0.0f;
                 if (drawFill) {
                     float t_fill = (sdf - antialiasRange) / antialiasRange;
@@ -331,7 +331,7 @@ namespace pa2d {
                     effectiveStrokeAlpha = strokeAlpha_raw * finalStrokeOpacity;
                 }
 
-                // C. ÑÕÉ«»ìºÏºÍĞ´Èë
+                // C. é¢œè‰²æ··åˆå’Œå†™å…¥
                 float finalAlpha;
                 float R_src_pre, G_src_pre, B_src_pre;
 
@@ -388,7 +388,7 @@ namespace pa2d {
         float cornerRadius,
         float strokeWidth
     ) {
-        // 1. ²ÎÊıĞ£ÑéºÍÔ¤´¦Àí
+        // 1. å‚æ•°æ ¡éªŒå’Œé¢„å¤„ç†
         if (!buffer.isValid() || width <= 0 || height <= 0) return;
 
         const float finalFillOpacity = fillColor.a * (1.0f / 255.0f);
@@ -403,26 +403,26 @@ namespace pa2d {
         const bool mode_only_stroke = drawStroke && !drawFill;
         const bool mode_only_fill = drawFill && !drawStroke;
 
-        // 2. ¼¸ºÎ²ÎÊı
-        // Ô¼ÊøÔ²½Ç°ë¾¶
+        // 2. å‡ ä½•å‚æ•°
+        // çº¦æŸåœ†è§’åŠå¾„
         cornerRadius = std::max(0.0f, std::min(cornerRadius, std::min(width, height) * 0.5f));
         const float halfWidth = width * 0.5f;
         const float halfHeight = height * 0.5f;
         const float halfStrokeWidth = strokeWidth == 0 ? 0 : (strokeWidth + 1.0f) * 0.5f;
         angle = angle * (GEOMETRY_PI / 180.0f);
 
-        // 2.5 Ğı×ªºÍ°üÎ§ºĞ¼ÆËã
+        // 2.5 æ—‹è½¬å’ŒåŒ…å›´ç›’è®¡ç®—
         const float s = std::sin(angle);
         const float c = std::cos(angle);
         const float abs_s = std::abs(s);
         const float abs_c = std::abs(c);
 
-        // ¼ÆËãĞı×ªºó¾ØĞÎµÄÊÀ½ç¿Õ¼ä°üÎ§ºĞ
+        // è®¡ç®—æ—‹è½¬åçŸ©å½¢çš„ä¸–ç•Œç©ºé—´åŒ…å›´ç›’
         const float worldHalfWidth = abs_c * halfWidth + abs_s * halfHeight;
         const float worldHalfHeight = abs_s * halfWidth + abs_c * halfHeight;
 
-        // 3. ±ß½ç¼ÆËãºÍ²Ã¼ô
-        const float antialiasRange = 1.0f;  // Ê¹ÓÃÈ«¾Ö³£Á¿
+        // 3. è¾¹ç•Œè®¡ç®—å’Œè£å‰ª
+        const float antialiasRange = 1.0f;  // ä½¿ç”¨å…¨å±€å¸¸é‡
         const float maxExtX = worldHalfWidth + halfStrokeWidth + antialiasRange;
         const float maxExtY = worldHalfHeight + halfStrokeWidth + antialiasRange;
 
@@ -438,23 +438,23 @@ namespace pa2d {
 
         if (minX > maxX || minY > maxY) return;
 
-        // 4. SIMD ³£Á¿×¼±¸
-        // Ê¹ÓÃÈ«¾Ö³£Á¿
+        // 4. SIMD å¸¸é‡å‡†å¤‡
+        // ä½¿ç”¨å…¨å±€å¸¸é‡
         const __m256 centerX_v = _mm256_set1_ps(centerX);
         const __m256 centerY_v = _mm256_set1_ps(centerY);
 
-        // SDF ¼ÆËãÊ¹ÓÃ halfWidth/Height ºÍ cornerRadius µÄ×éºÏ
+        // SDF è®¡ç®—ä½¿ç”¨ halfWidth/Height å’Œ cornerRadius çš„ç»„åˆ
         const __m256 sdf_w_v = _mm256_set1_ps(halfWidth - cornerRadius);
         const __m256 sdf_h_v = _mm256_set1_ps(halfHeight - cornerRadius);
         const __m256 cornerRadius_v = _mm256_set1_ps(cornerRadius);
 
         const __m256 halfStrokeWidth_v = _mm256_set1_ps(halfStrokeWidth);
 
-        // Ğı×ª³£Á¿
+        // æ—‹è½¬å¸¸é‡
         const __m256 s_v = _mm256_set1_ps(s);
         const __m256 c_v = _mm256_set1_ps(c);
 
-        // ÑÕÉ«³£Á¿
+        // é¢œè‰²å¸¸é‡
         const __m256 fillR_v = _mm256_set1_ps(fillColor.r * (1.0f / 255.0f));
         const __m256 fillG_v = _mm256_set1_ps(fillColor.g * (1.0f / 255.0f));
         const __m256 fillB_v = _mm256_set1_ps(fillColor.b * (1.0f / 255.0f));
@@ -464,7 +464,7 @@ namespace pa2d {
         const __m256 fillA_v = _mm256_set1_ps(finalFillOpacity);
         const __m256 strokeA_v = _mm256_set1_ps(finalStrokeOpacity);
 
-        // 5. SSE ³£Á¿
+        // 5. SSE å¸¸é‡
         const __m128 centerX_sse = _mm_set1_ps(centerX);
         const __m128 centerY_sse = _mm_set1_ps(centerY);
 
@@ -486,9 +486,9 @@ namespace pa2d {
         const __m128 fillA_sse = _mm_set1_ps(finalFillOpacity);
         const __m128 strokeA_sse = _mm_set1_ps(finalStrokeOpacity);
 
-        // 6. Ö÷»æÖÆÑ­»·
+        // 6. ä¸»ç»˜åˆ¶å¾ªç¯
         for (int py = minY; py <= maxY; ++py) {
-            const float fy = static_cast<float>(py) + 0.5f;  // ¿ÉÒÔÊ¹ÓÃ HALF_128[0]
+            const float fy = static_cast<float>(py) + 0.5f;  // å¯ä»¥ä½¿ç”¨ HALF_128[0]
             pa2d::Color* row = &buffer.at(0, py);
 
             const __m256 py_v = _mm256_set1_ps(fy);
@@ -496,19 +496,19 @@ namespace pa2d {
 
             int px = minX;
 
-            // --- AVX2´¦Àí (8ÏñËØ) ---
+            // --- AVX2å¤„ç† (8åƒç´ ) ---
             for (; px <= maxX - 7; px += 8) {
                 __m256i xBase = _mm256_setr_epi32(px, px + 1, px + 2, px + 3, px + 4, px + 5, px + 6, px + 7);
                 __m256 px_v = _mm256_add_ps(_mm256_cvtepi32_ps(xBase), HALF_PIXEL_256);
 
-                // A. ¼ÆËã SDF ¾àÀë
-                // A.1. ÄæÏòĞı×ªÏñËØ
+                // A. è®¡ç®— SDF è·ç¦»
+                // A.1. é€†å‘æ—‹è½¬åƒç´ 
                 __m256 dx_v = _mm256_sub_ps(px_v, centerX_v);
                 __m256 dy_v = _mm256_sub_ps(py_v, centerY_v);
                 __m256 x_local_v = _mm256_add_ps(_mm256_mul_ps(dx_v, c_v), _mm256_mul_ps(dy_v, s_v));
                 __m256 y_local_v = _mm256_sub_ps(_mm256_mul_ps(dy_v, c_v), _mm256_mul_ps(dx_v, s_v));
 
-                // A.2. ÔÚ¾Ö²¿×ø±êÏµÖĞ¼ÆËã AABB Ô²½Ç¾ØĞÎ SDF
+                // A.2. åœ¨å±€éƒ¨åæ ‡ç³»ä¸­è®¡ç®— AABB åœ†è§’çŸ©å½¢ SDF
                 __m256 dx_abs = _mm256_max_ps(_mm256_sub_ps(ZERO_256, x_local_v), x_local_v); // abs(x_local)
                 __m256 dy_abs = _mm256_max_ps(_mm256_sub_ps(ZERO_256, y_local_v), y_local_v); // abs(y_local)
 
@@ -525,7 +525,7 @@ namespace pa2d {
                     _mm256_sub_ps(dist_to_corner, cornerRadius_v)
                 );
 
-                // B. Alpha ¼ÆËã
+                // B. Alpha è®¡ç®—
                 __m256 effectiveFillAlpha = ZERO_256;
                 if (drawFill) {
                     __m256 t_fill = _mm256_div_ps(_mm256_sub_ps(sdf, ANTIALIAS_RANGE_256), ANTIALIAS_RANGE_256);
@@ -543,7 +543,7 @@ namespace pa2d {
                     effectiveStrokeAlpha = _mm256_mul_ps(strokeAlpha_raw, strokeA_v);
                 }
 
-                // C. ÑÕÉ«»ìºÏºÍĞ´Èë
+                // C. é¢œè‰²æ··åˆå’Œå†™å…¥
                 __m256 finalAlpha;
                 __m256 finalR, finalG, finalB;
 
@@ -582,12 +582,12 @@ namespace pa2d {
                 _mm256_storeu_si256((__m256i*) & row[px], rgba);
             }
 
-            // --- SSE´¦Àí (4ÏñËØ) ---
+            // --- SSEå¤„ç† (4åƒç´ ) ---
             for (; px <= maxX - 3; px += 4) {
                 __m128i xBase = _mm_setr_epi32(px, px + 1, px + 2, px + 3);
                 __m128 px_v_sse = _mm_add_ps(_mm_cvtepi32_ps(xBase), HALF_PIXEL_128);
 
-                // A. ¼ÆËã SSE SDF ¾àÀë
+                // A. è®¡ç®— SSE SDF è·ç¦»
                 __m128 dx_v = _mm_sub_ps(px_v_sse, centerX_sse);
                 __m128 dy_v = _mm_sub_ps(py_v_sse, centerY_sse);
                 __m128 x_local_v = _mm_add_ps(_mm_mul_ps(dx_v, c_sse), _mm_mul_ps(dy_v, s_sse));
@@ -605,7 +605,7 @@ namespace pa2d {
                     _mm_sub_ps(dist_to_corner, cornerRadius_sse)
                 );
 
-                // B. Alpha ¼ÆËã
+                // B. Alpha è®¡ç®—
                 __m128 effectiveFillAlpha = ZERO_128;
                 if (drawFill) {
                     __m128 t_fill = _mm_div_ps(_mm_sub_ps(sdf, ANTIALIAS_RANGE_128), ANTIALIAS_RANGE_128);
@@ -622,7 +622,7 @@ namespace pa2d {
                     effectiveStrokeAlpha = _mm_mul_ps(strokeAlpha_raw, strokeA_sse);
                 }
 
-                // C. ÑÕÉ«»ìºÏºÍĞ´Èë
+                // C. é¢œè‰²æ··åˆå’Œå†™å…¥
                 __m128 finalAlpha;
                 __m128 finalR, finalG, finalB;
 
@@ -661,11 +661,11 @@ namespace pa2d {
                 }
             }
 
-            // --- ±êÁ¿ÊÕÎ² (1-3 ÏñËØ) ---
+            // --- æ ‡é‡æ”¶å°¾ (1-3 åƒç´ ) ---
             for (; px <= maxX; ++px) {
                 const float fx = static_cast<float>(px) + 0.5f;
 
-                // A. ±êÁ¿ SDF ¾àÀë¼ÆËã
+                // A. æ ‡é‡ SDF è·ç¦»è®¡ç®—
                 const float dx = fx - centerX;
                 const float dy = fy - centerY;
                 const float x_local = dx * c + dy * s;
@@ -679,7 +679,7 @@ namespace pa2d {
                 float cy = std::max(ay, 0.0f);
                 float sdf = std::min(std::max(ax, ay), 0.0f) + std::sqrt(cx * cx + cy * cy) - cornerRadius;
 
-                // B. Alpha ¼ÆËã
+                // B. Alpha è®¡ç®—
                 float effectiveFillAlpha = 0.0f;
                 if (drawFill) {
                     float t_fill = (sdf - antialiasRange) / antialiasRange;
@@ -696,7 +696,7 @@ namespace pa2d {
                     effectiveStrokeAlpha = strokeAlpha_raw * finalStrokeOpacity;
                 }
 
-                // C. ÑÕÉ«»ìºÏºÍĞ´Èë
+                // C. é¢œè‰²æ··åˆå’Œå†™å…¥
                 float finalAlpha;
                 float R_src_pre, G_src_pre, B_src_pre;
 

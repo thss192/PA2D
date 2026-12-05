@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 namespace pa2d {
     struct Buffer;
     void blit(const Buffer& src, Buffer& dst, int dstX = 0, int dstY = 0);

@@ -1,4 +1,4 @@
-// draw_flower.cpp - »¨¶ääÖÈ¾º¯ÊıÊµÏÖ
+ï»¿// draw_flower.cpp - èŠ±æœµæ¸²æŸ“å‡½æ•°å®ç°
 #include "../include/draw_flower.h"
 #include "../include/blend_utils.h"
 #include <algorithm>
@@ -7,30 +7,30 @@
 #include <immintrin.h> // AVX2
 #include <emmintrin.h> // SSE
 
-// ¸¨Öú³£Á¿£ºÎå½ÇÕÛµşÏòÁ¿
+// è¾…åŠ©å¸¸é‡ï¼šäº”è§’æŠ˜å å‘é‡
 // k1 = { sin(72/2), cos(72/2) } -> { 0.587785, 0.809017 } 
-// µ÷Õû×ø±êÏµÒÔÊÊÅäÆÁÄ»×ø±ê (YÏòÏÂ) ºÍ 0¶È½Ç³¯ÉÏ
-// ÕâÀïÊ¹ÓÃ Inigo Quilez µÄ SDF ²ÎÊı±äÌåÊÊÅäÆÁÄ»×ø±êÏµ
+// è°ƒæ•´åæ ‡ç³»ä»¥é€‚é…å±å¹•åæ ‡ (Yå‘ä¸‹) å’Œ 0åº¦è§’æœä¸Š
+// è¿™é‡Œä½¿ç”¨ Inigo Quilez çš„ SDF å‚æ•°å˜ä½“é€‚é…å±å¹•åæ ‡ç³»
 namespace star_constants {
     const float SIN_36 = 0.58778525229f;
     const float COS_36 = 0.80901699437f;
 
-    // ÕÛµşÏòÁ¿ K1 (¶ÔÓ¦ 72¶È)
+    // æŠ˜å å‘é‡ K1 (å¯¹åº” 72åº¦)
     const float K1_X = 0.809016994f;
     const float K1_Y = -0.587785252f;
 
-    // ÕÛµşÏòÁ¿ K2 (¶ÔÓ¦ 144¶È)
+    // æŠ˜å å‘é‡ K2 (å¯¹åº” 144åº¦)
     const float K2_X = -0.809016994f;
     const float K2_Y = -0.587785252f;
 }
 
-// ºËĞÄÍ¨ÓÃäÖÈ¾º¯ÊıÊµÏÖ
+// æ ¸å¿ƒé€šç”¨æ¸²æŸ“å‡½æ•°å®ç°
 void flower_impl(
     pa2d::Buffer& buffer,
-    float cx, float cy,           // ÖĞĞÄ×ø±ê
-    float radius,                 // Íâ°ë¾¶
-    float innerRadius,            // ÄÚ°ë¾¶
-    float angle,               // Ğı×ª½Ç¶È (»¡¶È)
+    float cx, float cy,           // ä¸­å¿ƒåæ ‡
+    float radius,                 // å¤–åŠå¾„
+    float innerRadius,            // å†…åŠå¾„
+    float angle,               // æ—‹è½¬è§’åº¦ (å¼§åº¦)
     const pa2d::Color& fillColor,
     const pa2d::Color& strokeColor,
     float strokeWidth
@@ -40,7 +40,7 @@ void flower_impl(
 
     using namespace star_constants;
 
-    // --- 1. ²ÎÊıÔ¤´¦Àí ---
+    // --- 1. å‚æ•°é¢„å¤„ç† ---
     const float finalFillOpacity = fillColor.a * (1.0f / 255.0f);
     const float finalStrokeOpacity = strokeColor.a * (1.0f / 255.0f);
 
@@ -54,12 +54,12 @@ void flower_impl(
     const float halfStrokeWidth = strokeWidth * 0.5f;
     const float max_radius = radius + halfStrokeWidth + 1.0f;
     const float rotation = angle * (GEOMETRY_PI / 180.0f);
-    // Ğı×ª¾ØÕóÔ¤¼ÆËã
+    // æ—‹è½¬çŸ©é˜µé¢„è®¡ç®—
     const float cos_r = std::cos(rotation);
     const float sin_r = std::sin(rotation);
     const float inv_radius_range = 1.0f / (radius - innerRadius);
 
-    // --- 2. ±ß½ç¼ÆËãºÍ²Ã¼ô ---
+    // --- 2. è¾¹ç•Œè®¡ç®—å’Œè£å‰ª ---
     int minX = static_cast<int>(std::floor(cx - max_radius));
     int maxX = static_cast<int>(std::ceil(cx + max_radius));
     int minY = static_cast<int>(std::floor(cy - max_radius));
@@ -72,8 +72,8 @@ void flower_impl(
 
     if (minX > maxX || minY > maxY) return;
 
-    // --- 3. SIMD³£Á¿Ô¤¼ÆËã ---
-    // AVX2³£Á¿
+    // --- 3. SIMDå¸¸é‡é¢„è®¡ç®— ---
+    // AVX2å¸¸é‡
     const __m256 cx_v = _mm256_set1_ps(cx);
     const __m256 cy_v = _mm256_set1_ps(cy);
     const __m256 cos_v = _mm256_set1_ps(cos_r);
@@ -89,7 +89,7 @@ void flower_impl(
     const __m256 inv_sector_v = _mm256_set1_ps(5.0f / (2.0f * GEOMETRY_PI));
     const __m256 half_pi_2_5_v = _mm256_set1_ps(GEOMETRY_PI / 5.0f);
 
-    // ÑÕÉ«³£Á¿
+    // é¢œè‰²å¸¸é‡
     const __m256 fillR_v = _mm256_set1_ps(fillColor.r * (1.0f / 255.0f));
     const __m256 fillG_v = _mm256_set1_ps(fillColor.g * (1.0f / 255.0f));
     const __m256 fillB_v = _mm256_set1_ps(fillColor.b * (1.0f / 255.0f));
@@ -99,7 +99,7 @@ void flower_impl(
     const __m256 strokeB_v = _mm256_set1_ps(strokeColor.b * (1.0f / 255.0f));
     const __m256 strokeA_v = _mm256_set1_ps(finalStrokeOpacity);
 
-    // SSE³£Á¿
+    // SSEå¸¸é‡
     const __m128 cx_sse = _mm_set1_ps(cx);
     const __m128 cy_sse = _mm_set1_ps(cy);
     const __m128 cos_sse = _mm_set1_ps(cos_r);
@@ -115,7 +115,7 @@ void flower_impl(
     const __m128 inv_sector_sse = _mm_set1_ps(5.0f / (2.0f * GEOMETRY_PI));
     const __m128 half_pi_2_5_sse = _mm_set1_ps(GEOMETRY_PI / 5.0f);
 
-    // ÑÕÉ«SSE³£Á¿
+    // é¢œè‰²SSEå¸¸é‡
     const __m128 fillR_sse = _mm_set1_ps(fillColor.r * (1.0f / 255.0f));
     const __m128 fillG_sse = _mm_set1_ps(fillColor.g * (1.0f / 255.0f));
     const __m128 fillB_sse = _mm_set1_ps(fillColor.b * (1.0f / 255.0f));
@@ -125,8 +125,8 @@ void flower_impl(
     const __m128 strokeB_sse = _mm_set1_ps(strokeColor.b * (1.0f / 255.0f));
     const __m128 strokeA_sse = _mm_set1_ps(finalStrokeOpacity);
 
-    // --- 4. SIMD¸¨Öúº¯Êı ---
-    // AVX2: ¼ÆËãµãµ½Ïß¶ÎµÄ¾àÀë
+    // --- 4. SIMDè¾…åŠ©å‡½æ•° ---
+    // AVX2: è®¡ç®—ç‚¹åˆ°çº¿æ®µçš„è·ç¦»
     auto avx2_distance_to_segment = [](__m256 px, __m256 py,
         __m256 x1, __m256 y1,
         __m256 x2, __m256 y2) -> __m256 {
@@ -135,11 +135,11 @@ void flower_impl(
         __m256 segment_length_sq = _mm256_add_ps(_mm256_mul_ps(dx, dx),
             _mm256_mul_ps(dy, dy));
 
-        // ±ÜÃâ³ıÁã
+        // é¿å…é™¤é›¶
         __m256 eps = _mm256_set1_ps(1e-6f);
         __m256 safe_segment_length_sq = _mm256_max_ps(segment_length_sq, eps);
 
-        // ¼ÆËãÍ¶Ó°²ÎÊı t
+        // è®¡ç®—æŠ•å½±å‚æ•° t
         __m256 px_minus_x1 = _mm256_sub_ps(px, x1);
         __m256 py_minus_y1 = _mm256_sub_ps(py, y1);
         __m256 dot = _mm256_add_ps(_mm256_mul_ps(px_minus_x1, dx),
@@ -147,18 +147,18 @@ void flower_impl(
         __m256 t = _mm256_div_ps(dot, safe_segment_length_sq);
         t = _mm256_min_ps(_mm256_max_ps(t, simd::ZERO_256), simd::ONE_256);
 
-        // ¼ÆËãÍ¶Ó°µã
+        // è®¡ç®—æŠ•å½±ç‚¹
         __m256 proj_x = _mm256_add_ps(x1, _mm256_mul_ps(t, dx));
         __m256 proj_y = _mm256_add_ps(y1, _mm256_mul_ps(t, dy));
 
-        // ¼ÆËã¾àÀë
+        // è®¡ç®—è·ç¦»
         __m256 diff_x = _mm256_sub_ps(px, proj_x);
         __m256 diff_y = _mm256_sub_ps(py, proj_y);
         return _mm256_sqrt_ps(_mm256_add_ps(_mm256_mul_ps(diff_x, diff_x),
             _mm256_mul_ps(diff_y, diff_y)));
     };
 
-    // SSE: ¼ÆËãµãµ½Ïß¶ÎµÄ¾àÀë
+    // SSE: è®¡ç®—ç‚¹åˆ°çº¿æ®µçš„è·ç¦»
     auto sse_distance_to_segment = [](__m128 px, __m128 py,
         __m128 x1, __m128 y1,
         __m128 x2, __m128 y2) -> __m128 {
@@ -186,7 +186,7 @@ void flower_impl(
             _mm_mul_ps(diff_y, diff_y)));
     };
 
-    // --- 5. Ö÷äÖÈ¾Ñ­»· ---
+    // --- 5. ä¸»æ¸²æŸ“å¾ªç¯ ---
     for (int py = minY; py <= maxY; ++py) {
         const float fy = static_cast<float>(py) + 0.5f;
         pa2d::Color* row = &buffer.at(0, py);
@@ -196,37 +196,37 @@ void flower_impl(
 
         int px = minX;
 
-        // === AVX2Ñ­»· (8ÏñËØ) ===
+        // === AVX2å¾ªç¯ (8åƒç´ ) ===
         for (; px <= maxX - 7; px += 8) {
             __m256i xBase = _mm256_setr_epi32(px, px + 1, px + 2, px + 3, px + 4, px + 5, px + 6, px + 7);
             __m256 px_v = _mm256_add_ps(_mm256_cvtepi32_ps(xBase), HALF_PIXEL_256);
 
-            // 1. ±ä»»µ½±¾µØ×ø±êÏµ
+            // 1. å˜æ¢åˆ°æœ¬åœ°åæ ‡ç³»
             __m256 dx = _mm256_sub_ps(px_v, cx_v);
             __m256 dy = _mm256_sub_ps(py_v, cy_v);
 
-            // Ó¦ÓÃĞı×ª
+            // åº”ç”¨æ—‹è½¬
             __m256 x = _mm256_sub_ps(_mm256_mul_ps(dx, cos_v), _mm256_mul_ps(dy, sin_v));
             __m256 y = _mm256_add_ps(_mm256_mul_ps(dx, sin_v), _mm256_mul_ps(dy, cos_v));
 
-            // 2. ¼ÆËã¼«×ø±ê
+            // 2. è®¡ç®—æåæ ‡
             __m256 length_sq = _mm256_add_ps(_mm256_mul_ps(x, x), _mm256_mul_ps(y, y));
             __m256 length = _mm256_sqrt_ps(length_sq);
 
-            // ¼ÆËã½Ç¶È (atan2)
+            // è®¡ç®—è§’åº¦ (atan2)
             __m256 angle = avx2_atan2(y, x);
 
-            // 3. ÉÈÇøÓ³Éä
-            // ¼ÆËãÉÈÇøË÷Òı
+            // 3. æ‰‡åŒºæ˜ å°„
+            // è®¡ç®—æ‰‡åŒºç´¢å¼•
             __m256 sector = _mm256_floor_ps(_mm256_mul_ps(angle, inv_sector_v));
             __m256 angle_in_sector = _mm256_sub_ps(angle, _mm256_mul_ps(sector, pi_2_5_v));
 
-            // ¹éÒ»»¯µ½[-half_sector, half_sector]
+            // å½’ä¸€åŒ–åˆ°[-half_sector, half_sector]
             __m256 mask_gt_half = _mm256_cmp_ps(angle_in_sector, half_sector_v, _CMP_GT_OQ);
             __m256 adjust = _mm256_and_ps(mask_gt_half, pi_2_5_v);
             angle_in_sector = _mm256_sub_ps(angle_in_sector, adjust);
 
-            // 4. ¼ÆËã²Î¿¼°ë¾¶
+            // 4. è®¡ç®—å‚è€ƒåŠå¾„
             __m256 angle_abs = _mm256_and_ps(angle_in_sector, abs_mask_256);
             __m256 t_radius = _mm256_div_ps(angle_abs, half_sector_v);
             t_radius = _mm256_min_ps(_mm256_max_ps(t_radius, ZERO_256), ONE_256);
@@ -234,11 +234,11 @@ void flower_impl(
             __m256 reference_radius = _mm256_add_ps(radius_v,
                 _mm256_mul_ps(_mm256_sub_ps(innerRadius_v, radius_v), t_radius));
 
-            // 5. ¾¶ÏòSDF
+            // 5. å¾„å‘SDF
             __m256 sdf_radial = _mm256_sub_ps(length, reference_radius);
 
-            // 6. ¼ÆËãµ½±ßµÄ¾àÀë
-            // Ô¤¼ÆËãÉÈÇø¶¥µã
+            // 6. è®¡ç®—åˆ°è¾¹çš„è·ç¦»
+            // é¢„è®¡ç®—æ‰‡åŒºé¡¶ç‚¹
             __m256 sector_0 = _mm256_mul_ps(sector, pi_2_5_v);
             __m256 sector_1 = _mm256_add_ps(sector_0, pi_2_5_v);
             __m256 sector_half = _mm256_add_ps(sector_0, half_pi_2_5_v);
@@ -257,19 +257,19 @@ void flower_impl(
             __m256 inner_x = _mm256_mul_ps(cos_sh, innerRadius_v);
             __m256 inner_y = _mm256_mul_ps(sin_sh, innerRadius_v);
 
-            // ¼ÆËãµ½Á½Ìõ±ßµÄ¾àÀë
+            // è®¡ç®—åˆ°ä¸¤æ¡è¾¹çš„è·ç¦»
             __m256 dist_edge1 = avx2_distance_to_segment(x, y, outer_x1, outer_y1, inner_x, inner_y);
             __m256 dist_edge2 = avx2_distance_to_segment(x, y, inner_x, inner_y, outer_x2, outer_y2);
 
             __m256 edge_dist = _mm256_min_ps(dist_edge1, dist_edge2);
 
-            // 7. ×îÖÕSDF
+            // 7. æœ€ç»ˆSDF
             __m256 sdf = _mm256_min_ps(sdf_radial, edge_dist);
 
-            // 8. ¼ÆËãÌî³äºÍÃè±ßµÄalpha
+            // 8. è®¡ç®—å¡«å……å’Œæè¾¹çš„alpha
             __m256 fill_alpha = ZERO_256;
             if (drawFill) {
-                // Ö»ÔÚÄÚ²¿ÓĞÖµ
+                // åªåœ¨å†…éƒ¨æœ‰å€¼
                 __m256 inside_mask = _mm256_cmp_ps(sdf, ZERO_256, _CMP_LE_OQ);
                 __m256 neg_sdf = _mm256_sub_ps(ZERO_256, sdf);
                 __m256 t_fill = _mm256_div_ps(neg_sdf, aa_range_v);
@@ -288,7 +288,7 @@ void flower_impl(
                 stroke_alpha = _mm256_mul_ps(stroke_alpha_raw, strokeA_v);
             }
 
-            // 9. ÑÕÉ«»ìºÏ
+            // 9. é¢œè‰²æ··åˆ
             __m256 final_alpha, final_r, final_g, final_b;
             if (mode_stroke_over_fill) {
                 __m256 one_minus_stroke = _mm256_sub_ps(ONE_256, stroke_alpha);
@@ -321,39 +321,39 @@ void flower_impl(
                 final_b = fillB_v;
             }
 
-            // 10. »ìºÏµ½Ä¿±ê»º³åÇø
+            // 10. æ··åˆåˆ°ç›®æ ‡ç¼“å†²åŒº
             __m256 alpha_mask = _mm256_cmp_ps(final_alpha, ZERO_256, _CMP_GT_OQ);
             if (!_mm256_testz_ps(alpha_mask, alpha_mask)) {
-                // ×ª»»ÑÕÉ«µ½8Î»²¢»ìºÏ
+                // è½¬æ¢é¢œè‰²åˆ°8ä½å¹¶æ··åˆ
                 __m256i dest = _mm256_loadu_si256((__m256i*) & row[px]);
                 __m256i rgba = blend_pixels_avx(final_alpha, dest, final_r, final_g, final_b);
 
-                // Ö»¸üĞÂalpha > 0µÄÏñËØ
+                // åªæ›´æ–°alpha > 0çš„åƒç´ 
                 rgba = _mm256_blendv_epi8(dest, rgba, _mm256_castps_si256(alpha_mask));
                 _mm256_storeu_si256((__m256i*) & row[px], rgba);
             }
         }
 
-        // === SSEÑ­»· (4ÏñËØ) ===
+        // === SSEå¾ªç¯ (4åƒç´ ) ===
         for (; px <= maxX - 3; px += 4) {
             __m128i xBase = _mm_setr_epi32(px, px + 1, px + 2, px + 3);
             __m128 px_v = _mm_add_ps(_mm_cvtepi32_ps(xBase), HALF_PIXEL_128);
 
-            // ±ä»»µ½±¾µØ×ø±êÏµ
+            // å˜æ¢åˆ°æœ¬åœ°åæ ‡ç³»
             __m128 dx = _mm_sub_ps(px_v, cx_sse);
             __m128 dy = _mm_sub_ps(py_v_sse, cy_sse);
 
             __m128 x = _mm_sub_ps(_mm_mul_ps(dx, cos_sse), _mm_mul_ps(dy, sin_sse));
             __m128 y = _mm_add_ps(_mm_mul_ps(dx, sin_sse), _mm_mul_ps(dy, cos_sse));
 
-            // ¼ÆËã¼«×ø±ê
+            // è®¡ç®—æåæ ‡
             __m128 length_sq = _mm_add_ps(_mm_mul_ps(x, x), _mm_mul_ps(y, y));
             __m128 length = _mm_sqrt_ps(length_sq);
 
-            // ¼ÆËã½Ç¶È (½üËÆatan2)
+            // è®¡ç®—è§’åº¦ (è¿‘ä¼¼atan2)
             __m128 angle = sse_atan2(y, x);
 
-            // ÉÈÇøÓ³Éä
+            // æ‰‡åŒºæ˜ å°„
             __m128 sector = sse_floor(_mm_mul_ps(angle, inv_sector_sse));
             __m128 angle_in_sector = _mm_sub_ps(angle, _mm_mul_ps(sector, pi_2_5_sse));
 
@@ -361,7 +361,7 @@ void flower_impl(
             __m128 adjust = _mm_and_ps(mask_gt_half, pi_2_5_sse);
             angle_in_sector = _mm_sub_ps(angle_in_sector, adjust);
 
-            // ¼ÆËã²Î¿¼°ë¾¶
+            // è®¡ç®—å‚è€ƒåŠå¾„
             __m128 angle_abs = _mm_and_ps(angle_in_sector, abs_mask_128);
             __m128 t_radius = _mm_div_ps(angle_abs, half_sector_sse);
             t_radius = _mm_min_ps(_mm_max_ps(t_radius, ZERO_128), ONE_128);
@@ -371,7 +371,7 @@ void flower_impl(
 
             __m128 sdf_radial = _mm_sub_ps(length, reference_radius);
 
-            // ¼ÆËãµ½±ßµÄ¾àÀë
+            // è®¡ç®—åˆ°è¾¹çš„è·ç¦»
             __m128 sector_0 = _mm_mul_ps(sector, pi_2_5_sse);
             __m128 sector_1 = _mm_add_ps(sector_0, pi_2_5_sse);
             __m128 sector_half = _mm_add_ps(sector_0, half_pi_2_5_sse);
@@ -396,7 +396,7 @@ void flower_impl(
             __m128 edge_dist = _mm_min_ps(dist_edge1, dist_edge2);
             __m128 sdf = _mm_min_ps(sdf_radial, edge_dist);
 
-            // ¼ÆËãalpha
+            // è®¡ç®—alpha
             __m128 fill_alpha = ZERO_128;
             if (drawFill) {
                 __m128 inside_mask = _mm_cmple_ps(sdf, ZERO_128);
@@ -416,7 +416,7 @@ void flower_impl(
                 stroke_alpha = _mm_mul_ps(stroke_alpha_raw, strokeA_sse);
             }
 
-            // ÑÕÉ«»ìºÏ
+            // é¢œè‰²æ··åˆ
             __m128 final_alpha, final_r, final_g, final_b;
             if (mode_stroke_over_fill) {
                 __m128 one_minus_stroke = _mm_sub_ps(ONE_128, stroke_alpha);
@@ -449,7 +449,7 @@ void flower_impl(
                 final_b = fillB_sse;
             }
 
-            // »ìºÏµ½Ä¿±ê»º³åÇø
+            // æ··åˆåˆ°ç›®æ ‡ç¼“å†²åŒº
             __m128 alpha_mask = _mm_cmpgt_ps(final_alpha, ZERO_128);
             if (_mm_movemask_ps(alpha_mask)) {
                 __m128i dest = _mm_loadu_si128((__m128i*) & row[px]);
@@ -460,12 +460,12 @@ void flower_impl(
             }
         }
 
-        // === ±êÁ¿Ñ­»· (Ê£ÓàÏñËØ) ===
+        // === æ ‡é‡å¾ªç¯ (å‰©ä½™åƒç´ ) ===
         for (; px <= maxX; ++px) {
             float fx = static_cast<float>(px) + 0.5f;
             float fy_ = static_cast<float>(py) + 0.5f;
 
-            // Ê¹ÓÃÔ­Ê¼±êÁ¿°æ±¾µÄcompute_star_sdf
+            // ä½¿ç”¨åŸå§‹æ ‡é‡ç‰ˆæœ¬çš„compute_star_sdf
             float dx = fx - cx;
             float dy = fy_ - cy;
             float x = dx * cos_r - dy * sin_r;
@@ -490,7 +490,7 @@ void flower_impl(
 
             float sdf_radial = length - reference_radius;
 
-            // ¼ÆËãµ½±ßµÄ¾àÀë
+            // è®¡ç®—åˆ°è¾¹çš„è·ç¦»
             auto distance_to_segment = [](float px, float py, float x1, float y1, float x2, float y2) -> float {
                 float dx = x2 - x1;
                 float dy = y2 - y1;
@@ -526,7 +526,7 @@ void flower_impl(
 
             float sdf = std::min(sdf_radial, edge_dist);
 
-            // ¼ÆËãalpha
+            // è®¡ç®—alpha
             float fill_alpha = 0.0f;
             if (drawFill && sdf <= 0.0f) {
                 float t_fill = (-sdf) / 1.0f;
@@ -542,7 +542,7 @@ void flower_impl(
                 }
             }
 
-            // »ìºÏÂß¼­
+            // æ··åˆé€»è¾‘
             float final_alpha = 0.0f;
             float final_r = 0.0f, final_g = 0.0f, final_b = 0.0f;
 
@@ -575,7 +575,7 @@ void flower_impl(
                 final_b = fillColor.b / 255.0f;
             }
 
-            // Ó¦ÓÃ»ìºÏ
+            // åº”ç”¨æ··åˆ
             if (final_alpha > 0.0f) {
                 pa2d::Color src;
                 src.r = static_cast<uint8_t>(std::min(255.0f, final_r * 255.0f));
@@ -590,13 +590,13 @@ void flower_impl(
 }
 
 /**
- * @brief äÖÈ¾»¨¶äµ½»­²¼ÉÏ
+ * @brief æ¸²æŸ“èŠ±æœµåˆ°ç”»å¸ƒä¸Š
  */
 void drawFlower(
     pa2d::Canvas& src,
-    float cx, float cy,           // ÖĞĞÄ×ø±ê
-    float radius,                 // °ë¾¶
-    float angle,               // Ğı×ª½Ç¶È (»¡¶È)
+    float cx, float cy,           // ä¸­å¿ƒåæ ‡
+    float radius,                 // åŠå¾„
+    float angle,               // æ—‹è½¬è§’åº¦ (å¼§åº¦)
     const pa2d::Color& fillColor,
     const pa2d::Color& strokeColor,
     float strokeWidth
@@ -614,7 +614,7 @@ void drawFlower(
 }
 
 /**
- * @brief Ê¹ÓÃÑùÊ½¶ÔÏóäÖÈ¾»¨¶ä
+ * @brief ä½¿ç”¨æ ·å¼å¯¹è±¡æ¸²æŸ“èŠ±æœµ
  */
 void drawFlower(
     pa2d::Canvas& src,
@@ -627,8 +627,8 @@ void drawFlower(
         src.getBuffer(),
         cx, cy,
         radius,
-        radius / 2,  // ÄÚ°ë¾¶
-        angle,       // ½Ç¶È£¨»¡¶È£©
+        radius / 2,  // å†…åŠå¾„
+        angle,       // è§’åº¦ï¼ˆå¼§åº¦ï¼‰
         style.fill_,
         style.stroke_,
         style.width_
