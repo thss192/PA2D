@@ -29,8 +29,8 @@ namespace pa2d {
         const bool mode_stroke_over_fill = drawStroke && drawFill;
         const bool mode_only_stroke = drawStroke && !drawFill;
 
-        const float arcStrokeWidth = strokeWidth == 0 ? 0 : strokeWidth;
-        const float edgeStrokeWidth = strokeWidth == 0 ? 0 : strokeWidth;
+        const float arcStrokeWidth = strokeWidth == 0 ? 0 : strokeWidth + 1.0f;
+        const float edgeStrokeWidth = strokeWidth == 0 ? 0 : strokeWidth + 1.0f;
 
         const float halfArcStrokeWidth = arcStrokeWidth * 0.5f;
         const float halfEdgeStrokeWidth = edgeStrokeWidth * 0.5f;
