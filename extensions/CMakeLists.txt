@@ -1,9 +1,9 @@
 project(extensions)
 
-file(GLOB SOURCE_FILES 
+file(GLOB SOURCE_FILES CONFIGURE_DEPENDS 
     "graphics/src/*.cpp"
     "extensions.cpp"
-    "filter/filter.cpp"   # 添加了滤镜模块
+    "filter/src/*.cpp"   # 添加了滤镜模块
 )
 
 add_executable(extensions ${SOURCE_FILES})
@@ -12,10 +12,11 @@ add_executable(extensions ${SOURCE_FILES})
 target_link_libraries(extensions PRIVATE pa2d)
 
 target_include_directories(extensions PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}
     ${CMAKE_CURRENT_SOURCE_DIR}/filter/include
     ${CMAKE_CURRENT_SOURCE_DIR}/compiler/include
 )
-# 闈?MSVC 缂栬瘧鍣ㄩ渶瑕佹樉寮忓紑鍚?AVX2 鎵嶈兘浣跨敤 _mm256_* / SVML 鐩稿叧 intrinsic
+# Non-MSVC compilers need -mavx2 to enable _mm256_* intrinsics
 if(NOT MSVC)
     target_compile_options(extensions PRIVATE -mavx2 -mfma)
 endif()
