@@ -212,7 +212,7 @@ namespace pa2d {
             Gdiplus::Color gdiColor(textColor.argb);
             Gdiplus::SolidBrush brush(gdiColor);
 
-            graphics.SetTextRenderingHint(Gdiplus::TextRenderingHintAntiAlias);
+            // graphics.SetTextRenderingHint(Gdiplus::TextRenderingHintAntiAlias);
 
             Gdiplus::Matrix originalMatrix;
             graphics.GetTransform(&originalMatrix);
