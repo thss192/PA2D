@@ -44,7 +44,7 @@ int main(){
 
 ## 安装与配置
 
-PA2D主要在 **Microsoft Visual Studio (MSVC)** 上开发和测试，部分代码使用了MSVC特有的扩展和优化。其他编译器（GCC/Clang）可能需要调整。
+PA2D主要在 **Microsoft Visual Studio (MSVC)** 上开发和测试。核心库同样可用 GCC / Clang（如 MinGW-w64）编译，详见下方说明。
 
 **Visual Studio用户 - 零配置体验**：
 1. 从[官网](https://PrismArch.cn)下载安装程序
@@ -123,7 +123,7 @@ This project is licensed under MIT.
 
 ## Installation & Configuration
 
-PA2D is primarily developed and tested on **Microsoft Visual Studio (MSVC)**, with some code utilizing MSVC-specific extensions and optimizations. Other compilers (GCC/Clang) may require adjustments.
+PA2D is primarily developed and tested on **Microsoft Visual Studio (MSVC)**. The core library also builds with GCC / Clang (e.g. MinGW-w64) — see below.
 
 **Visual Studio Users - Zero‑Configuration Experience**:
 1. Download the installer from the [official website](https://PrismArch.cn)
