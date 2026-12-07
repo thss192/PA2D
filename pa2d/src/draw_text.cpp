@@ -200,6 +200,33 @@ namespace pa2d {
             return w;
         }
 
+        // 中文排版的禁则字符集
+        //   行首禁止：，。、；：？！）〕］｝〉》」』】"'·…%‰℃ 等标点
+        //   行尾禁止：（〔［｛〈《「『【"' 等开引号/开括号
+        bool is_no_start(wchar_t ch) {
+            static const wchar_t* kNoStart =
+                L"，。、；：？！）〕］｝〉》」』】”’·…‰℃%";
+            for (const wchar_t* p = kNoStart; *p; ++p) if (*p == ch) return true;
+            switch (ch) {
+            case L',': case L'.': case L';': case L':': case L'?': case L'!':
+            case L')': case L']': case L'}': case L'"': case L'\'':
+                return true;
+            default:
+                return false;
+            }
+        }
+
+        bool is_no_end(wchar_t ch) {
+            static const wchar_t* kNoEnd = L"（〔［｛〈《「『【“‘";
+            for (const wchar_t* p = kNoEnd; *p; ++p) if (*p == ch) return true;
+            switch (ch) {
+            case L'(': case L'[': case L'{':
+                return true;
+            default:
+                return false;
+            }
+        }
+
         // 把一行逻辑文本按宽度贪心断行。
         // 拉丁文优先在空格处断开，CJK 没有空格则逐字断开。
         std::vector<std::wstring> wrap_by_width(const std::wstring& logical, float maxWidth,
@@ -216,20 +243,65 @@ namespace pa2d {
                     cur = cand;
                     continue;
                 }
-                // 放不下了：优先在最后一个空格处断，避免把单词劈开
-                size_t space = cur.find_last_of(L' ');
-                if (space != std::wstring::npos && space + 1 < cur.size()) {
-                    out.push_back(cur.substr(0, space));
-                    std::wstring tail = cur.substr(space + 1);
-                    cur = tail + ch;
+
+                // 需要断行。禁则在断行这一刻处理，而不是事后修正 ——
+                // 这样被带到下一行的字符还能继续参与后续填充。
+                std::wstring carry;
+                if (is_no_start(ch) && cur.size() > 1) {
+                    // 下一个字是行首禁则（如 '，'）：把当前行末字一起带下去，
+                    // 断点提前一个字，标点就不会落在行首。
+                    carry = cur.back();
+                    cur.pop_back();
                 }
-                else {
-                    out.push_back(cur);
-                    cur = std::wstring(1, ch);
+                while (cur.size() > 1 && is_no_end(cur.back())) {
+                    // 断行后当前行以开括号/开引号结尾：也带下去
+                    carry.insert(carry.begin(), cur.back());
+                    cur.pop_back();
                 }
+
+                if (carry.empty()) {
+                    // 拉丁文优先在最后一个空格处断开，避免劈开单词
+                    size_t space = cur.find_last_of(L' ');
+                    if (space != std::wstring::npos && space + 1 < cur.size()) {
+                        std::wstring tail = cur.substr(space + 1);
+                        out.push_back(cur.substr(0, space));
+                        cur = tail + ch;
+                        continue;
+                    }
+                }
+
+                out.push_back(cur);
+                cur = carry + ch;
             }
             if (!cur.empty()) out.push_back(cur);
             return out;
+        }
+
+
+        // 贪心断行会产生"标点在行首/开括号在行尾"的难看结果，这里做一次修正。
+//
+// 采用「追い出し」：把前一行末尾的字一起挪到下一行，而不是让标点挤在上一行
+// 造成溢出。这样文字始终待在矩形内 —— 对以矩形为边界的排版更重要。
+void apply_kinsoku(std::vector<std::wstring>& lines) {
+            for (size_t i = 0; i + 1 < lines.size(); ++i) {
+                // 下一行以禁则字符开头 → 把当前行最后一个字一起挪下去
+                // （挪到前面后，禁则字符不再是行首）
+                while (!lines[i + 1].empty() && is_no_start(lines[i + 1].front())
+                       && lines[i].size() > 1) {
+                    wchar_t moved = lines[i].back();
+                    lines[i].pop_back();
+                    lines[i + 1].insert(lines[i + 1].begin(), moved);
+                }
+                // 当前行以禁则字符结尾 → 把它推到下一行开头
+                while (lines[i].size() > 1 && is_no_end(lines[i].back())) {
+                    lines[i + 1].insert(lines[i + 1].begin(), lines[i].back());
+                    lines[i].pop_back();
+                }
+            }
+            // 修正后可能产生空行，去掉（但要至少保留一行）
+            lines.erase(std::remove_if(lines.begin(), lines.end(),
+                [](const std::wstring& s) { return s.empty(); }), lines.end());
+            if (lines.empty()) lines.push_back(L"");
         }
 
         // 整段文本（含 '\n'）按宽度断行后的每一行
@@ -239,7 +311,10 @@ namespace pa2d {
                                                const FontStyle& style, int* lineHeight) {
             std::vector<std::wstring> out;
             for (const auto& logical : split_lines(text)) {
-                for (auto& part : wrap_by_width(logical, maxWidth, fontSize, fontName, style)) {
+                auto parts = wrap_by_width(logical, maxWidth, fontSize, fontName, style);
+                // 禁则只在真正发生断行时才有意义（单行不需要调整）
+                if (parts.size() > 1) apply_kinsoku(parts);
+                for (auto& part : parts) {
                     out.push_back(part);
                 }
             }

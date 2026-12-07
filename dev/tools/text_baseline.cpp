@@ -35,8 +35,12 @@ static void report(const char* name, const Canvas& c) {
 }
 
 int main() {
+    // 基准里用的是 std::string 的 UTF-8 中文字面量，必须显式声明编码，
+    // 否则桌面端会按 ANSI/GBK 解码，中文用例测到的是乱码。
+    setTextEncoding(TextEncoding::UTF8);
+
     std::printf("== 文字渲染基准 ==\n");
-    std::printf("编码: %d\n", (int)getTextEncoding());
+    std::printf("编码: %d (UTF8=%d)\n", (int)getTextEncoding(), (int)TextEncoding::UTF8);
 
     const int W = 640, H = 480;
 
