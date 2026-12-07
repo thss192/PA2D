@@ -5,55 +5,69 @@ const EXAMPLES = [
   {
     id: 'demo',
     name: 'Prism · 动画与输入',
-    code: `#include <pa2d.h>
+    code: `// End-to-end demo: real PA2D drawing + text + main loop inside the browser.
+#include <pa2d.h>
 #include <cmath>
+#include <cstdio>
+
 using namespace pa2d;
 
 int main() {
-    Window win(800, 600, "Prism");
-    Canvas canvas(800, 600, 0xFF0B0C10);
-    float mx = 400, my = 300;
+    const int W = 800, H = 600;
+    Loop loop(W, H, "Prism");
+    Canvas canvas(W, H, 0xFF0B0C10);
 
-    win.onMouse([&](const MouseEvent& e) {
-        if (e.button == -2) { mx = (float)e.x; my = (float)e.y; }
-    });
-    win.show();
+    int frame = 0;
+    while (loop.next()) {
+        const Input in = loop.input();          // 鼠标位置直接轮询，无需回调
+        const float mx = (float)in.mouseX();
+        const float my = (float)in.mouseY();
 
-    for (int frame = 0; !win.isClosed(); ++frame) {
         canvas.clear(0xFF0B0C10);
-        float t = frame * 0.03f;
+        const float t = frame * 0.03f;
 
         for (int i = 0; i < 6; ++i) {
             float r = 60.0f + i * 38.0f + 8.0f * std::sin(t + i * 0.7f);
-            canvas.circle(400, 300, r, Style().stroke(0x33FFFFFF).width(2));
+            canvas.circle(W / 2.0f, H / 2.0f, r, Style().stroke(0x33FFFFFF).width(2));
         }
         for (int i = 0; i < 12; ++i) {
             float a = t + i * 0.5236f;
             float rr = 150.0f + 22.0f * std::sin(t * 1.3f + i);
-            canvas.circle(400 + std::cos(a) * rr, 300 + std::sin(a) * rr,
-                          6.0f + 3.0f * std::sin(t * 2.0f + i),
-                          0xCC6EE7F9_fill + 1_w);
+            float x = W / 2.0f + std::cos(a) * rr;
+            float y = H / 2.0f + std::sin(a) * rr;
+            canvas.circle(x, y, 6.0f + 3.0f * std::sin(t * 2.0f + i), 0xCC6EE7F9_fill + 1_w);
         }
         canvas.circle(mx, my, 30.0f, Style().stroke(0xCCFBBF24).width(2));
+
         canvas.text(28, 22, "PrismArch / PA2D", 30, 0xFFF3F4F6, FontStyle::Bold);
         canvas.text(28, 64, "真实光栅核心 · 运行在浏览器里", 16, 0xFF9CA3AF);
-        win.render(canvas);
+        canvas.text(28, H - 40, "移动鼠标 · 点击画布后可用键盘", 14, 0xFF6B7280);
+
+        char buf[64];
+        std::snprintf(buf, sizeof buf, "frame %d", frame);
+        canvas.text(W - 150, 24, buf, 14, 0xFF6B7280);
+
+        loop.present(canvas);
+        ++frame;
     }
+    return 0;
 }`
   },
   {
     id: 'tour',
     name: 'Canvas API 巡览',
-    code: `#include <pa2d.h>
+    code: `// API tour: exercises the mainstream Canvas surface on the web runtime.
+#include <pa2d.h>
 #include <cmath>
+
 using namespace pa2d;
 
 int main() {
-    Window win(900, 640, "API Tour");
+    Loop loop(900, 640, "API Tour");
     Canvas canvas(900, 640, 0xFF0B0C10);
-    win.show();
 
-    for (int frame = 0; !win.isClosed(); ++frame) {
+    int frame = 0;
+    while (loop.next()) {
         canvas.clear(0xFF0B0C10);
         float t = frame * 0.02f;
 
@@ -68,7 +82,7 @@ int main() {
 
         canvas.line(520, 330, 860, 330, 0x44FFFFFF_fill + 1_w);
         canvas.text(520, 350, "line()", 15, 0xFF6B7280);
-        canvas.text(520, 400, "textFitRect() 会自动换行与缩字号", 15, 0xFF9CA3AF);
+        canvas.text(520, 400, "textInRect() 自动换行", 15, 0xFF9CA3AF);
 
         canvas.rect(36, 470, 828, 130, 0xFF12151C_fill);
         canvas.text(56, 492, "regular 16px", 16, 0xFFE5E7EB);
@@ -76,27 +90,31 @@ int main() {
         canvas.text(56, 552, "italic 18px", 18, 0xFFE5E7EB, FontStyle::Italic);
         canvas.text(360, 520, "中文渲染由 Canvas2D 完成", 18, 0xFF9CA3AF);
 
-        win.render(canvas);
-  }
+        loop.present(canvas);
+        ++frame;
+    }
+    return 0;
 }`
   },
   {
     id: 'image',
     name: '图片与变换',
     assets: ['../assets/img/prism.png'],
-    code: `#include <pa2d.h>
+    code: `// Image pipeline example: decode a PNG in the browser, draw it with PA2D.
+#include <pa2d.h>
 #include <cmath>
+
 using namespace pa2d;
 
 int main() {
-    Window win(800, 600, "Images");
+    Loop loop(800, 600, "Images");
     Canvas canvas(800, 600, 0xFF0B0C10);
 
     Canvas logo;
     bool ok = logo.loadImage("prism.png", 220, 220);
 
-    win.show();
-    for (int frame = 0; !win.isClosed(); ++frame) {
+    int frame = 0;
+    while (loop.next()) {
         canvas.clear(0xFF0B0C10);
         float t = frame * 0.02f;
 
@@ -113,8 +131,10 @@ int main() {
         } else {
             canvas.text(32, 120, "loadImage failed — 检查 assets 预加载", 18, 0xFFFF6060);
         }
-        win.render(canvas);
+        loop.present(canvas);
+        ++frame;
     }
+    return 0;
 }`
   },
   {
@@ -688,8 +708,8 @@ const SNIPPETS = {
   text: 'canvas.text(32, 40, "Hello PA2D", 24, 0xFFF3F4F6, FontStyle::Bold);',
   line: 'canvas.line(80, 500, 720, 500, Style().stroke(0x66FFFFFF).width(2));',
   gradient: 'canvas.rect(0, 0, 800, 600, linearGradient(0, 0, 800, 600, {0xFFFF7A59, 0xFF6EE7F9}));',
-  key: 'if (win.isKeyPressed(37)) { /* 左 */ }\nif (win.isKeyPressed(39)) { /* 右 */ }',
-  loop: 'win.show();\nwhile (!win.isClosed()) {\n  canvas.clear(0xFF0B0C10);\n  // 每帧绘制\n  win.render(canvas);\n}',
+  key: 'const Input in = loop.input();\nif (in.keyDown(37)) { /* 左 */ }\nif (in.keyDown(39)) { /* 右 */ }',
+  loop: 'while (loop.next()) {\n  canvas.clear(0xFF0B0C10);\n  // 每帧绘制\n  loop.present(canvas);\n}',
 };
 
 function insertSnippet(name) {

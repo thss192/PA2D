@@ -1,7 +1,6 @@
 // Prism Breaker — 一个用 PA2D 写的打砖块小游戏。
 // 键盘：← → 或 A / D 移动挡板，空格发球 / 重开。
 #include <pa2d.h>
-#include <chrono>
 #include <cmath>
 #include <string>
 #include <vector>
@@ -36,16 +35,16 @@ static Style glow(unsigned int color, float radius) {
 }
 
 int main() {
-    Window win(W, H, "Prism Breaker");
+    Loop loop(W, H, "Prism Breaker");
     Canvas canvas(W, H, 0xFF0B0C10);
-    win.show();
+    // 不调用 setFps：Web 端 present() 已按页面刷新率同步，再节流会双重限速
 
     std::vector<Brick> bricks;
     float paddle = (W - PW) / 2;
     float bx = W / 2, by = PY - 40;
     float vx = 0, vy = 0;
     int score = 0, lives = 3, frame = 0;
-    bool launched = false, over = false, cleared = false, spaceWas = false;
+    bool launched = false, over = false, cleared = false;
     float trailX[12] = {0}, trailY[12] = {0};
     int trailN = 0;
 
@@ -66,27 +65,23 @@ int main() {
     };
     buildBricks();
 
-    // 原生 render() 不做垂直同步，release 下一帧可能只有零点几毫秒，
-    // 所以移动量必须按时间算，不能按帧算。k 以 60fps 为基准，保持原手感。
-    auto last = std::chrono::steady_clock::now();
+    while (loop.next()) {
+        const Input in = loop.input();
 
-    while (!win.isClosed()) {
-        auto now = std::chrono::steady_clock::now();
-        float dt = std::chrono::duration<float>(now - last).count();
-        last = now;
+        // 移动量按时间算、不按帧算：k 以 60fps 为基准，保持原手感。
+        float dt = loop.delta();
         if (dt > 0.05f) dt = 0.05f;   // 卡顿/切后台后不要一次穿过砖块
         float k = dt * 60.0f;
         ++frame;
 
         // ---------------- input ----------------
         float speed = 8.5f * k;
-        if (win.isKeyPressed(37) || win.isKeyPressed(65)) paddle -= speed;
-        if (win.isKeyPressed(39) || win.isKeyPressed(68)) paddle += speed;
+        if (in.keyDown(37) || in.keyDown(65)) paddle -= speed;
+        if (in.keyDown(39) || in.keyDown(68)) paddle += speed;
         if (paddle < 18) paddle = 18;
         if (paddle > W - 18 - PW) paddle = W - 18 - PW;
 
-        bool space = win.isKeyPressed(32);
-        if (space && !spaceWas) {
+        if (in.keyPressed(32)) {
             if (over || cleared) {
                 score = 0; lives = 3; over = cleared = false;
                 buildBricks();
@@ -98,7 +93,6 @@ int main() {
                 vy = -5.8f;
             }
         }
-        spaceWas = space;
 
         // ---------------- physics ----------------
         if (launched && !over && !cleared) {
@@ -207,7 +201,7 @@ int main() {
             canvas.textCentered(400, 316, "← → 移动挡板", 14, 0xFF9CA3AF);
         }
 
-        win.render(canvas);
+        loop.present(canvas);
     }
     return 0;
 }
