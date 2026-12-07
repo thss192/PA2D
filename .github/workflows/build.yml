@@ -1,4 +1,4 @@
-﻿name: build
+name: build
 
 # 目标：
 #   1) 每次 push/PR 都验证能编译（含 examples —— 它们此前从未被编译过）
@@ -123,11 +123,80 @@ jobs:
         run: cmake --build build-mingw
 
   # ---------------------------------------------------------------
+# ---------------------------------------------------------------
+  # 3) WebAssembly 构建（Emscripten）
+  #
+  # 覆盖三条构建路径：
+  #   默认（-msimd128）→ 现代浏览器
+  #   -Scalar           → 无 SIMD 环境（走标量回退）
+  #   -Legacy           → 无 SharedArrayBuffer 环境（asyncify）
+  # 改动 Web 平台层或跨平台排版层时，这里能立刻发现编译回归。
+  # ---------------------------------------------------------------
+  build-wasm:
+    name: WebAssembly (Emscripten)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 安装 Emscripten
+        uses: mymindstorm/setup-emsdk@v14
+        with:
+          version: latest
+          actions-cache-folder: emsdk-cache
+
+      - name: 拉取 SIMDe
+        shell: pwsh
+        run: |
+          Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass -Force
+          # 库用 AVX2 intrinsics 写成；wasm 上由 SIMDe 映射到 128 位 SIMD。
+          git clone --depth 1 https://github.com/simd-everywhere/simde.git "$env:RUNNER_TEMP\simde"
+
+      - name: 构建 4 个示例（SIMD）
+        shell: pwsh
+        run: |
+          Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass -Force
+          $out = "$env:RUNNER_TEMP\wasm-out"
+          New-Item -ItemType Directory -Force $out | Out-Null
+          $common = @{ Emxx = "em++"; Simde = "$env:RUNNER_TEMP\simde" }
+
+          foreach ($test in @("game", "tour", "demo", "image")) {
+              Write-Host "===== $test ====="
+              & .\web\wasm\build.ps1 -Test $test -Out "$out\$test.js" @common
+              foreach ($f in @("$out\$test.js", "$out\$test.wasm")) {
+                  if (-not (Test-Path $f)) {
+                      Write-Host "::error::构建产物缺失: $f"
+                      Get-Content "$out\build.log" -ErrorAction SilentlyContinue | Select-Object -Last 30
+                      exit 1
+                  }
+              }
+          }
+          Get-ChildItem $out -Filter "*.wasm" | ForEach-Object {
+              Write-Host ("  {0,-22} {1,6:N0} KB" -f $_.Name, ($_.Length / 1KB))
+          }
+
+      - name: 构建标量与 legacy 变体
+        shell: pwsh
+        run: |
+          Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass -Force
+          $out = "$env:RUNNER_TEMP\wasm-out"
+          $common = @{ Emxx = "em++"; Simde = "$env:RUNNER_TEMP\simde" }
+
+          & .\web\wasm\build.ps1 -Test game -Out "$out\game-scalar.js" -Scalar @common
+          & .\web\wasm\build.ps1 -Test game -Out "$out\game-legacy.js" -Legacy @common
+
+          foreach ($f in @("$out\game-scalar.wasm", "$out\game-legacy.wasm")) {
+              if (-not (Test-Path $f)) {
+                  Write-Host "::error::变体构建失败: $f"
+                  exit 1
+              }
+          }
+          Write-Host "标量与 legacy 变体构建通过"
+
   # 3) 打包：仅在打 tag 或手动触发时执行
   # ---------------------------------------------------------------
   package:
     name: 打包 SDK 与安装器
-    needs: [build-msvc, build-mingw]
+    needs: [build-msvc, build-mingw, build-wasm]
     if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
     runs-on: windows-latest
 
@@ -142,6 +211,7 @@ jobs:
       - name: 打包（SDK zip + 安装器）
         shell: pwsh
         run: |
+          Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass -Force
           $ver = "${{ github.ref_name }}".TrimStart('v')
           .\dev\tools\build_release.ps1 -Version $ver
 
