@@ -65,15 +65,16 @@ endif()
 # include 目录，编译时直接报 ft2build.h / png.h 找不到。
 if(NOT WIN32)
     find_package(PkgConfig REQUIRED)
-    pkg_check_modules(FREETYPE REQUIRED freetype2)
-    pkg_check_modules(FONTCONFIG REQUIRED fontconfig)
+    # 用 IMPORTED_TARGET：pkg-config 的 <PREFIX>_LIBRARIES 只是库名（-lfreetype），
+    # 而 Homebrew 的 freetype/fontconfig 是 keg-only，不在默认搜索路径里，
+    # 直接链库名会得到 ld: library not found 之类的错误。
+    # IMPORTED_TARGET 会把完整路径与 include 目录一起带上。
+    pkg_check_modules(FREETYPE REQUIRED IMPORTED_TARGET freetype2)
+    pkg_check_modules(FONTCONFIG REQUIRED IMPORTED_TARGET fontconfig)
     find_package(PNG REQUIRED)
-    target_include_directories(pa2d PRIVATE
-        ${FREETYPE_INCLUDE_DIRS}
-        ${FONTCONFIG_INCLUDE_DIRS})
     target_link_libraries(pa2d PUBLIC
-        ${FREETYPE_LIBRARIES}
-        ${FONTCONFIG_LIBRARIES}
+        PkgConfig::FREETYPE
+        PkgConfig::FONTCONFIG
         PNG::PNG)
 endif()
 
