@@ -37,7 +37,7 @@ foreach ($a in $archs) {
     $bd = Join-Path $repo $a.Dir
     if (-not (Test-Path (Join-Path $bd "CMakeCache.txt"))) {
         Write-Host "配置 $($a.Name) ..."
-        cmake -S $repo -B $bd -G "Visual Studio 17 2022" -A $a.Arg | Out-Null
+        cmake -S $repo -B $bd -A $a.Arg | Out-Null   # 不写 -G，跟随本机最新 VS
         if ($LASTEXITCODE -ne 0) { throw "cmake 配置失败: $($a.Name)" }
     }
     foreach ($cfg in @("Release", "Debug")) {
@@ -88,7 +88,7 @@ foreach ($f in @("main.cpp", "CMakeLists.txt", "PA2DDemo.sln", "PA2DDemo.vcxproj
 # ---------- 版本标记 ----------
 $commit = (git -C $repo rev-parse --short HEAD 2>$null)
 if (-not $commit) { $commit = "unknown" }
-$msvc = (Get-ChildItem "C:\Program Files\Microsoft Visual Studio\2022\*\VC\Tools\MSVC" -Directory -ErrorAction SilentlyContinue |
+$msvc = (Get-ChildItem "C:\Program Files\Microsoft Visual Studio\*\*\VC\Tools\MSVC" -Directory -ErrorAction SilentlyContinue |
     Sort-Object Name -Descending | Select-Object -First 1).Name
 $stamp = @(
     "PA2D SDK",

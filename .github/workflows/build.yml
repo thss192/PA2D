@@ -33,6 +33,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: 环境信息（便于排查）
+        shell: pwsh
+        run: |
+          cmake --version
+          Write-Host "--- 可用生成器 ---"
+          cmake --help | Select-String "Visual Studio" | ForEach-Object { $_.Line.Trim() }
+          Write-Host "--- 已安装的 VS ---"
+          Get-ChildItem "C:\Program Files\Microsoft Visual Studio" -Directory -ErrorAction SilentlyContinue |
+              ForEach-Object { $_.Name }
+
       - name: 校验源文件编码（.h/.cpp 必须带 UTF-8 BOM）
         shell: pwsh
         run: |
@@ -55,7 +65,10 @@ jobs:
           Write-Host "编码检查通过"
 
       - name: 配置
-        run: cmake -S . -B build -G "Visual Studio 17 2022" -A ${{ matrix.arch }}
+        run: |
+          # 不指定 -G：由 CMake 选用当前安装的最新 Visual Studio 生成器。
+          # 写死 "Visual Studio 17 2022" 在镜像升级到 VS 2026 后会直接失败。
+          cmake -S . -B build -A ${{ matrix.arch }}
 
       - name: 构建（库 + 测试 + 扩展 + 示例）
         run: cmake --build build --config ${{ matrix.config }} --parallel
