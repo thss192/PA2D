@@ -1,4 +1,5 @@
 ﻿#pragma once
+#include <cstdint>
 #include "color.h"
 #include "buffer.h"
 #include "style.h"

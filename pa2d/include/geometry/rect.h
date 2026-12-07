@@ -1,4 +1,5 @@
 ﻿#pragma once
+#include <cstddef>
 #include "shape.h"
 #include "point.h"
 #include <array>

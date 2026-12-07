@@ -1,4 +1,5 @@
 ﻿#pragma once
+#include <cstddef>
 // PA2D - CPU-Side Software 2D Graphics Library
 // Copyright (c) 2025 PrismArch
 //

@@ -1,4 +1,6 @@
 ﻿#pragma once
+#include <cstdint>
+#include <cstddef>
 #include "color.h"
 namespace pa2d {
     struct Style {

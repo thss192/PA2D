@@ -1,4 +1,5 @@
 ﻿#pragma once
+#include <cstddef>
 #include "color.h"
 namespace pa2d {
     struct Buffer {
