@@ -192,11 +192,40 @@ jobs:
           }
           Write-Host "标量与 legacy 变体构建通过"
 
+# ---------------------------------------------------------------
+  # 4) Linux 构建（GCC + FreeType/fontconfig/libpng）
+  #
+  # 覆盖 posix 平台后端：无窗口模式，用渲染冒烟测试确认图形与文字
+  # 真的画出来了（不只是能编译）。
+  # ---------------------------------------------------------------
+  build-linux:
+    name: Linux (GCC)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 安装依赖
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            cmake ninja-build g++ pkg-config \
+            libfreetype-dev libfontconfig1-dev libpng-dev \
+            fonts-dejavu-core fonts-noto-cjk
+
+      - name: 配置
+        run: cmake -S . -B build-linux -G Ninja -DCMAKE_BUILD_TYPE=Release
+
+      - name: 构建（库 + 扩展 + 示例）
+        run: cmake --build build-linux
+
+      - name: 渲染冒烟测试
+        run: ./build-linux/bin/render_smoke
+
   # 3) 打包：仅在打 tag 或手动触发时执行
   # ---------------------------------------------------------------
   package:
     name: 打包 SDK 与安装器
-    needs: [build-msvc, build-mingw, build-wasm]
+    needs: [build-msvc, build-mingw, build-wasm, build-linux]
     if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
     runs-on: windows-latest
 
