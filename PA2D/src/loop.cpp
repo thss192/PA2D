@@ -2,12 +2,12 @@
 //
 // 桌面端背后是一个真实的 Window（Win32 HWND + 消息线程），Loop 只做三件事：
 // 按目标帧率节流、刷新输入边沿、把 Canvas 渲染到窗口。
-// Web 端有另一份实现（web/wasm/platform/），对外是同一套语义。
+// Web 端有另一份实现（web/wasm/platform/loop_web.cpp），对外是同一套语义。
 //
-// 只包含协议头：pa2d.h 已声明 Loop 需要的 Window/Canvas 成员。
-// 不能同时包含 window.h / canvas.h：那两份内部头与协议头对 Point/Buffer 等类型
-// 各有一份定义，混在同一 TU 里会触发重定义冲突。
-#include "../include/pa2d.h"
+// 与其他实现文件一致：只 include 编译侧头文件，不 include 协议头 pa2d.h。
+#include "../include/loop.h"
+#include "../include/window.h"
+#include "../include/canvas.h"
 
 #include <array>
 #include <chrono>

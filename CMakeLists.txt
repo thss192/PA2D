@@ -23,6 +23,37 @@ if(NOT MSVC)
     add_compile_options(-fexec-charset=GBK)
 endif()
 
+# 配置阶段校验编码：.h/.cpp 必须是 UTF-8 with BOM。
+# MSVC 会按系统代码页（中文环境 = GBK）解析没有 BOM 的文件，中文注释的尾字节
+# 会把后面的换行吃掉，导致「注释吞掉下一行代码」这类完全看不出原因的语法错误。
+# 这个问题已经出现过多次，放在这里拦住比事后排查划算。
+# 注意：web/ 下的文件由 em++ 编译，UTF-8 无 BOM 是正常的，不在此检查范围。
+file(GLOB_RECURSE PA2D_ENCODING_FILES
+    "${CMAKE_CURRENT_SOURCE_DIR}/PA2D/include/*.h"
+    "${CMAKE_CURRENT_SOURCE_DIR}/PA2D/src/*.h"
+    "${CMAKE_CURRENT_SOURCE_DIR}/PA2D/src/*.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/tests/*.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/examples/*.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/extensions/*.h"
+    "${CMAKE_CURRENT_SOURCE_DIR}/extensions/*.cpp")
+
+set(PA2D_BAD_ENCODING "")
+foreach(_f IN LISTS PA2D_ENCODING_FILES)
+    file(READ "${_f}" _head LIMIT 3 HEX)
+    if(NOT _head STREQUAL "efbbbf")
+        list(APPEND PA2D_BAD_ENCODING "${_f}")
+    endif()
+endforeach()
+if(PA2D_BAD_ENCODING)
+    string(REPLACE ";" "\n  " _list "${PA2D_BAD_ENCODING}")
+    message(FATAL_ERROR
+        "以下源文件缺少 UTF-8 BOM，MSVC 会按 GBK 解析并产生难以定位的语法错误：\n"
+        "  ${_list}\n"
+        "修复（PowerShell）：\n"
+        "  \$p='<文件>'; \$t=[IO.File]::ReadAllText(\$p,[Text.Encoding]::UTF8); "
+        "[IO.File]::WriteAllText(\$p,\$t,[Text.UTF8Encoding]::new(\$true))")
+endif()
+
 # 包含子项目：
 
 # 编译 pa2d 库
