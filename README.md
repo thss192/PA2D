@@ -24,22 +24,35 @@ PA2D 是一个基于CPU管道的、高性能且轻量、过程透明的图形库
 using namespace pa2d;
 
 int main(){
-  // 创建一个画布
+  // 一个画布
   Canvas canvas(640, 480);
-  // 构造样式： 半透明红色填充 + 半透明绿色线框 + 3像素线宽 + 25弧度圆角
-  Style style = 0x80FF0000_fill + 0x800000FF_stroke + 3_w + 25_r;
-  // 绘制圆角矩形
-  canvas.rect(100, 100, 200, 100, style);
-  // 创建窗口
-  Window window(640, 480, "My window");
-  // 显式窗口 -> 渲染画布 -> 堵塞线程
-  window.show()
-    .render(canvas)
-    .waitForClose();
-    return 0;
+  // 主循环：桌面端是真实窗口，Web / Linux / macOS 是各自的后端
+  Loop loop(640, 480, "My window");
+
+  while (loop.next()) {
+    canvas.clear(White);
+    // 构造样式：半透明红色填充 + 半透明蓝色线框 + 3像素线宽 + 25像素圆角
+    Style style = 0x80FF0000_fill + 0x800000FF_stroke + 3_w + 25_r;
+    canvas.rect(100, 100, 200, 100, style);
+    loop.present(canvas);
+  }
+  return 0;
 }
 ```
   
+## 平台支持
+
+用 `Loop` + `Canvas` 写的代码，四个平台都能跑；`Window`（菜单、光标、多窗口等）只在 Windows 提供。
+
+| 平台 | 主循环 | 文字 | 图片 | 窗口 / 菜单 |
+| --- | --- | --- | --- | --- |
+| **Windows** | `Loop` + 真实窗口 | GDI+ | WIC（PNG / JPEG / GIF / BMP / TIFF） | ✅ 完整 |
+| **Linux** | `Loop`（无窗口，离屏） | FreeType | PNG | ❌ |
+| **macOS** | `Loop`（无窗口，离屏） | FreeType | PNG | ❌ |
+| **WebAssembly** | `Loop`（页面画布） | Canvas2D | 浏览器解码（需预登记资产） | ❌ |
+
+各平台的差异、已知限制与构建方式，见 [docs/PLATFORMS.md](docs/PLATFORMS.md)。
+
 本项目采用MIT许可
 
 ## 安装与配置
@@ -108,19 +121,32 @@ using namespace pa2d;
 int main(){
     // Create a canvas
     Canvas canvas(640, 480);
-    // Construct style: semi-transparent red fill + semi-transparent green stroke + 3px width + 25 radius rounded corners
-    Style style = 0x80FF0000_fill + 0x800000FF_stroke + 3_w + 25_r;
-    // Draw rounded rectangle
-    canvas.rect(100, 100, 200, 100, style);
-    // Create window
-    Window window(640, 480, "My window");
-    // Show window -> Render canvas -> Block thread
-    window.show()
-        .render(canvas)
-        .waitForClose();
+    // Main loop: a real window on desktop, a platform backend on Web / Linux / macOS
+    Loop loop(640, 480, "My window");
+
+    while (loop.next()) {
+        canvas.clear(White);
+        // Semi-transparent red fill + semi-transparent blue stroke + 3px width + 25px radius
+        Style style = 0x80FF0000_fill + 0x800000FF_stroke + 3_w + 25_r;
+        canvas.rect(100, 100, 200, 100, style);
+        loop.present(canvas);
+    }
     return 0;
 }
 ```
+
+## Platform Support
+
+Code written against `Loop` + `Canvas` runs on all four platforms. `Window` (menus, cursors, multi-window) is Windows-only.
+
+| Platform | Main loop | Text | Images | Window / menus |
+| --- | --- | --- | --- | --- |
+| **Windows** | `Loop` + real window | GDI+ | WIC (PNG / JPEG / GIF / BMP / TIFF) | ✅ full |
+| **Linux** | `Loop` (headless) | FreeType | PNG | ❌ |
+| **macOS** | `Loop` (headless) | FreeType | PNG | ❌ |
+| **WebAssembly** | `Loop` (page canvas) | Canvas2D | Browser-decoded (pre-registered assets) | ❌ |
+
+See [docs/PLATFORMS.md](docs/PLATFORMS.md) for per-platform differences, known limits and build instructions.
 
 This project is licensed under MIT.
 
