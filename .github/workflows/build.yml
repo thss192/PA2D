@@ -253,6 +253,9 @@ jobs:
       - name: 构建（库 + 扩展 + 示例）
         shell: bash
         run: |
+          # GitHub 的 bash shell 默认带 -e，构建一失败脚本就直接退出，
+          # 下面收集错误的代码根本不会执行。先关掉 errexit。
+          set +e
           set -o pipefail
           cmake --build build-macos --parallel 4 2>&1 | tee build.log
           rc=${PIPESTATUS[0]}
