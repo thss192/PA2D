@@ -257,10 +257,10 @@ jobs:
           cmake --build build-macos --parallel 4 2>&1 | tee build.log
           rc=${PIPESTATUS[0]}
           if [ $rc -ne 0 ]; then
-            # 把真实错误变成注解，方便在外网直接看到（日志下载需要授权）
-            grep -E "error:|undefined|Error " build.log | head -8 | while IFS= read -r line; do
-              echo "::error::$line"
-            done
+            # 优先挑出错误行；挑不到就把日志尾部整体抛出来（链接错误常是 "Undefined symbols"）
+            hits=$(grep -inE "error|undefined|ld:|fatal|no such file" build.log | head -8)
+            if [ -z "$hits" ]; then hits=$(tail -25 build.log); fi
+            echo "$hits" | while IFS= read -r line; do echo "::error::$line"; done
             exit $rc
           fi
 
