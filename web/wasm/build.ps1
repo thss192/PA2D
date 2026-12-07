@@ -48,7 +48,8 @@ $flags = @(
     "-include", "win32_types.h",
     "-Wno-deprecated-literal-operator",
     "-Wno-unknown-pragmas",
-    "-I", "$web\compat",
+    "-I", "$repo\compat",      # [dsh] 共享的 SIMD 垫片（与 ARM/macOS 共用一份）
+    "-I", "$web\compat",       # web 专有：win32_types.h
     "-I", "$simde",
     "-I", "$repo\pa2d\include",
     "-I", "$repo\pa2d\src",
