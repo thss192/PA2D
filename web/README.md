@@ -183,6 +183,33 @@ systemd (root) → python server.py → setpriv --reuid=65534 → em++（nobody�
 - 分享链接：`#code=<base64url>`，打开即载入，不经过服务器
 - 移动端：右下角悬浮「运行」按钮，工具条单行横向滑动，画布与触摸键排在编辑器前面
 
+## 性能实测（2026-12-07，优化后）
+
+环境：800×600，headless Chrome（`--disable-gpu`，软件光栅）；C++ 侧数字由
+`wasm/test/bench_split.cpp` 在 Node 22 的 V8 上跑 wasm 得到，60 帧取中位数。
+
+**C++ 侧分层基准**
+
+| 分段 | 优化前 | 优化后 | 说明 |
+|---|---|---|---|
+| 光栅（24 圆 + 12 圆角矩形 + 三角 + 贴图混合） | 2.22 ms | 2.22 ms | 未改动；与原生 0.78 ms 的差距来自 wasm SIMD 只有 128 位 |
+| BGRA→RGBA 通道转换 | 2.40 ms | **0.29 ms** | 改为 `i8x16.shuffle`，一条指令 4 像素 |
+| 整帧填充 + 逐像素拷贝 | 0.66 ms | **0** | 整帧覆盖时走快路径，跳过 scratch |
+| **一帧合计** | **5.27 ms** | **2.51 ms** | 约 398 fps |
+
+**浏览器实测（帧率被运行时压在 60 fps，因此用标量构建作灵敏探针）**
+
+| 场景 | 优化前 | 优化后 |
+|---|---|---|
+| 首页（SIMD） | 60 fps（封顶） | 60 fps（封顶） |
+| 首页（标量，`?nosimd=1`） | 34 fps | **46 fps** |
+| tour（标量，文字密集） | 33 fps | **50 fps** |
+
+**主线程上屏成本**（同一环境实测）：把 1.92 MB 帧拷进 `Uint8ClampedArray` 约 0.80 ms，
+`putImageData` 约 0.20 ms。`ImageData` 不能包 `SharedArrayBuffer`，因此这一遍拷贝
+在「SAB + 主线程上屏」架构下无法省略——若要继续优化，方向是让 worker 用
+`OffscreenCanvas` 直接绘制再 `transferToImageBitmap`（主线程侧实测仅 0.10 ms）。
+
 ## 性能与移动端兼容
 
 **Web 比原生慢的原因**（实测，800×600 打砖块）：
