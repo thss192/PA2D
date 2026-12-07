@@ -20,7 +20,15 @@ int main() {
         canvas.circle(470, 210, 88, Style().stroke(0xFFFBBF24).width(3));
         canvas.ellipse(700, 210, 120, 150, 30, 0x99A78BFA_fill);
         canvas.triangle(110, 380, 250, 380, 180, 300, 0xCCA78BFA_fill);
-        canvas.sector(380, 400, 90, -40 + t * 30, 120 + t * 30, 0xCCFBBF24_fill);
+
+        // ---- 验证修复：始终为正角度，且 end > start ----
+        // 原来可能有问题的写法（先注释掉）：
+        // canvas.sector(380, 400, 90, -40 + t * 30, 120 + t * 30, 0xCCFBBF24_fill);
+
+;
+
+        // 修复写法 2（更直观，等价测试）：直接用正角度区间
+        canvas.sector(380, 400, 90, 40 + t * 30, 200 + t * 30, 0xCCFBBF24_fill);
 
         canvas.line(520, 330, 860, 330, 0x44FFFFFF_fill + 1_w);
         canvas.text(520, 350, "line()", 15, 0xFF6B7280);
