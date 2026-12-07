@@ -16,10 +16,13 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
-# 源码统一为 UTF-8（带 BOM）。MSVC 会把窄字符字面量转码成系统 ANSI（中文环境即 GBK），
-# 库的文字渲染默认也按 ANSI 解析，两者一致。GCC 默认把字面量保留为 UTF-8，
-# 会让演示/测试里的中文变乱码，因此显式指定执行字符集为 GBK。
-if(NOT MSVC)
+# 执行字符集（窄字符串字面量在运行时的编码）：
+#   Windows + 非 MSVC（MinGW）→ GBK。MSVC 本就会把字面量转成系统 ANSI（中文即 GBK），
+#     库在 Windows 上的默认文字编码也是 ANSI，两边一致。
+#   Linux / macOS → 保持 UTF-8（GCC/Clang 的默认）。这两个平台的默认文字编码
+#     同样是 UTF-8，不需转码；反过来若强制 GBK，源码里的中文会与解码方式错位。
+#   顺带：Apple Clang 对 -fexec-charset=GBK 支持有限，Linux/macOS 上本来就不该传。
+if(NOT MSVC AND WIN32)
     add_compile_options(-fexec-charset=GBK)
 endif()
 
