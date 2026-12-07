@@ -9,13 +9,15 @@
 
 #include "pa2d.h"
 #include <windows.h>
+#include <cstdio>
+#include <utility>
 #include <iostream>
 
 using namespace pa2d;
 
 // 时钟常量定义
 const float ClockX(300), ClockY(200), Radius(120);  // 时钟中心位置和半径
-Window window(600, 400, "PA2D Clock");              // 创建600x400窗口
+Loop loop(600, 400, "PA2D Clock");                  // 主循环：桌面开窗口，Web 绑页面画布
 Canvas canvas(600, 400),                           // 主画布（每帧更新）
 background(600, 400, 0xffffffff);           // 背景画布（静态表盘，白色背景）
 
@@ -49,9 +51,8 @@ int main() {
     background.textCentered(ClockX, 50, "PA2D Clock", 20, 0xff505078, FontStyle::Bold);
 
     // ==================== 主循环（实时动画） ====================
-    window.show();  // 显示窗口
 
-    while (window.isOpen()) {
+while (loop.next()) {
         // 获取当前系统时间
         SYSTEMTIME st;
         GetLocalTime(&st);
@@ -61,7 +62,7 @@ int main() {
         if (st.wSecond != std::exchange(lastSecond, st.wSecond)) {
             // 格式化时间字符串 HH:MM:SS
             char timeStr[9];
-            sprintf_s(timeStr, "%02d:%02d:%02d",
+            snprintf(timeStr, sizeof(timeStr), "%02d:%02d:%02d",
                 st.wHour, st.wMinute, st.wSecond);
 
             // 创建基础指针（从中心指向12点方向，长度0.5倍半径）
@@ -76,7 +77,7 @@ int main() {
             float s_angle = st.wSecond * 6.0f;
 
             // 绘制动态部分（使用链式调用）
-            canvas.copy(background)  // 复制静态表盘
+            canvas.blit(background)  // 复制静态表盘
                 .draw(Ray(hand).spin(h_angle), "#ff1e1e1e"_stroke + 8_w)   // 时针
                 .draw(Ray(hand).stretch(1.4).spin(m_angle), "#ff505050"_stroke + 5_w)  // 分针
                 .draw(Ray(hand).stretch(1.7).spin(s_angle), "#ffdc0000"_stroke + 2_w)  // 秒针（红色）
@@ -86,10 +87,9 @@ int main() {
         }
 
         // 渲染到窗口（居中显示）
-        window.renderCentered(canvas);
+        loop.present(canvas);
 
-        // 控制帧率（约60FPS）
-        Sleep(16);
+        // 帧率由 Loop 内部节流，不再需要手动 Sleep
     }
 
     return 0;

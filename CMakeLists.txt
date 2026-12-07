@@ -24,3 +24,5 @@ add_subdirectory ("pa2d")
 add_subdirectory ("tests")
 # pa2d 拓展渲染
 add_subdirectory ("extensions")
+# 示例程序
+add_subdirectory ("examples")
