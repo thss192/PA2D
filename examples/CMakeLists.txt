@@ -13,12 +13,24 @@ file(GLOB EXAMPLE_SOURCES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/*.cpp")
 foreach(src IN LISTS EXAMPLE_SOURCES)
     get_filename_component(example_name "${src}" NAME_WE)
 
-    file(READ "${src}" _example_head LIMIT 4096)
+    # 判断示例是否依赖 Windows：
+    #   - 直接 include <windows.h>（GetLocalTime / 文件拖放等）
+    #   - 使用 Window 类型（协议里有声明，但非 Windows 没有实现，会链接失败）
+    file(READ "${src}" _example_head LIMIT 8192)
+    set(_win_only FALSE)
     if(_example_head MATCHES "#include[ \t]*[<\"]windows\\.h")
-        if(NOT WIN32)
-            message(STATUS "跳过 Windows 专属示例: ${example_name}")
-            continue()
-        endif()
+        set(_win_only TRUE)
+    endif()
+    # 注意：这里用的是宽松匹配（源码里出现 Window 这个词就算）。
+    # 代价是「注释里提到 Window」也会被跳过，但换来的是不会漏判 ——
+    # 漏判会导致 Linux 上一堆 undefined reference，更难定位。
+    if(_example_head MATCHES "(^|[^A-Za-z0-9_])Window([^A-Za-z0-9_]|$)")
+        set(_win_only TRUE)
+    endif()
+
+    if(_win_only AND NOT WIN32)
+        message(STATUS "跳过 Windows 专属示例: ${example_name}")
+        continue()
     endif()
 
     add_executable(example_${example_name} "${src}")
