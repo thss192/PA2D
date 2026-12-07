@@ -185,6 +185,71 @@ namespace pa2d {
             return lines;
         }
 
+        int measure_w(const std::wstring& s, int fontSize, const std::wstring& fontName,
+                      const FontStyle& style) {
+            int w = 0, h = 0;
+            measureText(s, fontSize, fontName, style, w, h);
+            return w;
+        }
+
+        // 把一行逻辑文本按宽度贪心断行。
+        // 拉丁文优先在空格处断开，CJK 没有空格则逐字断开。
+        std::vector<std::wstring> wrap_by_width(const std::wstring& logical, float maxWidth,
+                                                int fontSize, const std::wstring& fontName,
+                                                const FontStyle& style) {
+            std::vector<std::wstring> out;
+            if (logical.empty()) { out.push_back(L""); return out; }
+            if (maxWidth <= 0) { out.push_back(logical); return out; }
+
+            std::wstring cur;
+            for (wchar_t ch : logical) {
+                std::wstring cand = cur + ch;
+                if (cur.empty() || (float)measure_w(cand, fontSize, fontName, style) <= maxWidth) {
+                    cur = cand;
+                    continue;
+                }
+                // 放不下了：优先在最后一个空格处断，避免把单词劈开
+                size_t space = cur.find_last_of(L' ');
+                if (space != std::wstring::npos && space + 1 < cur.size()) {
+                    out.push_back(cur.substr(0, space));
+                    std::wstring tail = cur.substr(space + 1);
+                    cur = tail + ch;
+                }
+                else {
+                    out.push_back(cur);
+                    cur = std::wstring(1, ch);
+                }
+            }
+            if (!cur.empty()) out.push_back(cur);
+            return out;
+        }
+
+        // 整段文本（含 '\n'）按宽度断行后的每一行
+        // lineHeight 返回单行高度（取第一个可测量行的高度）
+        std::vector<std::wstring> layout_lines(const std::wstring& text, float maxWidth,
+                                               int fontSize, const std::wstring& fontName,
+                                               const FontStyle& style, int* lineHeight) {
+            std::vector<std::wstring> out;
+            for (const auto& logical : split_lines(text)) {
+                for (auto& part : wrap_by_width(logical, maxWidth, fontSize, fontName, style)) {
+                    out.push_back(part);
+                }
+            }
+
+            int lh = 0;
+            for (const auto& l : out) {
+                if (l.empty()) continue;
+                int w = 0, h = 0;
+                if (measureText(l, fontSize, fontName, style, w, h)) { lh = h; break; }
+            }
+            if (lh == 0) {
+                int w = 0, h = 0;
+                if (measureText(L"Ag", fontSize, fontName, style, w, h)) lh = h;
+            }
+            if (lineHeight) *lineHeight = lh;
+            return out;
+        }
+
     } // namespace internal
 
     bool measureText(const std::wstring& text, int fontSize, const std::wstring& fontName,
@@ -204,14 +269,25 @@ namespace pa2d {
         if (text.empty() || maxWidth <= 0 || maxHeight <= 0)
             return 1;
 
+        // 判断某个字号换行后能否完整放进矩形
+        auto fits = [&](int size) -> bool {
+            int lh = 0;
+            auto lines = internal::layout_lines(text, maxWidth, size, fontName, style, &lh);
+            if (lh <= 0 || lines.empty()) return false;
+            if ((float)lh * (float)lines.size() > maxHeight) return false;
+            for (const auto& l : lines) {
+                if (l.empty()) continue;
+                int w = 0, h = 0;
+                if (!measureText(l, size, fontName, style, w, h)) return false;
+                if ((float)w > maxWidth) return false;
+            }
+            return true;
+        };
+
         bool wantMaxFill = (preferredFontSize <= 0);
 
-        if (!wantMaxFill) {
-            int w, h;
-            if (measureText(text, preferredFontSize, fontName, style, w, h)
-                && w <= maxWidth && h <= maxHeight) {
-                return preferredFontSize;
-            }
+        if (!wantMaxFill && fits(preferredFontSize)) {
+            return preferredFontSize;
         }
 
         int minSize = 1;
@@ -220,15 +296,9 @@ namespace pa2d {
 
         while (minSize <= maxSize) {
             int midSize = (minSize + maxSize) / 2;
-            int w = 0, h = 0;
-            if (measureText(text, midSize, fontName, style, w, h)) {
-                if (w <= maxWidth && h <= maxHeight) {
-                    optimalSize = midSize;
-                    minSize = midSize + 1;
-                }
-                else {
-                    maxSize = midSize - 1;
-                }
+            if (fits(midSize)) {
+                optimalSize = midSize;
+                minSize = midSize + 1;
             }
             else {
                 maxSize = midSize - 1;
@@ -259,39 +329,26 @@ namespace pa2d {
         int fontSize, const Color& color, const FontStyle& style, const std::wstring& fontName) {
         if (!buffer.isValid() || text.empty()) return false;
 
-        std::vector<std::wstring> lines = internal::split_lines(text);
+        // 按矩形宽度自动换行（'\n' 强制换行），字号不变
+        int lineHeight = 0;
+        std::vector<std::wstring> lines =
+            internal::layout_lines(text, rectWidth, fontSize, fontName, style, &lineHeight);
+        if (lineHeight <= 0 || lines.empty()) return false;
 
-        int singleLineHeight = 0;
-        std::vector<int> lineWidths;
+        const float totalHeight = (float)lineHeight * (float)lines.size();
+        const float centerX = rectX + rectWidth / 2.0f;
+        const float centerY = rectY + rectHeight / 2.0f;
+        float y = centerY - totalHeight / 2.0f;
 
         for (const auto& line : lines) {
-            int w = 0, h = 0;
-            if (measureText(line, fontSize, fontName, style, w, h)) {
-                lineWidths.push_back(w);
-                if (singleLineHeight == 0) singleLineHeight = h;
+            if (!line.empty()) {
+                int w = 0, h = 0;
+                if (measureText(line, fontSize, fontName, style, w, h)) {
+                    text_backend::draw(buffer, line, centerX - (float)w / 2.0f, y, centerX, centerY,
+                        color, fontSize, fontName, style);
+                }
             }
-            else {
-                lineWidths.push_back(0);
-            }
-        }
-
-        int totalHeight = singleLineHeight * (int)lines.size();
-        if (totalHeight == 0) return false;
-
-        float centerX = rectX + rectWidth / 2.0f;
-        float centerY = rectY + rectHeight / 2.0f;
-
-        float currentY = centerY - (float)totalHeight / 2.0f;
-
-        for (size_t i = 0; i < lines.size(); ++i) {
-            if (lines[i].empty()) {
-                currentY += singleLineHeight;
-                continue;
-            }
-            float x = centerX - (float)lineWidths[i] / 2.0f;
-            text_backend::draw(buffer, lines[i], x, currentY, centerX, centerY,
-                color, fontSize, fontName, style);
-            currentY += singleLineHeight;
+            y += (float)lineHeight;
         }
         return true;
     }

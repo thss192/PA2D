@@ -122,6 +122,30 @@ int main() {
         report("text_in_rect", c);
     }
 
+    // ---- 5b) 强制换行：长文本放进窄矩形 ----
+    {
+        Canvas c(W, H);
+        c.clear(Color(0xFFFFFFFF));
+        c.textInRect(20, 20, 180, 300,
+            "The quick brown fox jumps over the lazy dog and keeps running far away",
+            18, Color(0xFF000000));
+        report("text_in_rect_wrap_latin", c);
+    }
+    {
+        Canvas c(W, H);
+        c.clear(Color(0xFFFFFFFF));
+        c.textInRect(20, 20, 160, 300,
+            "\u8fd9\u662f\u4e00\u6bb5\u4e2d\u6587\u6587\u672c\uff0c\u7528\u6765\u9a8c\u8bc1\u6362\u884c\u662f\u5426\u6b63\u786e\u3002\u4e2d\u6587\u6ca1\u6709\u7a7a\u683c\uff0c\u5e94\u8be5\u9010\u5b57\u65ad\u884c\u3002",
+            18, Color(0xFF000000));
+        report("text_in_rect_wrap_cjk", c);
+    }
+    {
+        Canvas c(W, H);
+        c.clear(Color(0xFFFFFFFF));
+        c.textFitRect(20, 20, 160, 90,
+            "Fit this long sentence into a small box", 12, Color(0xFF000000));
+        report("text_fit_rect_wrap", c);
+    }
     // ---- 6) 自适应字号 ----
     {
         Canvas c(W, H);

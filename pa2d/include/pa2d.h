@@ -389,6 +389,13 @@ namespace pa2d {
         Canvas transformed(float scale, float rotation) const;
         Canvas transformed(float scaleX, float scaleY, float rotation) const;
         // ==================== TEXT RENDERING ====================
+        // 三个「放文字」的函数分工如下（三者都支持 '\n' 强制换行）：
+        //   text()          —— 从 (x,y) 起按原样画，不管有多宽，不换行
+        //   textCentered()  —— 以 (centerX,centerY) 为中心，多行整体垂直居中
+        //   textInRect()    —— 排进矩形：按 rectWidth 自动换行（字号不变），
+        //                      每行水平居中、整体垂直居中；超出部分照常绘制不裁剪
+        //   textFitRect()   —— 在 textInRect 基础上自动选字号：先试 preferredFontSize，
+        //                      放得下就用它，否则二分找出能让内容完整放进矩形的最大字号
         Canvas& text(int x, int y, const std::wstring& text, int fontSize = 16, const Color& color = 0xFF000000, FontStyle style = FontStyle::Regular, const std::wstring& fontName = L"Microsoft YaHei");
         Canvas& text(int x, int y, const std::string& text, int fontSize = 16, const Color& color = 0xFF000000, FontStyle style = FontStyle::Regular, const std::string& fontName = "Microsoft YaHei");
         Canvas& textCentered(int centerX, int centerY, const std::wstring& text, int fontSize = 16, const Color& color = 0xFF000000, FontStyle style = FontStyle::Regular, const std::wstring& fontName = L"Microsoft YaHei");
