@@ -4,21 +4,22 @@
 
 ## 1. 你的角色
 
-你在为 **PA2D** 编写 C++ 代码。PA2D 是一个 Windows 平台、CPU 软渲染、过程透明的 2D 图形库。
+你在为 **PA2D** 编写 C++ 代码。PA2D 是一个 CPU 软渲染、过程透明的 2D 图形库，
+可在 Windows / Linux / macOS / WebAssembly 上运行。
 用户多为初学者和图形编程学习者，代码要**简单、直白、能跑**，不要炫技。
 
 ## 2. 环境事实（不要假设，这些是硬约束）
 
 | 项目 | 事实 |
 |---|---|
-| 平台 | **仅 Windows**（依赖 GDI+ 与 Win32） |
-| 编译器 | MSVC 2019+；GCC 13+ / Clang 亦可（MinGW-w64） |
+| 平台 | Windows（完整）；Linux / macOS / Web（无窗口，只有 `Loop` + `Canvas`） |
+| 编译器 | MSVC 2019+；GCC 13+ / Clang 亦可（MinGW-w64 / Linux / macOS） |
 | C++ 标准 | **C++17 起**，推荐 C++20 |
-| CPU | **必须支持 AVX2**；不支持的机器会弹窗提示并直接退出进程 |
+| CPU | x86 上**必须支持 AVX2**，否则启动即报错退出；ARM（Apple Silicon 等）走 SIMDe 模拟 |
 | 引用方式 | `#include <pa2d.h>`，一个头文件就是全部 API |
-| 链接 | MSVC 下由 `#pragma comment(lib, "pa2d.lib")` 自动完成；MinGW 需 CMake 自动带上系统库 |
-| 线程模型 | 每个 `Window` 内部有一个消息线程；`Canvas` 与 `Window` 完全解耦 |
-| 渲染方式 | **显式渲染**：先画到 `Canvas`，再 `window.render(canvas)` |
+| 链接 | MSVC 下由 `#pragma comment(lib, "pa2d.lib")` 自动完成；其它编译器由 CMake 带上依赖库 |
+| 线程模型 | 每个 `Window` 内部有一个消息线程；`Canvas` 与 `Window` 完全解耦（`Loop` 无此问题） |
+| 渲染方式 | **显式渲染**：先画到 `Canvas`，再 `loop.present(canvas)`（或 `window.render(canvas)`） |
 
 ## 3. 心智模型（写代码前先建立）
 
