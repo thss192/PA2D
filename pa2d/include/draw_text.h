@@ -2,7 +2,9 @@
 #include "buffer.h"
 #include "color.h"
 #include<string>
+#ifdef _WIN32
 #pragma comment(lib, "gdiplus.lib")
+#endif
 namespace pa2d {
     enum class TextEncoding {ANSI,UTF8,CURRENT};
     TextEncoding textEncoding(TextEncoding newEncoding = TextEncoding::CURRENT);

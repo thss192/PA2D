@@ -1,4 +1,4 @@
-project(pa2d)
+﻿project(pa2d)
 
 # ---------- 平台后端选择 ----------
 # 每个平台在 src/platform/<名字>/ 下提供同名实现文件：
@@ -11,13 +11,13 @@ if(WIN32)
 elseif(APPLE)
     set(PA2D_PLATFORM cocoa)
 else()
-    set(PA2D_PLATFORM x11)
+    set(PA2D_PLATFORM posix)
 endif()
 
 if(NOT EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/src/platform/${PA2D_PLATFORM}")
     message(FATAL_ERROR
         "尚未实现 ${PA2D_PLATFORM} 平台后端。\n"
-        "目前只有 win32。新增平台需要创建 src/platform/${PA2D_PLATFORM}/ 并放入：\n"
+        "已实现：win32（Windows）、posix（Linux 无窗口）。新增平台需要创建 src/platform/${PA2D_PLATFORM}/ 并放入：\n"
         "    loop.cpp  draw_text.cpp  image_loader.cpp  version.cpp\n"
         "（window.cpp 属于桌面专属能力，非 Windows 平台不做。）")
 endif()
@@ -56,6 +56,22 @@ endif()
 # (MSVC handles these via #pragma comment(lib) in pa2d.h)
 if(NOT MSVC AND WIN32)
     target_link_libraries(pa2d PUBLIC gdiplus ole32 windowscodecs shell32 user32 gdi32 winmm)
+endif()
+
+# [dsh] POSIX（Linux）后端依赖：FreeType 负责文字，fontconfig 做字体族匹配，
+# libpng 负责图片。都是各发行版的常见包。
+if(NOT WIN32 AND NOT APPLE)
+    find_package(PkgConfig REQUIRED)
+    pkg_check_modules(FREETYPE REQUIRED freetype2)
+    pkg_check_modules(FONTCONFIG REQUIRED fontconfig)
+    find_package(PNG REQUIRED)
+    target_include_directories(pa2d PRIVATE
+        ${FREETYPE_INCLUDE_DIRS}
+        ${FONTCONFIG_INCLUDE_DIRS})
+    target_link_libraries(pa2d PUBLIC
+        ${FREETYPE_LIBRARIES}
+        ${FONTCONFIG_LIBRARIES}
+        PNG::PNG)
 endif()
 
 # ---------- [dsh] install / package export: usable via find_package(pa2d) ----------
