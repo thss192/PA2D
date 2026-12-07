@@ -13,3 +13,5 @@ web/server/__pycache__/
 web/site/assets/downloads/pa2d.h
 
 dist/
+
+installer/installer/
