@@ -57,9 +57,13 @@ if(NOT MSVC AND WIN32)
     target_link_libraries(pa2d PUBLIC gdiplus ole32 windowscodecs shell32 user32 gdi32 winmm)
 endif()
 
-# [dsh] POSIX（Linux）后端依赖：FreeType 负责文字，fontconfig 做字体族匹配，
-# libpng 负责图片。都是各发行版的常见包。
-if(NOT WIN32 AND NOT APPLE)
+# [dsh] POSIX 后端依赖（Linux 与 macOS 共用同一套 posix 实现）：
+# FreeType 负责文字，fontconfig 做字体族匹配，libpng 负责图片。
+# macOS 上这些通过 Homebrew 安装，需要 pkg-config 能找到它们
+#（CI 里设置 PKG_CONFIG_PATH 指向 brew 的 opt 目录）。
+# 注意条件里不能排除 APPLE —— 排除会导致 macOS 上既不找依赖也不加
+# include 目录，编译时直接报 ft2build.h / png.h 找不到。
+if(NOT WIN32)
     find_package(PkgConfig REQUIRED)
     pkg_check_modules(FREETYPE REQUIRED freetype2)
     pkg_check_modules(FONTCONFIG REQUIRED fontconfig)
