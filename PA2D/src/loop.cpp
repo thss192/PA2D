@@ -128,8 +128,10 @@ namespace pa2d {
     }
 
     bool Input::keyPressed(int vkCode) const {
-        const Loop::Impl* st = static_cast<const Loop::Impl*>(state_);
+        auto* st = const_cast<Loop::Impl*>(static_cast<const Loop::Impl*>(state_));
         if (!st || vkCode <= 0 || vkCode >= 256) return false;
+        // 单独用 keyPressed 也必须采样该键，否则边沿永远是 false
+        st->watched[(size_t)vkCode] = 1;
         return st->curKeys[(size_t)vkCode] != 0 && st->prevKeys[(size_t)vkCode] == 0;
     }
 

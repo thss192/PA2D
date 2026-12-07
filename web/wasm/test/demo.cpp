@@ -1,4 +1,4 @@
-// End-to-end demo: real PA2D drawing + text + window loop inside the browser.
+﻿// End-to-end demo: real PA2D drawing + text + main loop inside the browser.
 #include <pa2d.h>
 #include <cmath>
 #include <cstdio>
@@ -7,20 +7,15 @@ using namespace pa2d;
 
 int main() {
     const int W = 800, H = 600;
-    Window win(W, H, "Prism");
+    Loop loop(W, H, "Prism");
     Canvas canvas(W, H, 0xFF0B0C10);
 
-    float mx = W / 2.0f, my = H / 2.0f;
-    win.onMouse([&](const MouseEvent& e) {
-        if (e.button == -2 || e.button == 0 || e.button == 1) { mx = (float)e.x; my = (float)e.y; }
-    });
-    win.onKey([](const KeyEvent& e) {
-        std::printf("key %d %s\n", e.key, e.pressed ? "down" : "up");
-    });
+    int frame = 0;
+    while (loop.next()) {
+        const Input in = loop.input();          // 鼠标位置直接轮询，无需回调
+        const float mx = (float)in.mouseX();
+        const float my = (float)in.mouseY();
 
-    win.show();
-
-    for (int frame = 0; !win.isClosed(); ++frame) {
         canvas.clear(0xFF0B0C10);
         const float t = frame * 0.03f;
 
@@ -45,7 +40,8 @@ int main() {
         std::snprintf(buf, sizeof buf, "frame %d", frame);
         canvas.text(W - 150, 24, buf, 14, 0xFF6B7280);
 
-        win.render(canvas);
+        loop.present(canvas);
+        ++frame;
     }
     return 0;
 }

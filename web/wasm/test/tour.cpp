@@ -1,15 +1,15 @@
-// API tour: exercises the mainstream Canvas surface on the web runtime.
+﻿// API tour: exercises the mainstream Canvas surface on the web runtime.
 #include <pa2d.h>
 #include <cmath>
 
 using namespace pa2d;
 
 int main() {
-    Window win(900, 640, "API Tour");
+    Loop loop(900, 640, "API Tour");
     Canvas canvas(900, 640, 0xFF0B0C10);
-    win.show();
 
-    for (int frame = 0; !win.isClosed(); ++frame) {
+    int frame = 0;
+    while (loop.next()) {
         canvas.clear(0xFF0B0C10);
         float t = frame * 0.02f;
 
@@ -32,7 +32,8 @@ int main() {
         canvas.text(56, 552, "italic 18px", 18, 0xFFE5E7EB, FontStyle::Italic);
         canvas.text(360, 520, "中文渲染由 Canvas2D 完成", 18, 0xFF9CA3AF);
 
-        win.render(canvas);
+        loop.present(canvas);
+        ++frame;
     }
     return 0;
 }

@@ -27,10 +27,17 @@ Buffer  ── 一块 ARGB 像素内存（color / width / height）
   ↑
 Canvas  ── Buffer 的绘制代理，所有画图方法都在这里
   ↑
-Window  ── 只负责把 Canvas 的内容贴到屏幕上
+Loop    ── 只负责推进帧、读输入、把 Canvas 贴到屏幕上
 ```
 
-三者的关系是**单向**的：`Canvas` 不知道 `Window` 存在。窗口不会自动刷新，**必须自己调 `render`**。
+关系是**单向**的：`Canvas` 不知道 `Loop` 存在。画面不会自动刷新，**必须自己调 `present`**。
+
+`Loop` 有两种背后实现，对外是同一套语义：
+- 桌面端 → 一个真实窗口（Win32）
+- Web 端 → 页面里的 `<canvas>`
+
+所以**写可移植代码时只碰 `Loop` + `Canvas` + `Input`**，这三样两端都有。
+`Window` 是桌面专属的高级接口（菜单、光标、多窗口），用了就与 Web 无关了。
 
 ## 4. 最小可运行骨架
 
@@ -40,20 +47,22 @@ using namespace pa2d;
 
 int main() {
     Canvas canvas(640, 480);                 // 画布，默认白色背景
-    canvas.circle(320, 240, 80, Red_fill);   // 圆心 (320,240)，半径 80，红色填充
+    Loop loop(640, 480, "Hello PA2D");       // 主循环：桌面开窗口，Web 绑页面画布
 
-    Window window(640, 480, "Hello PA2D");   // 创建时是隐藏的
-    window.show()                            // 显示
-          .render(canvas)                    // 把画布贴上去
-          .waitForClose();                   // 阻塞到用户关窗
+    while (loop.next()) {                    // 推进一帧；false = 该退出了
+        canvas.clear(White);
+        canvas.circle(320, 240, 80, Red_fill);
+        loop.present(canvas);                // 上屏
+    }
     return 0;
 }
 ```
 
 要点：
-- `Window` 构造后**不可见**，必须先 `show()`。
-- `render()` 之后画面才会更新；此后修改 `canvas` 不会自动反映到窗口上。
-- `waitForClose()` 会阻塞当前线程，**只适合静态画面**；要动画就不要用它。
+- **默认用 `Loop`**，它同时是桌面和 Web 的入口，一份代码两边都能跑。
+- `loop.next()` 会处理事件、按 `setFps` 节流、并算出 `loop.delta()`。
+- `present()` 之后画面才会更新；同一帧内可以多次绘制，但只需要上屏一次。
+- `Window` 是桌面专属的高级接口（菜单、光标、多窗口），写可移植代码时不要用。
 
 ## 5. 坐标语义（已实测，容易写错）
 
@@ -150,9 +159,10 @@ int main() {
 - `Buffer::isValid()` / `Canvas::isValid()` → 用 `width() > 0 && height() > 0`
 - `FontStyle::getStyleBits()` / `isBold()` 等
 
-### 7.5 没有 `pollEvents()`，动画靠 `isOpen()` 轮询
+### 7.5 动画用 `Loop::next()`，不要自己 `Sleep`
 
-库不提供事件循环函数。动画写法见下一节。
+`Loop::next()` 内部已经做了三件事：处理事件、按 `setFps` 节流、计算 `delta()`。
+自己再写 `Sleep(16)` 会和它打架（而且 Windows 的定时器精度只有 15.6ms，反而更不准）。
 
 ## 8. 常用配方
 
@@ -161,45 +171,50 @@ int main() {
 ```cpp
 #include <pa2d.h>
 #include <cmath>
-#include <thread>
-#include <chrono>
 using namespace pa2d;
 
 int main() {
     Canvas canvas(640, 480);
-    Window window(640, 480, "动画");
+    Loop loop(640, 480, "动画");
 
-    float t = 0.0f;
-    while (window.isOpen()) {
+    while (loop.next()) {
+        const float t = loop.delta();          // 距上一帧的秒数
+        static float phase = 0.0f;
+        phase += t * 2.0f;
+
         canvas.clear(White);
-        canvas.circle(320 + std::sin(t) * 120, 240, 40, Red_fill + Black_stroke);
+        canvas.circle(320 + std::sin(phase) * 120, 240, 40, Red_fill + Black_stroke);
         canvas.textCentered(320, 40, "ESC 或关窗退出", 20, DarkGray);
 
-        window.render(canvas);                       // 每帧显式渲染
-        t += 0.05f;
-        std::this_thread::sleep_for(std::chrono::milliseconds(16));  // ≈60 FPS
+        loop.present(canvas);
     }
     return 0;
 }
 ```
 
-**不要**在循环里调用 `waitForClose()`，它会一直阻塞到窗口关闭，动画就永远不动。
+动画一律**按时间推进**（用 `delta()` 累加），不要按帧数——桌面端不限帧时会跑上千 fps，
+按帧算会瞬间飞过去；Web 端被限制在 60Hz，两端手感才对得上。
 
 ### 8.2 键盘与鼠标
 
 ```cpp
 #include <windows.h>   // VK_* 虚拟键码需要它
 
-window.onKey([](const KeyEvent& e) {
-    if (e.key == VK_ESCAPE && e.pressed) { /* ESC 按下 */ }
-});
-window.onMouse([](const MouseEvent& e) {
-    // e.button: 0=左 1=右 2=中 -1=滚轮 -2=移动 -3=离开
-    if (e.button == 0 && e.pressed) { /* 左键按下，坐标 e.x / e.y */ }
-});
+while (loop.next()) {
+    const Input in = loop.input();
+
+    if (in.keyDown(0x1B)) { /* ESC 一直按住 */ }
+    if (in.keyPressed(0x20)) { /* 空格本帧刚按下，适合做"切换/开火" */ }
+    if (in.mouseDown(0)) { /* 左键按下，位置见 in.mouseX() / in.mouseY() */ }
+
+    // ...绘制...
+    loop.present(canvas);
+}
 ```
 
-字段名是 **`key`**（不是 `keyCode`），键值用 Windows 虚拟键码 `VK_*`。
+- `keyDown` 是「持续按住」，`keyPressed` 是「本帧刚按下」（边沿）；
+- 键值用 Windows 虚拟键码 `VK_*`（`VK_LEFT`=0x25、`VK_SPACE`=0x20、`VK_ESCAPE`=0x1B…）；
+- **桌面端窗口失焦时按键仍然有效**，Web 端只在画布聚焦时有效——需要暂停就自己判断。
 
 ### 8.3 文字
 
@@ -251,11 +266,12 @@ Filter::Bloom(0.6f, 8, 1.0f).in(FilterRect{0, 0, 320, 240}).apply(canvas.getBuff
 ## 10. 提交前自检
 
 1. `#include <pa2d.h>` 是否在？（滤镜另需 `#include "filter.h"`）
-2. 中文字面量所在文件是 UTF-8 吗？如果是，有没有 `setTextEncoding(TextEncoding::UTF8)`？
-3. `Window` 是否先 `show()` 再 `render()`？
-4. 用了 `waitForClose()` 的场景是不是静态画面？动画是否改成了 `while (window.isOpen())`？
+2. 是否用了 `Loop`（而不是 `Window`）？`while (loop.next()) { …; loop.present(canvas); }`
+3. 动画是否按 `loop.delta()` 推进，而不是按帧数？
+4. 中文字面量所在文件是 UTF-8 吗？如果是，有没有 `setTextEncoding(TextEncoding::UTF8)`？
 5. 有没有调用 `getRow` / `isValid` / `keyCode` 这些**不存在**的接口？
-6. 有没有把 `Window` 放进容器或按值传递？
-7. 依赖 AVX2 的机器——如果要在不支持的机器上演示，需要提前说明。
+6. 键盘是否用 `in.keyDown()` / `in.keyPressed()` 轮询，而不是回调？
+7. 是否误用了桌面专属能力（菜单、光标、图标、剪贴板、拖放、`loadImage(资源ID)`）？
+8. 图片路径在 Web 端只认**文件名**（且必须预登记），不要写 `img/xxx.png`。
 
 如果以上都满足，代码基本可以一次通过。

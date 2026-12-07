@@ -36,7 +36,7 @@ $srcs += @(
     "$web\platform\image_web.cpp",
     "$web\platform\version_web.cpp",
     "$web\platform\web_abi.cpp",
-    "$web\platform\window_web.cpp",
+    "$web\platform\loop_web.cpp",
     "$web\test\$Test.cpp"
 )
 
