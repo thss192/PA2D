@@ -1,4 +1,4 @@
-.vs/
+﻿.vs/
 out/
 CMakePresets.json
 *.vscode
@@ -11,3 +11,5 @@ web/server/pa2d/
 web/server/simde/
 web/server/__pycache__/
 web/site/assets/downloads/pa2d.h
+
+dist/
