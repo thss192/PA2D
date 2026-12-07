@@ -27,6 +27,7 @@ $srcs = @(
     "$repo\pa2d\src\canvas.cpp",
     "$repo\pa2d\src\color.cpp",
     "$repo\pa2d\src\style.cpp",
+    "$repo\pa2d\src\draw_text.cpp",   # [dsh] 跨平台排版层（换行/居中/自适应字号）
     "$repo\pa2d\src\internal\blend_utils.cpp"
 )
 $srcs += Get-ChildItem "$repo\pa2d\src\draw\*.cpp"     | ForEach-Object FullName
@@ -51,6 +52,7 @@ $flags = @(
     "-I", "$simde",
     "-I", "$repo\pa2d\include",
     "-I", "$repo\pa2d\src",
+    "-DPA2D_TEXT_ENCODING_DEFAULT_UTF8",   # [dsh] Web 端默认 UTF-8（桌面端默认 ANSI）
     "-sNODERAWFS=1",
     "-sALLOW_MEMORY_GROWTH=1",
     "-sEXIT_RUNTIME=0",

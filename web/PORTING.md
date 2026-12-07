@@ -15,7 +15,7 @@
 | 基础类型 | `Color`、`Style`、`Buffer`、全部几何类型 |
 | Canvas 绘制 | `rect` `circle` `ellipse` `triangle` `sector` `line` `polyline` `polygon` |
 | 混合模式 | 6 种 blend + `blit` `crop` `resize` `rotated` `scaled` `transformed` |
-| 文本绘制 | `text` `textCentered` `textInRect` `textFitRect`（光栅实现不同，调用方式一致） |
+| 文本绘制 | `text` `textCentered` `textInRect` `textFitRect` —— **排版（换行/居中/自适应字号）由同一份跨平台代码决定**，仅字形光栅化不同 |
 | **主循环** | `Loop`：`next()` `present()` `close()` `setFps()` `delta()` `width()` `height()` |
 | **输入** | `Input`：`keyDown` `keyPressed` `mouseDown` `mouseX` `mouseY` `mouseInView` |
 

@@ -1,9 +1,14 @@
-﻿// Web platform layer: text rendering.
+// [dsh] 文字渲染的 Web 后端（Canvas2D via OffscreenCanvas）。
 //
-// GDI+ is replaced by the browser's Canvas2D (OffscreenCanvas inside the
-// worker). That gives real system fonts, CJK shaping, italic/underline and
-// rotation without shipping a font file or a rasteriser.
-#include "../../pa2d/include/draw_text.h"
+// 分工：
+//   pa2d/src/draw_text.cpp               跨平台：编码转换、换行、居中、自适应字号
+//   web/wasm/platform/text_web.cpp       平台：字形光栅化 + 度量 + 缓存（本文件）
+//
+// 迁移前这里自己实现了一套 textCentered/textInRect/textFitRect，与桌面端行为不同
+// （不拆行、textInRect 左对齐）。现在排版统一由跨平台层负责，本文件只提供
+// text_backend 要求的 measure() 与 draw() 两个原语。
+#include "../../../pa2d/include/draw_text.h"
+#include "../../../pa2d/src/text_backend.h"
 #include "web_abi.h"
 
 #include <cmath>
@@ -13,90 +18,15 @@
 #include <list>
 #include <unordered_map>
 #include <vector>
-#include <vector>
 
 namespace pa2d {
 
-    // ------------------------------------------------------------------
-    // FontStyle
-    // ------------------------------------------------------------------
-    const FontStyle FontStyle::Regular = FontStyle(0);
-    const FontStyle FontStyle::Bold = FontStyle(1);
-    const FontStyle FontStyle::Italic = FontStyle(2).italicAngle(15.0f);
-    const FontStyle FontStyle::Underline = FontStyle(4);
-    const FontStyle FontStyle::Strikeout = FontStyle(8);
-
-    FontStyle::FontStyle(int styleBits) : styleBits_(styleBits) {}
-
-    FontStyle FontStyle::italicAngle(float angle) const {
-        FontStyle newStyle = *this;
-        newStyle.italicAngle_ = angle;
-        if (std::abs(angle) > 0.1f) newStyle.styleBits_ |= 2;
-        return newStyle;
-    }
-
-    FontStyle FontStyle::rotation(float angle) const {
-        FontStyle newStyle = *this;
-        newStyle.rotationAngle_ = angle;
-        return newStyle;
-    }
-
-    int FontStyle::getStyleBits() const { return styleBits_; }
-    float FontStyle::getItalicAngle() const { return italicAngle_; }
-    float FontStyle::getRotationAngle() const { return rotationAngle_; }
-
-    bool FontStyle::isBold() const { return (styleBits_ & 1) != 0; }
-    bool FontStyle::isItalic() const { return (styleBits_ & 2) != 0; }
-    bool FontStyle::isUnderline() const { return (styleBits_ & 4) != 0; }
-    bool FontStyle::isStrikeout() const { return (styleBits_ & 8) != 0; }
-
-    FontStyle FontStyle::operator|(const FontStyle& other) const {
-        FontStyle result;
-        result.styleBits_ = styleBits_ | other.styleBits_;
-        result.italicAngle_ = (other.italicAngle_ != 0.0f) ? other.italicAngle_ : italicAngle_;
-        result.rotationAngle_ = (other.rotationAngle_ != 0.0f) ? other.rotationAngle_ : rotationAngle_;
-        return result;
-    }
-
-    bool FontStyle::operator&(const FontStyle& other) const {
-        return (styleBits_ & other.styleBits_) != 0;
-    }
-
-    bool FontStyle::operator==(const FontStyle& other) const {
-        return styleBits_ == other.styleBits_ &&
-               italicAngle_ == other.italicAngle_ &&
-               rotationAngle_ == other.rotationAngle_;
-    }
-
-    // ------------------------------------------------------------------
-    // Encoding switches
-    // ------------------------------------------------------------------
-    static TextEncoding g_encoding = TextEncoding::UTF8;
-    TextEncoding textEncoding(TextEncoding newEncoding) {
-        if (newEncoding != TextEncoding::CURRENT) g_encoding = newEncoding;
-        return g_encoding;
-    }
-    TextEncoding getTextEncoding() { return g_encoding; }
-    void setTextEncoding(TextEncoding encoding) { g_encoding = encoding; }
-    void setTextAntialias(bool enable) {
-        // Canvas2D 始终抗锯齿，无法像 GDI+ 那样关掉。
-        static bool warned = false;
-        if (!warned) {
-            warned = true;
-            web::log("setTextAntialias —— Web 端文字始终抗锯齿，此开关不生效");
-        }
-        (void)enable;
-    }
-
-    // ------------------------------------------------------------------
-    // Helpers
-    // ------------------------------------------------------------------
     static std::string toUtf8(const std::wstring& s) {
         std::string out;
         out.reserve(s.size() * 3);
         for (size_t i = 0; i < s.size(); ++i) {
             unsigned cp = (unsigned)s[i];
-            // MSVC half-surrogate pairs
+            // 处理 UTF-16 代理对
             if (cp >= 0xD800 && cp <= 0xDBFF && i + 1 < s.size()) {
                 unsigned lo = (unsigned)s[i + 1];
                 if (lo >= 0xDC00 && lo <= 0xDFFF) {
@@ -108,11 +38,13 @@ namespace pa2d {
             else if (cp < 0x800) {
                 out.push_back((char)(0xC0 | (cp >> 6)));
                 out.push_back((char)(0x80 | (cp & 0x3F)));
-            } else if (cp < 0x10000) {
+            }
+            else if (cp < 0x10000) {
                 out.push_back((char)(0xE0 | (cp >> 12)));
                 out.push_back((char)(0x80 | ((cp >> 6) & 0x3F)));
                 out.push_back((char)(0x80 | (cp & 0x3F)));
-            } else {
+            }
+            else {
                 out.push_back((char)(0xF0 | (cp >> 18)));
                 out.push_back((char)(0x80 | ((cp >> 12) & 0x3F)));
                 out.push_back((char)(0x80 | ((cp >> 6) & 0x3F)));
@@ -122,7 +54,7 @@ namespace pa2d {
         return out;
     }
 
-    // Source-over blend of a white+alpha glyph bitmap tinted with `color`.
+    // 把白色 + alpha 的字形位图按 color 做 source-over 混合
     static void blendGlyph(Buffer& buf, int dx, int dy, const uint8_t* src, int sw, int sh,
                            const Color& color, int clipX, int clipY, int clipW, int clipH) {
         const float ca = color.a / 255.0f;
@@ -134,8 +66,6 @@ namespace pa2d {
                 int tx = dx + x;
                 if (tx < 0 || tx >= buf.width) continue;
                 if (tx < clipX || tx >= clipX + clipW) continue;
-                // Canvas2D gives premultiplied-ish RGBA where the glyph is white:
-                // coverage == alpha.
                 float cov = src[(y * sw + x) * 4 + 3] / 255.0f * ca;
                 if (cov <= 0.0f) continue;
                 Color& d = buf.color[ty * buf.width + tx];
@@ -205,47 +135,9 @@ namespace pa2d {
         }
     }
 
-    // ------------------------------------------------------------------
-    // Measurement
-    // ------------------------------------------------------------------
-    bool measureText(const std::wstring& text, int fontSize, const std::wstring& fontName,
-                     const FontStyle& style, int& width, int& height) {
-        return measureText(toUtf8(text), fontSize, toUtf8(fontName), style, width, height);
-    }
-
-    bool measureText(const std::string& text, int fontSize, const std::string& fontName,
-                     const FontStyle& style, int& width, int& height) {
-        if (text.empty()) { width = height = 0; return true; }
-        return web::textMeasure(text.c_str(), fontName.c_str(), fontSize,
-                                style.isBold() ? 1 : 0, style.isItalic() ? 1 : 0,
-                                &width, &height);
-    }
-
-    int calculateFontSize(const std::wstring& text, float maxWidth, float maxHeight,
-                          int preferredFontSize, const std::wstring& fontName, const FontStyle& style) {
-        return calculateFontSize(toUtf8(text), maxWidth, maxHeight, preferredFontSize, toUtf8(fontName), style);
-    }
-
-    int calculateFontSize(const std::string& text, float maxWidth, float maxHeight,
-                          int preferredFontSize, const std::string& fontName, const FontStyle& style) {
-        int lo = 6, hi = preferredFontSize > 0 ? preferredFontSize : 16, best = 6;
-        while (lo <= hi) {
-            int mid = (lo + hi) / 2;
-            int w = 0, h = 0;
-            if (!measureText(text, mid, fontName, style, w, h)) return preferredFontSize;
-            if (w <= (int)maxWidth && h <= (int)maxHeight) { best = mid; lo = mid + 1; }
-            else hi = mid - 1;
-        }
-        return best;
-    }
-
-    // ------------------------------------------------------------------
-    // Drawing
-    // ------------------------------------------------------------------
     static bool drawLine(Buffer& buffer, float x, float y, const std::string& utf8,
                          int fontSize, const Color& color, const FontStyle& style,
                          const std::string& fontName, int clipX, int clipY, int clipW, int clipH) {
-        // [dsh] 命中缓存时只做一次 blend，跳过 fillText 与跨语言往返
         const std::string key = glyphKey(utf8, fontName.c_str(), fontSize, style);
 
         auto it = g_glyphCache.find(key);
@@ -270,118 +162,55 @@ namespace pa2d {
         return true;
     }
 
-    bool text(Buffer& buffer, float x, float y, const std::wstring& t, int fontSize,
-              const Color& color, const FontStyle& style, const std::wstring& fontName) {
-        return text(buffer, x, y, toUtf8(t), fontSize, color, style, toUtf8(fontName));
-    }
+    // ==================== 后端接口实现 ====================
 
-    bool text(Buffer& buffer, float x, float y, const std::string& t, int fontSize,
-              const Color& color, const FontStyle& style, const std::string& fontName) {
-        return drawLine(buffer, x, y, t, fontSize, color, style, fontName, 0, 0, buffer.width, buffer.height);
-    }
+    namespace text_backend {
 
-    bool textCentered(Buffer& buffer, float cx, float cy, const std::wstring& t, int fontSize,
-                      const Color& color, const FontStyle& style, const std::wstring& fontName) {
-        return textCentered(buffer, cx, cy, toUtf8(t), fontSize, color, style, toUtf8(fontName));
-    }
+        bool init() { return true; }
 
-    bool textCentered(Buffer& buffer, float cx, float cy, const std::string& t, int fontSize,
-                      const Color& color, const FontStyle& style, const std::string& fontName) {
-        int w = 0, h = 0;
-        if (!measureText(t, fontSize, fontName, style, w, h)) return false;
-        return drawLine(buffer, cx - w / 2.0f, cy - h / 2.0f, t, fontSize, color, style, fontName,
-                        0, 0, buffer.width, buffer.height);
-    }
+        void shutdown() {
+            g_glyphCache.clear();
+            g_glyphOrder.clear();
+            g_glyphBytes = 0;
+        }
 
-    // Greedy wrap that works for both spaced Latin and unbroken CJK text.
-    static std::vector<std::string> wrapText(const std::string& t, int fontSize,
-                                             const std::string& fontName, const FontStyle& style,
-                                             float maxWidth) {
-        std::vector<std::string> lines;
-        std::string line;
-        size_t i = 0;
-        while (i < t.size()) {
-            // take one UTF-8 code point
-            size_t len = 1;
-            unsigned char c = (unsigned char)t[i];
-            if ((c & 0xE0) == 0xC0) len = 2;
-            else if ((c & 0xF0) == 0xE0) len = 3;
-            else if ((c & 0xF8) == 0xF0) len = 4;
-            if (i + len > t.size()) len = 1;
-            std::string ch = t.substr(i, len);
-            i += len;
-
-            if (ch == "\n") { lines.push_back(line); line.clear(); continue; }
-            std::string cand = line + ch;
-            int w = 0, h = 0;
-            measureText(cand, fontSize, fontName, style, w, h);
-            if (w > (int)maxWidth && !line.empty()) {
-                lines.push_back(line);
-                line = ch;
-            } else {
-                line = cand;
+        void setAntialias(bool enable) {
+            // Canvas2D 始终抗锯齿，无法像 GDI+ 那样关掉。
+            static bool warned = false;
+            if (!warned) {
+                warned = true;
+                web::log("setTextAntialias —— Web 端文字始终抗锯齿，此开关不生效");
             }
+            (void)enable;
         }
-        if (!line.empty()) lines.push_back(line);
-        return lines;
-    }
 
-    bool textInRect(Buffer& buffer, float rx, float ry, float rw, float rh,
-                    const std::wstring& t, int fontSize, const Color& color,
-                    const FontStyle& style, const std::wstring& fontName) {
-        return textInRect(buffer, rx, ry, rw, rh, toUtf8(t), fontSize, color, style, toUtf8(fontName));
-    }
+        bool measure(const std::wstring& text, int fontSize,
+                     const std::wstring& fontName, const FontStyle& style,
+                     int* width, int* height) {
 
-    bool textInRect(Buffer& buffer, float rx, float ry, float rw, float rh,
-                    const std::string& t, int fontSize, const Color& color,
-                    const FontStyle& style, const std::string& fontName) {
-        auto lines = wrapText(t, fontSize, fontName, style, rw);
-        int lw = 0, lh = 0;
-        measureText("Ag", fontSize, fontName, style, lw, lh);
-        float y = ry;
-        for (auto& ln : lines) {
-            if (y + lh > ry + rh) break;
-            drawLine(buffer, rx, y, ln, fontSize, color, style, fontName,
-                     (int)rx, (int)ry, (int)rw, (int)rh);
-            y += lh;
+            if (width) *width = 0;
+            if (height) *height = 0;
+            if (text.empty() || fontSize <= 0) return false;
+
+            return web::textMeasure(toUtf8(text).c_str(), toUtf8(fontName).c_str(), fontSize,
+                                    style.isBold() ? 1 : 0, style.isItalic() ? 1 : 0,
+                                    width, height);
         }
-        return true;
-    }
 
-    bool textFitRect(Buffer& buffer, float rx, float ry, float rw, float rh,
-                     const std::wstring& t, int preferredFontSize, const Color& color,
-                     const FontStyle& style, const std::wstring& fontName) {
-        return textFitRect(buffer, rx, ry, rw, rh, toUtf8(t), preferredFontSize, color, style, toUtf8(fontName));
-    }
+        bool draw(Buffer& buffer, const std::wstring& text, float x, float y,
+                  float rotCenterX, float rotCenterY, const Color& color,
+                  int fontSize, const std::wstring& fontName, const FontStyle& style) {
 
-    bool textFitRect(Buffer& buffer, float rx, float ry, float rw, float rh,
-                     const std::string& t, int preferredFontSize, const Color& color,
-                     const FontStyle& style, const std::string& fontName) {
-        int size = preferredFontSize > 0 ? preferredFontSize : 16;
-        for (; size >= 6; --size) {
-            auto lines = wrapText(t, size, fontName, style, rw);
-            int lw = 0, lh = 0;
-            measureText("Ag", size, fontName, style, lw, lh);
-            if ((int)lines.size() * lh <= (int)rh) {
-                bool widest = true;
-                for (auto& ln : lines) {
-                    int w = 0, h = 0;
-                    measureText(ln, size, fontName, style, w, h);
-                    if (w > (int)rw) { widest = false; break; }
-                }
-                if (widest) {
-                    float y = ry;
-                    for (auto& ln : lines) {
-                        if (y + lh > ry + rh) break;
-                        drawLine(buffer, rx, y, ln, size, color, style, fontName,
-                                 (int)rx, (int)ry, (int)rw, (int)rh);
-                        y += lh;
-                    }
-                    return true;
-                }
-            }
+            // 旋转由 Canvas2D 在光栅化阶段完成（web::textRaster 的 rot 参数），
+            // 所以这里只需要按 (x, y) 放置，无需再按旋转中心变换。
+            (void)rotCenterX;
+            (void)rotCenterY;
+
+            if (!buffer.isValid() || text.empty() || color.a == 0) return false;
+            return drawLine(buffer, x, y, toUtf8(text), fontSize, color, style,
+                            toUtf8(fontName), 0, 0, buffer.width, buffer.height);
         }
-        return false;
-    }
+
+    } // namespace text_backend
 
 } // namespace pa2d
