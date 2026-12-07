@@ -9,7 +9,7 @@
 if(WIN32)
     set(PA2D_PLATFORM win32)
 elseif(APPLE)
-    set(PA2D_PLATFORM cocoa)
+    set(PA2D_PLATFORM posix)   # macOS 与 Linux 共用同一套无窗口后端
 else()
     set(PA2D_PLATFORM posix)
 endif()
@@ -46,9 +46,36 @@ set_target_properties(pa2d PROPERTIES
     ARCHIVE_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/lib
     DEBUG_POSTFIX "d"
 )
-# [dsh] Non-MSVC compilers need -mavx2 to enable _mm256_* intrinsics
-if(NOT MSVC)
-    target_compile_options(pa2d PRIVATE -mavx2 -mfma)
+# [dsh] SIMD 策略：
+#   x86 + AVX2 → 原生 intrinsics（GCC/Clang 需要 -mavx2，MSVC 默认可用）
+#   其它架构（ARM 等）→ 把 <immintrin.h> 路由到 SIMDe，用 NEON 模拟 256 位运算
+set(PA2D_NATIVE_AVX2 FALSE)
+if(MSVC)
+    set(PA2D_NATIVE_AVX2 TRUE)
+elseif(CMAKE_SYSTEM_PROCESSOR MATCHES "x86_64|AMD64|amd64|i.86|i686")
+    set(PA2D_NATIVE_AVX2 TRUE)
+endif()
+
+if(PA2D_NATIVE_AVX2)
+    if(NOT MSVC)
+        target_compile_options(pa2d PRIVATE -mavx2 -mfma)
+    endif()
+else()
+    # 需要外部提供 SIMDe：-DPA2D_SIMDE_DIR=<simde 仓库根目录>
+    if(NOT PA2D_SIMDE_DIR)
+        message(FATAL_ERROR
+            "当前架构（${CMAKE_SYSTEM_PROCESSOR}）没有原生 AVX2，需要 SIMDe 模拟。\n"
+            "请配置：-DPA2D_SIMDE_DIR=<simde 仓库根目录>\n"
+            "获取：git clone --depth 1 https://github.com/simd-everywhere/simde.git")
+    endif()
+    if(NOT EXISTS "${PA2D_SIMDE_DIR}/simde/x86/avx2.h")
+        message(FATAL_ERROR "PA2D_SIMDE_DIR 下找不到 simde/x86/avx2.h：${PA2D_SIMDE_DIR}")
+    endif()
+    message(STATUS "PA2D: ${CMAKE_SYSTEM_PROCESSOR} 无原生 AVX2，改用 SIMDe（${PA2D_SIMDE_DIR}）")
+    target_include_directories(pa2d PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/../compat
+        ${PA2D_SIMDE_DIR})
+    target_compile_definitions(pa2d PRIVATE PA2D_USE_SIMDE=1)
 endif()
 
 

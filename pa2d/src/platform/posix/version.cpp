@@ -31,13 +31,16 @@ namespace pa2d {
     }
 
     AVX2_Verifier::AVX2_Verifier() {
-#if defined(__x86_64__) || defined(__i386__)
+#if defined(PA2D_USE_SIMDE)
+        // 走 SIMDe 时 256 位运算由软件模拟（NEON / 标量），不要求 CPU 支持 AVX2
+        return;
+#elif defined(__x86_64__) || defined(__i386__)
         unsigned int a = 0, b = 0, c = 0, d = 0;
         if (__get_cpuid_max(0, nullptr) < 7) fail();
         __get_cpuid_count(7, 0, &a, &b, &c, &d);
         if (!(b & (1u << 5))) fail();      // CPUID.(EAX=7,ECX=0):EBX[bit 5] = AVX2
 #else
-        // 非 x86 平台（例如 ARM）暂时没有 SIMD 后端，直接失败而不是悄悄跑慢路径
+        // 既不是 x86 又没有启用 SIMDe：没有可用的 SIMD 后端，明确失败
         fail();
 #endif
     }
