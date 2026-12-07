@@ -1,4 +1,4 @@
-name: build
+﻿name: build
 
 # 目标：
 #   1) 每次 push/PR 都验证能编译（含 examples —— 它们此前从未被编译过）
@@ -49,7 +49,7 @@ jobs:
           # MSVC 按系统代码页解析无 BOM 的文件，中文注释会吞掉换行导致语法错误。
           # 这个坑已经踩过两次，放进 CI 拦住。
           $bad = @()
-          foreach ($dir in @("PA2D", "tests", "examples", "extensions")) {
+          foreach ($dir in @("pa2d", "dev/tests", "examples", "extensions")) {
               if (-not (Test-Path $dir)) { continue }
               Get-ChildItem $dir -Recurse -Include *.h, *.cpp | ForEach-Object {
                   $b = [System.IO.File]::ReadAllBytes($_.FullName)
@@ -143,10 +143,10 @@ jobs:
         shell: pwsh
         run: |
           $ver = "${{ github.ref_name }}".TrimStart('v')
-          .\tools\build_release.ps1 -Version $ver
+          .\dev\tools\build_release.ps1 -Version $ver
 
 # ---- 签名占位 ----
-      # 证书就绪后在这一步插入签名动作（对 installer/installer/*.exe）。
+      # 证书就绪后在这一步插入签名动作（对 dev/installer/installer/*.exe）。
       # SignPath 或 Azure Trusted Signing 都调在这一步。
       # 签完之后，下面「判断签名状态」会自动把安装器带进发布，不需要再改流程。
 
@@ -154,7 +154,7 @@ jobs:
         id: sig
         shell: pwsh
         run: |
-          $exe = Get-ChildItem installer/installer/*.exe | Select-Object -First 1
+          $exe = Get-ChildItem dev/installer/installer/*.exe | Select-Object -First 1
           $s = Get-AuthenticodeSignature $exe.FullName
           if ($s.Status -eq "Valid") {
               Write-Host "安装器已签名（$($s.SignerCertificate.Subject)），将随 Release 发布"
@@ -173,7 +173,7 @@ jobs:
           name: pa2d-release
           path: |
             dist/*.zip
-            installer/installer/*.exe
+            dev/installer/installer/*.exe
           retention-days: 30
 
       - name: 创建 GitHub Release
@@ -187,7 +187,7 @@ jobs:
           $fence = '```'
 
           $zip = Get-ChildItem dist/*.zip | Select-Object -First 1
-          $exe = Get-ChildItem installer/installer/*.exe | Select-Object -First 1
+          $exe = Get-ChildItem dev/installer/installer/*.exe | Select-Object -First 1
           $zipHash = (Get-FileHash $zip.FullName -Algorithm SHA256).Hash
 
           $files = @($zip.FullName)

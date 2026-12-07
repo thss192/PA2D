@@ -1,12 +1,12 @@
 ﻿# 一键发布：打包 SDK zip + 编译安装器 + （可选）签名
 #
 # 用法：
-#   powershell -File tools\build_release.ps1 -Version 1.0.0-beta1
-#   powershell -File tools\build_release.ps1 -Version 1.0.0-beta1 -Sign -CertSubject "PrismArch"
+#   powershell -File dev\tools\build_release.ps1 -Version 1.0.0-beta1
+#   powershell -File dev\tools\build_release.ps1 -Version 1.0.0-beta1 -Sign -CertSubject "PrismArch"
 #
 # 产物：
 #   dist\pa2d-<版本>-win64.zip                 免安装包（x64 + x86）
-#   installer\installer\pa2d-<版本>.exe        安装器（可选签名）
+#   dev\installer\installer\pa2d-<版本>.exe        安装器（可选签名）
 #   两者各打印 SHA256 —— zip 无法用 Authenticode 签名，只能靠哈希校验。
 
 param(
@@ -17,7 +17,7 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
-$repo = Split-Path $PSScriptRoot -Parent
+$repo = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
 
 if (-not $Version) {
     $Version = (git -C $repo describe --tags --abbrev=0 2>$null)
@@ -44,11 +44,11 @@ $iscc = @(
 ) | Where-Object { Test-Path $_ } | Select-Object -First 1
 if (-not $iscc) { throw "找不到 ISCC.exe（需要 Inno Setup 6）" }
 
-$iss = Join-Path $repo "installer\installer.iss"
+$iss = Join-Path $repo "dev\installer\installer.iss"
 & $iscc $iss
 if ($LASTEXITCODE -ne 0) { throw "安装器编译失败" }
 
-$setup = Join-Path $repo "installer\installer\pa2d-$Version.exe"
+$setup = Join-Path $repo "dev\installer\installer\pa2d-$Version.exe"
 if (-not (Test-Path $setup)) { throw "找不到安装器产物: $setup" }
 
 # ---------- 3) 签名（可选） ----------

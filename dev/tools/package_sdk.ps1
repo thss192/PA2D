@@ -9,14 +9,14 @@
 #     template/                            可直接 F5 的 VS 工程（x64 + Win32）+ CMake
 #     README.txt
 #
-# 用法：powershell -File tools\package_sdk.ps1 [-Version 1.0.0-beta1]
+# 用法：powershell -File dev\tools\package_sdk.ps1 [-Version 1.0.0-beta1]
 
 param(
     [string]$Version = ""
 )
 
 $ErrorActionPreference = "Stop"
-$repo = Split-Path $PSScriptRoot -Parent
+$repo = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
 $distRoot = Join-Path $repo "dist"
 
 # ---------- 版本号 ----------
@@ -64,14 +64,14 @@ New-Item -ItemType Directory -Force $sdkInc, $tplDir | Out-Null
 
 # 仓库约定：.h/.cpp 必须是 UTF-8 with BOM，否则 MSVC 会按 GBK 解析，
 # 中文注释会吞掉换行导致语法错误。打包前先校验。
-foreach ($src in @((Join-Path $repo "PA2D\include\pa2d.h"), (Join-Path $repo "tools\package\main.cpp"))) {
+foreach ($src in @((Join-Path $repo "pa2d\include\pa2d.h"), (Join-Path $repo "dev\tools\package\main.cpp"))) {
     $bytes = [System.IO.File]::ReadAllBytes($src)
     if (-not ($bytes[0] -eq 0xEF -and $bytes[1] -eq 0xBB -and $bytes[2] -eq 0xBF)) {
         throw "缺少 UTF-8 BOM: $src（MSVC 会按 GBK 解析而导致编译失败）"
     }
 }
 
-Copy-Item (Join-Path $repo "PA2D\include\pa2d.h") $sdkInc -Force
+Copy-Item (Join-Path $repo "pa2d\include\pa2d.h") $sdkInc -Force
 
 foreach ($a in @("x64", "x86")) {
     $d = Join-Path $stage "sdk\lib\$a"
@@ -82,7 +82,7 @@ foreach ($a in @("x64", "x86")) {
 
 # 模板只放工程文件，README 放在包根目录
 foreach ($f in @("main.cpp", "CMakeLists.txt", "PA2DDemo.sln", "PA2DDemo.vcxproj")) {
-    Copy-Item (Join-Path $repo "tools\package\$f") $tplDir -Force
+    Copy-Item (Join-Path $repo "dev\tools\package\$f") $tplDir -Force
 }
 
 # ---------- 版本标记 ----------
@@ -102,7 +102,7 @@ $stamp = @(
 ) -join "`r`n"
 [System.IO.File]::WriteAllText((Join-Path $stage "sdk\version.txt"), $stamp, [System.Text.UTF8Encoding]::new($true))
 
-Copy-Item (Join-Path $repo "tools\package\README.txt") (Join-Path $stage "README.txt") -Force
+Copy-Item (Join-Path $repo "dev\tools\package\README.txt") (Join-Path $stage "README.txt") -Force
 
 # ---------- 打包 ----------
 $zip = Join-Path $distRoot "$name.zip"

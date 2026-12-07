@@ -1,4 +1,4 @@
-# PA2D 安装器（Inno Setup）
+﻿# PA2D 安装器（Inno Setup）
 
 把 `pa2d.h` + `pa2d.lib` + `pa2dd.lib` 复制进每个已安装 Visual Studio 的
 `VC\Auxiliary\VS\` 目录，实现「新建工程直接 `#include <pa2d.h>`」的零配置体验。
@@ -16,16 +16,16 @@
 
 ```powershell
 # 1) 产出 dist/pa2d-<版本>-win64/sdk（含 pa2d.h、两个 lib、version.txt）
-powershell -File tools\package_sdk.ps1
+powershell -File dev\tools\package_sdk.ps1
 
 # 2) 编译安装器（需要 Inno Setup 6）
-& "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" installer\installer.iss
+& "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" dev\installer\installer.iss
 ```
 
-产物：`installer\installer\pa2d-<版本>.exe`
+产物：`dev\installer\installer\pa2d-<版本>.exe`
 
 改版本号时同步两处：`installer.iss` 顶部的 `#define SdkVersion`，
-以及 `tools/package_sdk.ps1` 的 `-Version` 参数。
+以及 `dev/tools/package_sdk.ps1` 的 `-Version` 参数。
 
 ## 已知限制
 
@@ -38,7 +38,7 @@ powershell -File tools\package_sdk.ps1
 
 ## 与免安装包的关系
 
-`tools/package_sdk.ps1` 同时产出 **免安装 zip**（`dist/pa2d-<版本>-win64.zip`），
+`dev/tools/package_sdk.ps1` 同时产出 **免安装 zip**（`dist/pa2d-<版本>-win64.zip`），
 里面是同一份 SDK 加一个可以直接 F5 的示例工程。
 
 对「不确定安装程序是否安全」的用户，**优先推荐免安装 zip**——它不含任何可执行
@@ -66,7 +66,7 @@ powershell -File tools\package_sdk.ps1
 拿到证书（装进 `Cert:\CurrentUser\My` 或 `Cert:\LocalMachine\My`）之后：
 
 ```powershell
-powershell -File tools\build_release.ps1 -Version 1.0.0-beta1 -Sign -CertSubject "你的证书主题"
+powershell -File dev\tools\build_release.ps1 -Version 1.0.0-beta1 -Sign -CertSubject "你的证书主题"
 ```
 
 脚本会调用 `signtool` 对安装器 exe 做 SHA256 签名并加时间戳，最后打印签名状态。

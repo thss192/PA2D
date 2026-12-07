@@ -1,5 +1,5 @@
 ﻿#define SdkVersion "1.0.0-beta1"
-#define SdkDir "..\dist\pa2d-" + SdkVersion + "-win64\sdk"
+#define SdkDir "..\..\dist\pa2d-" + SdkVersion + "-win64\sdk"
 
 [Setup]
 AppName=PA2D Graphics Library

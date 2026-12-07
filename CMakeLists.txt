@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.20)
+﻿cmake_minimum_required(VERSION 3.20)
 
 project(PASDK VERSION 1.0.0 LANGUAGES CXX)
 
@@ -29,10 +29,10 @@ endif()
 # 这个问题已经出现过多次，放在这里拦住比事后排查划算。
 # 注意：web/ 下的文件由 em++ 编译，UTF-8 无 BOM 是正常的，不在此检查范围。
 file(GLOB_RECURSE PA2D_ENCODING_FILES
-    "${CMAKE_CURRENT_SOURCE_DIR}/PA2D/include/*.h"
-    "${CMAKE_CURRENT_SOURCE_DIR}/PA2D/src/*.h"
-    "${CMAKE_CURRENT_SOURCE_DIR}/PA2D/src/*.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/tests/*.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/pa2d/include/*.h"
+    "${CMAKE_CURRENT_SOURCE_DIR}/pa2d/src/*.h"
+    "${CMAKE_CURRENT_SOURCE_DIR}/pa2d/src/*.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/dev/tests/*.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/examples/*.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/extensions/*.h"
     "${CMAKE_CURRENT_SOURCE_DIR}/extensions/*.cpp")
@@ -59,7 +59,7 @@ endif()
 # 编译 pa2d 库
 add_subdirectory ("pa2d")
 # pa2d 测试程序
-add_subdirectory ("tests")
+add_subdirectory ("dev/tests")
 # pa2d 拓展渲染
 add_subdirectory ("extensions")
 # 示例程序
