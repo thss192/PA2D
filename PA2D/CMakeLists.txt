@@ -30,7 +30,7 @@ endif()
 # [dsh] Non-MSVC toolchains need explicit system libraries
 # (MSVC handles these via #pragma comment(lib) in pa2d.h)
 if(NOT MSVC AND WIN32)
-    target_link_libraries(pa2d PUBLIC gdiplus ole32 windowscodecs shell32 user32 gdi32)
+    target_link_libraries(pa2d PUBLIC gdiplus ole32 windowscodecs shell32 user32 gdi32 winmm)
 endif()
 
 # ---------- [dsh] install / package export: usable via find_package(pa2d) ----------
