@@ -1,4 +1,4 @@
-﻿cmake_minimum_required(VERSION 3.20)
+cmake_minimum_required(VERSION 3.20)
 
 project(PASDK VERSION 1.0.0 LANGUAGES CXX)
 
@@ -32,6 +32,8 @@ file(GLOB_RECURSE PA2D_ENCODING_FILES
     "${CMAKE_CURRENT_SOURCE_DIR}/pa2d/include/*.h"
     "${CMAKE_CURRENT_SOURCE_DIR}/pa2d/src/*.h"
     "${CMAKE_CURRENT_SOURCE_DIR}/pa2d/src/*.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/pa2d/src/platform/*/*.h"
+    "${CMAKE_CURRENT_SOURCE_DIR}/pa2d/src/platform/*/*.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/dev/tests/*.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/examples/*.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/extensions/*.h"

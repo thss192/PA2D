@@ -5,9 +5,9 @@
 // Web 端有另一份实现（web/wasm/platform/loop_web.cpp），对外是同一套语义。
 //
 // 与其他实现文件一致：只 include 编译侧头文件，不 include 协议头 pa2d.h。
-#include "../include/loop.h"
-#include "../include/window.h"
-#include "../include/canvas.h"
+#include "../../../include/loop.h"
+#include "../../../include/window.h"
+#include "../../../include/canvas.h"
 
 #include <array>
 #include <chrono>

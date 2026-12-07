@@ -1,10 +1,35 @@
 project(pa2d)
+
+# ---------- 平台后端选择 ----------
+# 每个平台在 src/platform/<名字>/ 下提供同名实现文件：
+#     loop.cpp  draw_text.cpp  image_loader.cpp  version.cpp
+# Windows 另有 window.cpp（窗口/菜单/光标等桌面专属能力，其它平台不实现）。
+# 文件名在各平台保持一致，是为了让「同一个头文件配一个不同的实现」这条规则
+# 一眼可见：看目录就知道哪个头由谁实现。
+if(WIN32)
+    set(PA2D_PLATFORM win32)
+elseif(APPLE)
+    set(PA2D_PLATFORM cocoa)
+else()
+    set(PA2D_PLATFORM x11)
+endif()
+
+if(NOT EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/src/platform/${PA2D_PLATFORM}")
+    message(FATAL_ERROR
+        "尚未实现 ${PA2D_PLATFORM} 平台后端。\n"
+        "目前只有 win32。新增平台需要创建 src/platform/${PA2D_PLATFORM}/ 并放入：\n"
+        "    loop.cpp  draw_text.cpp  image_loader.cpp  version.cpp\n"
+        "（window.cpp 属于桌面专属能力，非 Windows 平台不做。）")
+endif()
+
 # 自动查找源文件
+# 注意 src/platform/ 不会被 "src/*.cpp" 命中（GLOB 不递归），平台后端单独列出
 file(GLOB SOURCES
     "src/*.cpp"
     "src/geometry/*.cpp"
     "src/draw/*.cpp"
     "src/internal/*.cpp"
+    "src/platform/${PA2D_PLATFORM}/*.cpp"
 )
 # 创建静态库
 add_library(pa2d STATIC ${SOURCES} )
