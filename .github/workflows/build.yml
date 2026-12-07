@@ -145,6 +145,28 @@ jobs:
           $ver = "${{ github.ref_name }}".TrimStart('v')
           .\tools\build_release.ps1 -Version $ver
 
+# ---- 签名占位 ----
+      # 证书就绪后在这一步插入签名动作（对 installer/installer/*.exe）。
+      # SignPath 或 Azure Trusted Signing 都调在这一步。
+      # 签完之后，下面「判断签名状态」会自动把安装器带进发布，不需要再改流程。
+
+      - name: 判断安装器签名状态
+        id: sig
+        shell: pwsh
+        run: |
+          $exe = Get-ChildItem installer/installer/*.exe | Select-Object -First 1
+          $s = Get-AuthenticodeSignature $exe.FullName
+          if ($s.Status -eq "Valid") {
+              Write-Host "安装器已签名（$($s.SignerCertificate.Subject)），将随 Release 发布"
+              "signed=true" >> $env:GITHUB_OUTPUT
+          } else {
+              Write-Host "::warning::安装器未签名（状态 $($s.Status)），本次只发布免安装 zip"
+              Write-Host "未签名的 exe 会触发 SmartScreen「未知发布者」，对信任度的伤害大于收益。"
+              "signed=false" >> $env:GITHUB_OUTPUT
+          }
+
+      # 产物一律上传到 artifact（仓库内可见，便于排查），
+      # 但只有已签名的安装器才会被挂到公开的 Release 上。
       - name: 上传产物
         uses: actions/upload-artifact@v4
         with:
@@ -154,11 +176,6 @@ jobs:
             installer/installer/*.exe
           retention-days: 30
 
-      # ---- 签名占位 ----
-      # 证书就绪后在这里插入签名步骤（对 installer/installer/*.exe），
-      # SignPath 或 Azure Trusted Signing 都是在这一步调用。
-      # zip 无法用 Authenticode 签名，完整性靠 Release 说明里的 SHA256。
-
       - name: 创建 GitHub Release
         if: startsWith(github.ref, 'refs/tags/v')
         env:
@@ -166,28 +183,42 @@ jobs:
         shell: pwsh
         run: |
           $tag = "${{ github.ref_name }}"
+          $signed = "${{ steps.sig.outputs.signed }}" -eq "true"
+          $fence = '```'
+
           $zip = Get-ChildItem dist/*.zip | Select-Object -First 1
           $exe = Get-ChildItem installer/installer/*.exe | Select-Object -First 1
           $zipHash = (Get-FileHash $zip.FullName -Algorithm SHA256).Hash
-          $exeHash = (Get-FileHash $exe.FullName -Algorithm SHA256).Hash
 
-          $notes = @"
-          ## 下载
+          $files = @($zip.FullName)
+          $notes = @()
+          $notes += '## 下载'
+          $notes += ''
+          $notes += "- ``$($zip.Name)`` —— 免安装包（x64 + x86），解压即用，不需要管理员权限"
 
-          - ``$($zip.Name)`` —— 免安装包（x64 + x86），解压即用，不需要管理员权限
-          - ``$($exe.Name)`` —— 安装到 Visual Studio（会写入 VS 安装目录，需要管理员）
+          if ($signed) {
+              $exeHash = (Get-FileHash $exe.FullName -Algorithm SHA256).Hash
+              $notes += "- ``$($exe.Name)`` —— 安装到 Visual Studio（写入 VS 安装目录，需要管理员）"
+              $files += $exe.FullName
+          } else {
+              $notes += ''
+              $notes += '> 安装器本次未发布：尚未完成代码签名，未签名的 exe 会触发 SmartScreen「未知发布者」。'
+              $notes += '> 需要全局安装到 VS，可以把免安装包里的 `sdk\include` 与 `sdk\lib` 手动配进工程。'
+          }
 
-          ## 校验
+          $notes += ''
+          $notes += '## 校验'
+          $notes += ''
+          $notes += $fence
+          $notes += $zip.Name
+          $notes += "SHA256: $zipHash"
+          if ($signed) {
+              $notes += ''
+              $notes += $exe.Name
+              $notes += "SHA256: $exeHash"
+          }
+          $notes += $fence
+          $notes += ''
+          $notes += 'Windows：`certutil -hashfile <文件名> SHA256`'
 
-          ```
-          $($zip.Name)
-          SHA256: $zipHash
-
-          $($exe.Name)
-          SHA256: $exeHash
-          ```
-
-          Windows: ``certutil -hashfile <文件名> SHA256``
-          "@
-
-          gh release create $tag $zip.FullName $exe.FullName --title "PA2D $tag" --notes $notes
+          gh release create $tag @files --title "PA2D $tag" --notes ($notes -join "`n")
