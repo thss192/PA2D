@@ -1,0 +1,15 @@
+prefix=@CMAKE_INSTALL_PREFIX@
+exec_prefix=${prefix}
+libdir=${exec_prefix}/@CMAKE_INSTALL_LIBDIR@
+includedir=${prefix}/@CMAKE_INSTALL_INCLUDEDIR@
+
+Name: pa2d
+Description: PA2D —— CPU 软件渲染 2D 图形库（过程透明、SIMD 优化）
+URL: https://PrismArch.cn
+Version: @PASDK_VERSION@
+
+# 本库只提供静态库，所以依赖直接写在 Libs 里，
+# 用户不必再记得加 --static 才能拿到 freetype/fontconfig/png。
+Libs: -L${libdir} -lpa2d @PA2D_PC_PRIVATE_LIBS@
+
+Cflags: -I${includedir}

@@ -118,6 +118,16 @@ install(EXPORT pa2dTargets
     DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/pa2d
 )
 
+# ---------- [dsh] pkg-config 文件（Linux / macOS 上的非 CMake 项目用）----------
+if(NOT WIN32)
+    set(PA2D_PC_PRIVATE_LIBS "-lfreetype -lfontconfig -lpng")
+    configure_file(
+        "${CMAKE_CURRENT_SOURCE_DIR}/../cmake/pa2d.pc.in"
+        "${CMAKE_CURRENT_BINARY_DIR}/pa2d.pc" @ONLY)
+    install(FILES "${CMAKE_CURRENT_BINARY_DIR}/pa2d.pc"
+        DESTINATION ${CMAKE_INSTALL_LIBDIR}/pkgconfig)
+endif()
+
 write_basic_package_version_file(
     "${CMAKE_CURRENT_BINARY_DIR}/pa2dConfigVersion.cmake"
     VERSION ${PASDK_VERSION}
