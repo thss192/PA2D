@@ -6,7 +6,7 @@ namespace pa2d {
         Color stroke_;  Style& stroke(Color);
         float width_;   Style& width(float);
         float radius_; Style& radius(float);
-        // 三态：-1 = 未设置(按默认开处理) / 0 = 关 / 1 = 开
+        // [dsh] 三态：-1 = 未设置(按默认开处理) / 0 = 关 / 1 = 开
         signed char arc_;      Style& arc(bool);
         signed char edges_;    Style& edges(bool);
         Style(Color fill_ = 0, Color stroke_ = 0, float width_ = 1.0f, float radius_ = 0.0f, bool arc_ = true, bool edges_ = true);

@@ -1,7 +1,7 @@
 ﻿#include "../include/buffer_blender.h"
 #include "../include/buffer.h"
 #include <algorithm>
-#include <cstring>
+#include <cstring>     // [dsh] std::memcpy
 #include <immintrin.h>
 #include <emmintrin.h>
 

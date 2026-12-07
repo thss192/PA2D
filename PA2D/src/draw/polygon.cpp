@@ -1,5 +1,5 @@
 ﻿#include"../include/draw.h"
-#include <cfloat>
+#include <cfloat>      // [dsh] FLT_MAX
 #include"internal/blend_utils.h"
 
 using namespace pa2d::utils;

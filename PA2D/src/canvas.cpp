@@ -118,6 +118,7 @@ namespace pa2d {
         default:
             break;
         }
+        // [dsh] 未知 mode 原先走到函数末尾无返回值（C4715，未定义行为），这里显式返回
         return *this;
     }
 

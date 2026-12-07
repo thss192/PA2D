@@ -26,10 +26,11 @@ namespace pa2d {
     Style& Style::stroke(Color v) { stroke_ = v; return *this; }
     Style& Style::width(float v) { width_ = v; return *this; }
     Style& Style::radius(float v) { radius_ = v; return *this; }
+    // [dsh] 三态写入：true -> 1（明确要开），false -> 0（明确要关）
     Style& Style::arc(bool v) { arc_ = v ? 1 : 0; return *this; }
     Style& Style::edges(bool v) { edges_ = v ? 1 : 0; return *this; }
     Style::Style(Color fill, Color stroke, float width,float radius, bool arc, bool edges)
-        : fill_(fill), stroke_(stroke), width_(width),radius_(radius), arc_(arc ? -1 : 0), edges_(edges ? -1 : 0) {}
+        : fill_(fill), stroke_(stroke), width_(width),radius_(radius), arc_(arc ? -1 : 0), edges_(edges ? -1 : 0) {}   // [dsh] true 记为 -1（未设置），避免片段误声明自己设置过
 
     // 加法运算符
     Style Style::operator+(const Style& other) const {
@@ -38,6 +39,7 @@ namespace pa2d {
         if (other.stroke_ != 0) result.stroke_ = other.stroke_;
         if (other.width_ != 1.0f) result.width_ = other.width_;
         if (other.radius_ != 0.0f) result.radius_ = other.radius_;
+        // [dsh] 仅当调用方显式设置过（非 -1）才覆盖，否则保留原值
         if (other.arc_ != -1) result.arc_ = other.arc_;
         if (other.edges_ != -1) result.edges_ = other.edges_;
         return result;

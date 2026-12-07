@@ -1,4 +1,4 @@
-// Web platform layer: text rendering.
+﻿// Web platform layer: text rendering.
 //
 // GDI+ is replaced by the browser's Canvas2D (OffscreenCanvas inside the
 // worker). That gives real system fonts, CJK shaping, italic/underline and
@@ -10,6 +10,9 @@
 #include <cstdlib>
 #include <cstring>
 #include <string>
+#include <list>
+#include <unordered_map>
+#include <vector>
 #include <vector>
 
 namespace pa2d {
@@ -161,6 +164,48 @@ namespace pa2d {
     }
 
     // ------------------------------------------------------------------
+    // [dsh] 字形缓存
+    //
+    // 原来每画一次文字都要走一遍 fillText + getImageData（跨到 JS 再拷回来），
+    // 每帧二十多段文字的示例（tour）因此只有 16-18 fps。
+    // rasterLine 产出的是「与颜色无关的覆盖掩码」（颜色在 blendGlyph 里才乘），
+    // 所以同一串文字在样式不变时可以反复复用，换颜色不影响命中。
+    // ------------------------------------------------------------------
+    namespace {
+        struct CachedGlyph { std::vector<uint8_t> px; int w = 0, h = 0; };
+
+        std::unordered_map<std::string, CachedGlyph> g_glyphCache;
+        std::list<std::string> g_glyphOrder;          // 简单 FIFO，够用且没有额外开销
+        std::size_t g_glyphBytes = 0;
+        const std::size_t kGlyphCacheLimit = 8u << 20;  // 8 MB 上限
+
+        std::string glyphKey(const std::string& utf8, const char* font, int size,
+                             const FontStyle& st) {
+            std::string k;
+            k.reserve(utf8.size() + 48);
+            k += utf8;                                  k += '\x1f';
+            k += font ? font : "";                      k += '\x1f';
+            k += std::to_string(size);                  k += '\x1f';
+            int bits = (st.isBold() ? 1 : 0) | (st.isItalic() ? 2 : 0)
+                     | (st.isUnderline() ? 4 : 0) | (st.isStrikeout() ? 8 : 0);
+            k += std::to_string(bits);                  k += '\x1f';
+            k += std::to_string((int)std::lround(st.getRotationAngle() * 10.0f));
+            return k;
+        }
+
+        void evictGlyphs() {
+            while (g_glyphBytes > kGlyphCacheLimit && !g_glyphOrder.empty()) {
+                const std::string victim = g_glyphOrder.front();
+                g_glyphOrder.pop_front();
+                auto it = g_glyphCache.find(victim);
+                if (it == g_glyphCache.end()) continue;   // 已被淘汰过
+                g_glyphBytes -= it->second.px.size();
+                g_glyphCache.erase(it);
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------
     // Measurement
     // ------------------------------------------------------------------
     bool measureText(const std::wstring& text, int fontSize, const std::wstring& fontName,
@@ -200,11 +245,28 @@ namespace pa2d {
     static bool drawLine(Buffer& buffer, float x, float y, const std::string& utf8,
                          int fontSize, const Color& color, const FontStyle& style,
                          const std::string& fontName, int clipX, int clipY, int clipW, int clipH) {
-        uint8_t* px = nullptr;
-        int w = 0, h = 0;
-        if (!rasterLine(utf8, fontName.c_str(), fontSize, style, &px, &w, &h)) return false;
-        blendGlyph(buffer, (int)std::lround(x), (int)std::lround(y), px, w, h, color, clipX, clipY, clipW, clipH);
-        free(px);
+        // [dsh] 命中缓存时只做一次 blend，跳过 fillText 与跨语言往返
+        const std::string key = glyphKey(utf8, fontName.c_str(), fontSize, style);
+
+        auto it = g_glyphCache.find(key);
+        if (it == g_glyphCache.end()) {
+            uint8_t* raw = nullptr;
+            int w = 0, h = 0;
+            if (!rasterLine(utf8, fontName.c_str(), fontSize, style, &raw, &w, &h)) return false;
+            CachedGlyph g;
+            g.w = w; g.h = h;
+            g.px.assign(raw, raw + (std::size_t)w * h * 4);
+            free(raw);
+            const std::size_t bytes = g.px.size();
+            it = g_glyphCache.emplace(key, std::move(g)).first;
+            g_glyphBytes += bytes;
+            g_glyphOrder.push_back(key);
+            evictGlyphs();
+        }
+
+        const CachedGlyph& g = it->second;
+        blendGlyph(buffer, (int)std::lround(x), (int)std::lround(y),
+                   g.px.data(), g.w, g.h, color, clipX, clipY, clipW, clipH);
         return true;
     }
 

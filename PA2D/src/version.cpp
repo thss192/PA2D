@@ -1,7 +1,7 @@
 ﻿#include"../include/version.h"
 #include <windows.h>
 #include <string>
-// Portable CPUID wrapper: MSVC provides __cpuid/__cpuidex; GCC/Clang use <cpuid.h>.
+// [dsh] Portable CPUID wrapper: MSVC provides __cpuid/__cpuidex; GCC/Clang use <cpuid.h>.
 #if defined(_MSC_VER)
 #include <intrin.h>
 #define PA2D_CPUID(out, leaf)          __cpuid((out), (leaf))

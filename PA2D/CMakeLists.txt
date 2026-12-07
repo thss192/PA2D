@@ -12,7 +12,7 @@ add_library(pa2d STATIC ${SOURCES} )
 target_include_directories(pa2d
     PUBLIC 
         $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
-        $<INSTALL_INTERFACE:include>
+        $<INSTALL_INTERFACE:include>   # [dsh] 安装后可见的 include 目录
     PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/src
 )
@@ -21,19 +21,19 @@ set_target_properties(pa2d PROPERTIES
     ARCHIVE_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/lib
     DEBUG_POSTFIX "d"
 )
-# Non-MSVC compilers need -mavx2 to enable _mm256_* intrinsics
+# [dsh] Non-MSVC compilers need -mavx2 to enable _mm256_* intrinsics
 if(NOT MSVC)
     target_compile_options(pa2d PRIVATE -mavx2 -mfma)
 endif()
 
 
-# Non-MSVC toolchains need explicit system libraries
+# [dsh] Non-MSVC toolchains need explicit system libraries
 # (MSVC handles these via #pragma comment(lib) in pa2d.h)
 if(NOT MSVC AND WIN32)
     target_link_libraries(pa2d PUBLIC gdiplus ole32 windowscodecs shell32 user32 gdi32)
 endif()
 
-# ---------- install / package export: usable via find_package(pa2d) ----------
+# ---------- [dsh] install / package export: usable via find_package(pa2d) ----------
 include(GNUInstallDirs)
 include(CMakePackageConfigHelpers)
 

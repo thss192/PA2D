@@ -5,7 +5,7 @@ using namespace pa2d::utils;
 using namespace pa2d::utils::simd;
 
 #if !defined(_MSC_VER)
-// MSVC provides _mm_atan2_ps / _mm256_atan2_ps as SVML intrinsics.
+// [dsh] MSVC provides _mm_atan2_ps / _mm256_atan2_ps as SVML intrinsics.
 // GCC/Clang have no such intrinsics, so provide a scalar fallback with identical semantics.
 inline __m256 _mm256_atan2_ps(__m256 y, __m256 x) {
     alignas(32) float ys[8], xs[8], rs[8];

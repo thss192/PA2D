@@ -5,9 +5,9 @@
 #include <windows.h>
 #endif
 #include <future>
-#include <vector>
-#include <string>
-#include <functional>
+#include <vector>      // [dsh] 原依赖 MSVC STL 的传递包含
+#include <string>      // [dsh] 同上
+#include <functional>  // [dsh] 同上
 #include"geometry/point.h"
 namespace pa2d {
 

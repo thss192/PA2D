@@ -1,6 +1,6 @@
 ﻿#include"../include/draw.h"
 #include"internal/blend_utils.h"
-#include <algorithm>
+#include <algorithm>   // [dsh] std::max 的 initializer_list 重载
 
 using namespace pa2d::utils;
 using namespace pa2d::utils::simd;
