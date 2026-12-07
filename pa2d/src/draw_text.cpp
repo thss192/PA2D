@@ -22,10 +22,10 @@ namespace pa2d {
 
     TextEncoding textEncoding(TextEncoding newEncoding) {
         // 窄字符串的默认解释方式随平台不同：
-        //   桌面（中文 Windows）→ ANSI/GBK，与 GDI+ 的默认一致
-        //   Web（Emscripten）    → UTF-8，浏览器环境唯一合理的默认
-        // 由构建系统通过 PA2D_TEXT_ENCODING_DEFAULT_UTF8 指定。
-#ifdef PA2D_TEXT_ENCODING_DEFAULT_UTF8
+        //   Windows  → ANSI（中文系统即 GBK），与 GDI+ 的默认一致
+        //   其它平台 → UTF-8（Linux/macOS 的原生窄字符编码，浏览器同理）
+        // 构建系统也可用 PA2D_TEXT_ENCODING_DEFAULT_UTF8 强制指定。
+#if defined(PA2D_TEXT_ENCODING_DEFAULT_UTF8) || !defined(_WIN32)
         static TextEncoding encoding = TextEncoding::UTF8;
 #else
         static TextEncoding encoding = TextEncoding::ANSI;
