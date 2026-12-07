@@ -1,0 +1,180 @@
+name: build
+
+# 目标：
+#   1) 每次 push/PR 都验证能编译（含 examples —— 它们此前从未被编译过）
+#   2) 同时验证 MSVC 与 MinGW 两个工具链
+#   3) 打 tag 时自动产出 SDK zip + 安装器，并创建 GitHub Release
+#   4) 为将来接入代码签名（SignPath / Azure Trusted Signing）预留位置
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # ---------------------------------------------------------------
+  # 1) MSVC 构建：x64 / Win32 × Release / Debug
+  # ---------------------------------------------------------------
+  build-msvc:
+    name: MSVC ${{ matrix.arch }} ${{ matrix.config }}
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [x64, Win32]
+        config: [Release, Debug]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 校验源文件编码（.h/.cpp 必须带 UTF-8 BOM）
+        shell: pwsh
+        run: |
+          # MSVC 按系统代码页解析无 BOM 的文件，中文注释会吞掉换行导致语法错误。
+          # 这个坑已经踩过两次，放进 CI 拦住。
+          $bad = @()
+          foreach ($dir in @("PA2D", "tests", "examples", "extensions")) {
+              if (-not (Test-Path $dir)) { continue }
+              Get-ChildItem $dir -Recurse -Include *.h, *.cpp | ForEach-Object {
+                  $b = [System.IO.File]::ReadAllBytes($_.FullName)
+                  if (-not ($b[0] -eq 0xEF -and $b[1] -eq 0xBB -and $b[2] -eq 0xBF)) {
+                      $bad += $_.FullName
+                  }
+              }
+          }
+          if ($bad.Count -gt 0) {
+              $bad | ForEach-Object { Write-Host "::error file=$_::缺少 UTF-8 BOM" }
+              exit 1
+          }
+          Write-Host "编码检查通过"
+
+      - name: 配置
+        run: cmake -S . -B build -G "Visual Studio 17 2022" -A ${{ matrix.arch }}
+
+      - name: 构建（库 + 测试 + 扩展 + 示例）
+        run: cmake --build build --config ${{ matrix.config }} --parallel
+
+      - name: 确认关键产物存在
+        shell: pwsh
+        run: |
+          $lib = if ("${{ matrix.config }}" -eq "Debug") { "pa2dd.lib" } else { "pa2d.lib" }
+          $cfg = "${{ matrix.config }}"
+          $must = @(
+              "build\lib\$cfg\$lib",
+              "build\bin\$cfg\tests.exe",
+              "build\bin\$cfg\extensions.exe",
+              "build\bin\$cfg\example_simple.exe",
+              "build\bin\$cfg\example_clock_demo.exe"
+          )
+          $missing = $must | Where-Object { -not (Test-Path $_) }
+          if ($missing) {
+              $missing | ForEach-Object { Write-Host "::error::缺少产物 $_" }
+              exit 1
+          }
+          Write-Host "产物检查通过"
+
+  # ---------------------------------------------------------------
+  # 2) MinGW 构建（跨编译器回归）
+  # ---------------------------------------------------------------
+  build-mingw:
+    name: MinGW-w64 UCRT64
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          install: >-
+            mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-cmake
+            mingw-w64-ucrt-x86_64-ninja
+
+      - name: 配置
+        shell: msys2 {0}
+        run: |
+          cmake -S . -B build-mingw -G Ninja \
+                -DCMAKE_BUILD_TYPE=Release \
+                -DCMAKE_C_COMPILER=gcc \
+                -DCMAKE_CXX_COMPILER=g++
+
+      - name: 构建
+        shell: msys2 {0}
+        run: cmake --build build-mingw
+
+  # ---------------------------------------------------------------
+  # 3) 打包：仅在打 tag 或手动触发时执行
+  # ---------------------------------------------------------------
+  package:
+    name: 打包 SDK 与安装器
+    needs: [build-msvc, build-mingw]
+    if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+    runs-on: windows-latest
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0      # 需要 tag 信息来确定版本号
+
+      - name: 安装 Inno Setup
+        run: choco install innosetup --no-progress -y
+
+      - name: 打包（SDK zip + 安装器）
+        shell: pwsh
+        run: |
+          $ver = "${{ github.ref_name }}".TrimStart('v')
+          .\tools\build_release.ps1 -Version $ver
+
+      - name: 上传产物
+        uses: actions/upload-artifact@v4
+        with:
+          name: pa2d-release
+          path: |
+            dist/*.zip
+            installer/installer/*.exe
+          retention-days: 30
+
+      # ---- 签名占位 ----
+      # 证书就绪后在这里插入签名步骤（对 installer/installer/*.exe），
+      # SignPath 或 Azure Trusted Signing 都是在这一步调用。
+      # zip 无法用 Authenticode 签名，完整性靠 Release 说明里的 SHA256。
+
+      - name: 创建 GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: pwsh
+        run: |
+          $tag = "${{ github.ref_name }}"
+          $zip = Get-ChildItem dist/*.zip | Select-Object -First 1
+          $exe = Get-ChildItem installer/installer/*.exe | Select-Object -First 1
+          $zipHash = (Get-FileHash $zip.FullName -Algorithm SHA256).Hash
+          $exeHash = (Get-FileHash $exe.FullName -Algorithm SHA256).Hash
+
+          $notes = @"
+          ## 下载
+
+          - ``$($zip.Name)`` —— 免安装包（x64 + x86），解压即用，不需要管理员权限
+          - ``$($exe.Name)`` —— 安装到 Visual Studio（会写入 VS 安装目录，需要管理员）
+
+          ## 校验
+
+          ```
+          $($zip.Name)
+          SHA256: $zipHash
+
+          $($exe.Name)
+          SHA256: $exeHash
+          ```
+
+          Windows: ``certutil -hashfile <文件名> SHA256``
+          "@
+
+          gh release create $tag $zip.FullName $exe.FullName --title "PA2D $tag" --notes $notes
