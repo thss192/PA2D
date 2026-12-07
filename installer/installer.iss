@@ -6,7 +6,7 @@ AppName=PA2D Graphics Library
 AppVersion={#SdkVersion}
 DefaultDirName={autopf}\PA2D
 Uninstallable=yes
-AppComments=仅支持 x64（Win32 平台请改用免安装 zip）
+AppComments=同时提供 x64 与 x86(Win32) 库
 DisableDirPage=yes
 DisableProgramGroupPage=yes
 DisableWelcomePage=no
@@ -35,6 +35,8 @@ Source: "{#SdkDir}\include\pa2d.h"; DestDir: "{tmp}"; Flags: dontcopy
 Source: "{#SdkDir}\lib\x64\pa2d.lib"; DestDir: "{tmp}"; Flags: dontcopy
 Source: "{#SdkDir}\lib\x64\pa2dd.lib"; DestDir: "{tmp}"; Flags: dontcopy
 Source: "{#SdkDir}\version.txt"; DestDir: "{tmp}"; Flags: dontcopy
+Source: "{#SdkDir}\lib\x86\pa2d.lib"; DestDir: "{tmp}"; DestName: "pa2d_x86.lib"; Flags: dontcopy
+Source: "{#SdkDir}\lib\x86\pa2dd.lib"; DestDir: "{tmp}"; DestName: "pa2dd_x86.lib"; Flags: dontcopy
 
 [Code]
 type
@@ -193,6 +195,7 @@ begin
   // 确保目录存在
   if not DirExists(BasePath + 'include') then ForceDirectories(BasePath + 'include');
   if not DirExists(BasePath + 'lib\x64') then ForceDirectories(BasePath + 'lib\x64');
+  if not DirExists(BasePath + 'lib\x86') then ForceDirectories(BasePath + 'lib\x86');
   
   try
     // 从临时目录复制文件
@@ -200,6 +203,8 @@ begin
     CopyFile(ExpandConstant('{tmp}\pa2d.lib'), BasePath + 'lib\x64\pa2d.lib', False);
     CopyFile(ExpandConstant('{tmp}\pa2dd.lib'), BasePath + 'lib\x64\pa2dd.lib', False);
     CopyFile(ExpandConstant('{tmp}\version.txt'), BasePath + 'include\pa2d-version.txt', False);
+    CopyFile(ExpandConstant('{tmp}\pa2d_x86.lib'), BasePath + 'lib\x86\pa2d.lib', False);
+    CopyFile(ExpandConstant('{tmp}\pa2dd_x86.lib'), BasePath + 'lib\x86\pa2dd.lib', False);
     
     VSList[Index].IsInstalled := True;
     RefreshVSItemUI(Index);
@@ -225,6 +230,8 @@ begin
       DeleteFile(BasePath + 'lib\x64\pa2d.lib');
       DeleteFile(BasePath + 'lib\x64\pa2dd.lib');
       DeleteFile(BasePath + 'include\pa2d-version.txt');
+      DeleteFile(BasePath + 'lib\x86\pa2d.lib');
+      DeleteFile(BasePath + 'lib\x86\pa2dd.lib');
       
       VSList[Index].IsInstalled := False;
       RefreshVSItemUI(Index);
@@ -430,5 +437,7 @@ begin
     DeleteFile(BasePath + 'include\pa2d-version.txt');
     DeleteFile(BasePath + 'lib\x64\pa2d.lib');
     DeleteFile(BasePath + 'lib\x64\pa2dd.lib');
+    DeleteFile(BasePath + 'lib\x86\pa2d.lib');
+    DeleteFile(BasePath + 'lib\x86\pa2dd.lib');
   end;
 end;

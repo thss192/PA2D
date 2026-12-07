@@ -1,4 +1,4 @@
-PA2D 图形库 —— 免安装包
+﻿PA2D 图形库 —— 免安装包
 =========================
 
 这个包里没有安装程序，也不需要管理员权限：解压到任意目录即可使用。
@@ -7,10 +7,10 @@ PA2D 图形库 —— 免安装包
 目录结构
 --------
   sdk/include/pa2d.h         头文件（唯一的公共接口）
-  sdk/lib/x64/pa2d.lib       Release 版静态库
-  sdk/lib/x64/pa2dd.lib      Debug 版静态库
+  sdk/lib/x64/…              x64 的 Release(pa2d.lib) / Debug(pa2dd.lib)
+  sdk/lib/x86/…              x86（Win32）的 Release / Debug
   sdk/version.txt            版本与构建信息
-  template/                  一个可以直接运行的示例工程
+  template/                  可直接运行的示例工程（x64 与 Win32 都配好了）
 
 
 最快的用法（Visual Studio）
@@ -32,7 +32,7 @@ PA2D 图形库 —— 免安装包
 在自己的项目里使用
 ------------------
   1. 把 sdk\include 加入「附加包含目录」
-  2. 把 sdk\lib\x64 加入「附加库目录」
+  2. 把 sdk\lib\x64（或 x86）加入「附加库目录」
   3. #include <pa2d.h> 即可
   pa2d.h 里的 #pragma comment(lib) 会自动选择 Debug/Release 对应的库。
 
@@ -56,7 +56,7 @@ PA2D 图形库 —— 免安装包
 ----
   - Windows 7 及以上
   - Visual Studio 2019 / 2022（或 GCC 13+ / Clang）
-  - C++17
+  - C++17（模板工程已按 x64 与 Win32 各配好一套设置）
   - CPU 需支持 AVX2（Intel Haswell 2013+ / AMD Excavator 2015+）
     不支持的机器启动时会弹窗提示并退出
 

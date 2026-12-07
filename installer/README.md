@@ -44,3 +44,37 @@ powershell -File tools\package_sdk.ps1
 对「不确定安装程序是否安全」的用户，**优先推荐免安装 zip**——它不含任何可执行
 安装程序，解压即用，也不需要管理员权限。安装器是给想要全局 `#include` 的人准备的
 可选路径。
+
+## 代码签名
+
+未签名的安装器会触发 Windows SmartScreen「未知发布者」，并更容易被杀软启发式误报
+（因为它会往 `Program Files\Microsoft Visual Studio\` 里写文件）。**换用别的安装器
+技术（NSIS/MSI/WiX）解决不了这个问题**——根因是没有签名，不是安装器选型。
+
+### 证书怎么选
+
+| 方案 | 价格 | 说明 |
+|---|---|---|
+| **Azure Trusted Signing** | 约 $9.99/月 | 个人可申请（需身份验证），目前最便宜的正规方案 |
+| OV 证书 | ¥1500–3000/年 | 仍要积累 SmartScreen 声誉，头几个月可能还警告 |
+| EV 证书 | ¥3000–5000/年 | 立即获得声誉，需要硬件 token |
+| **SignPath.io** | 开源项目免费 | 适合本项目（MIT） |
+| 自签名证书 | 免费 | **没用**：会显示「已签名但不受信任」，警告照样在 |
+
+### 怎么用
+
+拿到证书（装进 `Cert:\CurrentUser\My` 或 `Cert:\LocalMachine\My`）之后：
+
+```powershell
+powershell -File tools\build_release.ps1 -Version 1.0.0-beta1 -Sign -CertSubject "你的证书主题"
+```
+
+脚本会调用 `signtool` 对安装器 exe 做 SHA256 签名并加时间戳，最后打印签名状态。
+`-CertSubject` 省略时用 `/a` 自动选择证书。
+
+### 两个注意点
+
+1. **zip 不能签名**。Authenticode 只支持 PE 文件（exe/dll/msi/ps1/cab）。
+   免安装 zip 的完整性靠公布 SHA256，这也是为什么脚本会把哈希打印出来。
+2. **只有可信 CA 签发的证书才会显示 `Valid`**。自签名证书签完照样是
+   `UnknownError` / `UntrustedRoot`，对消除 SmartScreen 警告没有帮助。
