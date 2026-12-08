@@ -17,6 +17,7 @@ namespace pa2d {
         float xOfYMin;    // yMin 对应的 x 坐标
         float invSlope;   // (x2 - x1) / (y2 - y1)，用于快速计算交点 X
         bool  isHorizontal; // 是否水平线
+            float bMinX, bMaxX;   // [dsh] 边的 x 范围，用于按行筛除
     };
 
 
@@ -74,6 +75,8 @@ namespace pa2d {
                 e.yMin = p2.y; e.yMax = p1.y; e.xOfYMin = p2.x;
             }
             e.invSlope = e.isHorizontal ? 0.0f : (e.dx / e.dy); // 水平线不会触发相交逻辑，invSlope 设为0安全
+            e.bMinX = std::min(p1.x, p2.x);
+            e.bMaxX = std::max(p1.x, p2.x);
 
             edges.push_back(e);
         }
@@ -118,8 +121,23 @@ namespace pa2d {
         const __m128 strokeA_sse = _mm_set1_ps(finalStrokeOpacity);
 
         // 5. 渲染循环
+        // [dsh] 按行筛选：距离只需考虑近到能影响 alpha 的边，
+        // 环绕只需考虑真正跨越本行的边。原来是每像素遍历全部边。
+        const float nearMargin = halfStrokeWidth + 1.0f + 1.0f;   // 半线宽 + AA + 余量
+        std::vector<const EdgeParams*> rowDistEdges;
+        std::vector<const EdgeParams*> rowCrossEdges;
+        rowDistEdges.reserve(edges.size());
+        rowCrossEdges.reserve(edges.size());
+
         for (int py = minY; py <= maxY; ++py) {
             const float fy = static_cast<float>(py) + 0.5f;
+            rowDistEdges.clear();
+            rowCrossEdges.clear();
+            for (const auto& e : edges) {
+                if (fy >= e.yMin - nearMargin && fy <= e.yMax + nearMargin) rowDistEdges.push_back(&e);
+                if (e.yMin <= fy && e.yMax > fy) rowCrossEdges.push_back(&e);
+            }
+            if (rowDistEdges.empty() && rowCrossEdges.empty()) continue;
             pa2d::Color* row = &buffer.at(0, py);
 
             const __m256 py_v = _mm256_set1_ps(fy);
@@ -138,7 +156,12 @@ namespace pa2d {
                 __m256i winding_acc = _mm256_setzero_si256();   // [dsh] 非零环绕：按边的方向累加
 
                 // 遍历所有边 (同时计算距离和符号，提高缓存利用率)
-                for (const auto& edge : edges) {
+                for (const EdgeParams* ep : rowDistEdges) {
+                    const EdgeParams& edge = *ep;
+                    const float gm0 = static_cast<float>(px) + 0.5f - nearMargin;
+                    const float gm1 = static_cast<float>(px + 7) + 0.5f + nearMargin;
+                    if (edge.bMaxX < gm0 || edge.bMinX > gm1) continue;
+
                     // 1. Distance Squared to Segment
                     __m256 v_ax = _mm256_set1_ps(edge.ax);
                     __m256 v_ay = _mm256_set1_ps(edge.ay);
@@ -158,24 +181,16 @@ namespace pa2d {
                     __m256 diffY = _mm256_sub_ps(py_v, closestY);
                     __m256 distSq = _mm256_add_ps(_mm256_mul_ps(diffX, diffX), _mm256_mul_ps(diffY, diffY));
                     min_dist_sq = _mm256_min_ps(min_dist_sq, distSq);
+                }
 
-                    // 2. Ray Casting Inside/Outside Test (Vectorized)
-                    // 只有当边跨越当前扫描线 y 时才计算
-                    // 标量判断：这一行对于这一条边是否"感兴趣"
-                    if (edge.yMin <= fy && edge.yMax > fy) {
-                        // 计算交点的 X 坐标 (对于这 8 个像素，y 相同，所以 X 交点相同)
-                        // X = x_at_ymin + (fy - ymin) * invSlope
-                        float intersectX = edge.xOfYMin + (fy - edge.yMin) * edge.invSlope;
-
-                        // 如果 intersectX > px，则交叉数 +1 (奇偶规则翻转)
-                        __m256 v_intersect = _mm256_set1_ps(intersectX);
-                        // 比较: intersectX > px
-                        __m256 cross_mask = _mm256_cmp_ps(v_intersect, px_v, _CMP_GT_OQ);
-                        // 使用 XOR 翻转状态
-                    // [dsh] 非零环绕规则：向下边 +1、向上边 -1
+                // 2. Ray Casting：只遍历真正跨越本行的边
+                for (const EdgeParams* ep : rowCrossEdges) {
+                    const EdgeParams& edge = *ep;
+                    float intersectX = edge.xOfYMin + (fy - edge.yMin) * edge.invSlope;
+                    __m256 v_intersect = _mm256_set1_ps(intersectX);
+                    __m256 cross_mask = _mm256_cmp_ps(v_intersect, px_v, _CMP_GT_OQ);
                     const __m256i v_dir = _mm256_set1_epi32(edge.dy > 0.0f ? 1 : -1);
                     winding_acc = _mm256_add_epi32(winding_acc, _mm256_and_si256(_mm256_castps_si256(cross_mask), v_dir));
-                    }
                 }
 
                 __m256 dist_unsigned = _mm256_sqrt_ps(min_dist_sq);
@@ -250,7 +265,12 @@ namespace pa2d {
                 __m128 min_dist_sq = v_FLT_MAX_sse;
                 __m128i winding_acc = _mm_setzero_si128();   // [dsh] 非零环绕
 
-                for (const auto& edge : edges) {
+                for (const EdgeParams* ep : rowDistEdges) {
+                    const EdgeParams& edge = *ep;
+                    const float gm0 = static_cast<float>(px) + 0.5f - nearMargin;
+                    const float gm1 = static_cast<float>(px + 3) + 0.5f + nearMargin;
+                    if (edge.bMaxX < gm0 || edge.bMinX > gm1) continue;
+
                     __m128 v_ax = _mm_set1_ps(edge.ax);
                     __m128 v_ay = _mm_set1_ps(edge.ay);
                     __m128 v_dx = _mm_set1_ps(edge.dx);
@@ -269,15 +289,15 @@ namespace pa2d {
                     __m128 diffY = _mm_sub_ps(py_v_sse, closestY);
                     __m128 distSq = _mm_add_ps(_mm_mul_ps(diffX, diffX), _mm_mul_ps(diffY, diffY));
                     min_dist_sq = _mm_min_ps(min_dist_sq, distSq);
+                }
 
-                    if (edge.yMin <= fy && edge.yMax > fy) {
-                        float intersectX = edge.xOfYMin + (fy - edge.yMin) * edge.invSlope;
-                        __m128 v_intersect = _mm_set1_ps(intersectX);
-                        __m128 cross_mask = _mm_cmpgt_ps(v_intersect, px_v);
-                    // [dsh] 非零环绕：按边的方向累加
+                for (const EdgeParams* ep : rowCrossEdges) {
+                    const EdgeParams& edge = *ep;
+                    float intersectX = edge.xOfYMin + (fy - edge.yMin) * edge.invSlope;
+                    __m128 v_intersect = _mm_set1_ps(intersectX);
+                    __m128 cross_mask = _mm_cmpgt_ps(v_intersect, px_v);
                     const __m128i s_dir = _mm_set1_epi32(edge.dy > 0.0f ? 1 : -1);
                     winding_acc = _mm_add_epi32(winding_acc, _mm_and_si128(_mm_castps_si128(cross_mask), s_dir));
-                    }
                 }
 
                 __m128 dist_unsigned = _mm_sqrt_ps(min_dist_sq);
@@ -341,8 +361,9 @@ namespace pa2d {
                 float min_dist_sq = FLT_MAX;
                 int winding = 0;   // [dsh] 非零环绕：按边的方向累加
 
-                for (const auto& edge : edges) {
-                    // Distance
+                for (const EdgeParams* ep : rowDistEdges) {
+                    const EdgeParams& edge = *ep;
+                    if (edge.bMaxX + nearMargin < fx || edge.bMinX - nearMargin > fx) continue;
                     float dx = edge.dx, dy = edge.dy;
                     float t = ((fx - edge.ax) * dx + (fy - edge.ay) * dy) * edge.invLenSq;
                     t = std::max(0.0f, std::min(1.0f, t));
@@ -350,13 +371,12 @@ namespace pa2d {
                     float cy = edge.ay + t * dy;
                     float d2 = (fx - cx) * (fx - cx) + (fy - cy) * (fy - cy);
                     min_dist_sq = std::min(min_dist_sq, d2);
+                }
 
-                    // Inside/Out
-                    if (edge.yMin <= fy && edge.yMax > fy) {
-                        float intersectX = edge.xOfYMin + (fy - edge.yMin) * edge.invSlope;
-                        // [dsh] 非零环绕规则：向下边 +1、向上边 -1，而不是 XOR 翻转
-                        if (intersectX > fx) winding += (edge.dy > 0.0f) ? 1 : -1;
-                    }
+                for (const EdgeParams* ep : rowCrossEdges) {
+                    const EdgeParams& edge = *ep;
+                    float intersectX = edge.xOfYMin + (fy - edge.yMin) * edge.invSlope;
+                    if (intersectX > fx) winding += (edge.dy > 0.0f) ? 1 : -1;
                 }
                 float dist = std::sqrt(min_dist_sq);
                 float sdf = (winding != 0) ? -dist : dist;
