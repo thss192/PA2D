@@ -190,8 +190,15 @@ namespace pa2d {
             );
 
             // 计算到边缘的距离 (用于扇形外部)
-            __m256 dist_to_start = _mm256_mul_ps(dist, mm256_abs_ps(angle));
-            __m256 dist_to_end = _mm256_mul_ps(dist, mm256_abs_ps(_mm256_sub_ps(angle, _mm256_set1_ps(angleDiff))));
+            // [dsh] 角距要环绕取最近（原因见 SSE 版注释）
+            const __m256 two_pi_v = _mm256_set1_ps(2.0f * GEOMETRY_PI);
+            __m256 a_start = mm256_abs_ps(angle);
+            a_start = _mm256_max_ps(ZERO_256, _mm256_min_ps(a_start, _mm256_sub_ps(two_pi_v, a_start)));
+            __m256 dist_to_start = _mm256_mul_ps(dist, a_start);
+
+            __m256 a_end = mm256_abs_ps(_mm256_sub_ps(angle, _mm256_set1_ps(angleDiff)));
+            a_end = _mm256_max_ps(ZERO_256, _mm256_min_ps(a_end, _mm256_sub_ps(two_pi_v, a_end)));
+            __m256 dist_to_end = _mm256_mul_ps(dist, a_end);
             __m256 dist_to_edge = _mm256_min_ps(dist_to_start, dist_to_end);
 
             __m256 outside_sdf = _mm256_max_ps(circle_sdf, dist_to_edge);
@@ -338,8 +345,16 @@ namespace pa2d {
             );
 
             // 计算到边缘的距离
-            __m128 dist_to_start = _mm_mul_ps(dist, mm_abs_ps(angle));
-            __m128 dist_to_end = _mm_mul_ps(dist, mm_abs_ps(_mm_sub_ps(angle, _mm_set1_ps(angleDiff))));
+            // [dsh] 角距要环绕取最近：angle 归一化到 [0,2π) 后，起始边外侧的点
+            // 角度接近 2π，不环绕就会算成 6.28*dist 而直接硬切，边缘出现颗粒感。
+            const __m128 two_pi_v = _mm_set1_ps(2.0f * GEOMETRY_PI);
+            __m128 a_start = mm_abs_ps(angle);
+            a_start = _mm_max_ps(ZERO_128, _mm_min_ps(a_start, _mm_sub_ps(two_pi_v, a_start)));
+            __m128 dist_to_start = _mm_mul_ps(dist, a_start);
+
+            __m128 a_end = mm_abs_ps(_mm_sub_ps(angle, _mm_set1_ps(angleDiff)));
+            a_end = _mm_max_ps(ZERO_128, _mm_min_ps(a_end, _mm_sub_ps(two_pi_v, a_end)));
+            __m128 dist_to_end = _mm_mul_ps(dist, a_end);
             __m128 dist_to_edge = _mm_min_ps(dist_to_start, dist_to_end);
 
             __m128 outside_sdf = _mm_max_ps(circle_sdf, dist_to_edge);
@@ -479,8 +494,8 @@ namespace pa2d {
             // 原先"在范围内只返回 circle_sdf"会让直边完全没有抗锯齿。
             float dist_angle_to_start = std::abs(angle - startAngle);
             float dist_angle_to_end = std::abs(angle - actualEndAngle);
-            dist_angle_to_start = std::min(dist_angle_to_start, 2.0f * GEOMETRY_PI - dist_angle_to_start);
-            dist_angle_to_end = std::min(dist_angle_to_end, 2.0f * GEOMETRY_PI - dist_angle_to_end);
+            dist_angle_to_start = std::max(0.0f, std::min(dist_angle_to_start, 2.0f * GEOMETRY_PI - dist_angle_to_start));
+            dist_angle_to_end = std::max(0.0f, std::min(dist_angle_to_end, 2.0f * GEOMETRY_PI - dist_angle_to_end));
             const float edge_dist = dist * std::min(dist_angle_to_start, dist_angle_to_end);
             const float edge_sdf = in_sector ? -edge_dist : edge_dist;
 
