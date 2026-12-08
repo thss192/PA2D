@@ -120,7 +120,21 @@ jobs:
 
       - name: 构建
         shell: msys2 {0}
-        run: cmake --build build-mingw
+        shell: bash
+        # 注意：MinGW 构建走 -fexec-charset=GBK，源码里若出现 GBK 无法表示的
+        # 字符（如 ✓ ✗），GCC 会直接报 "failure to convert UTF-8 to GBK"。
+        # 把真实错误抛成注解，省得每次都去翻日志。
+        run: |
+          set +e
+          set -o pipefail
+          cmake --build build-mingw 2>&1 | tee build.log
+          rc=${PIPESTATUS[0]}
+          if [ $rc -ne 0 ]; then
+            hits=$(grep -inE "error|undefined|fatal" build.log | head -8)
+            if [ -z "$hits" ]; then hits=$(tail -20 build.log); fi
+            echo "$hits" | while IFS= read -r line; do echo "::error::$line"; done
+            exit $rc
+          fi
 
   # ---------------------------------------------------------------
 # ---------------------------------------------------------------

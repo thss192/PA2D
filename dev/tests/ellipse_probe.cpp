@@ -86,9 +86,9 @@ namespace {
 
         char l1[160], l2[160];
         std::snprintf(l1, sizeof(l1), "半宽 50%%=%.1f 应 %.1f %s", e.half50x, expectHalfW,
-                      (dx > 0.6f) ? "✗" : "✓");
+                      (dx > 0.6f) ? "×" : "√");
         std::snprintf(l2, sizeof(l2), "半高 50%%=%.1f 应 %.1f %s", e.half50y, expectHalfH,
-                      (dy > 0.6f) ? "✗" : "✓");
+                      (dy > 0.6f) ? "×" : "√");
         board.text(x + 12, y + h - 44, l1, 12, (dx > 0.6f) ? BAD : OKC);
         board.text(x + 12, y + h - 24, l2, 12, (dy > 0.6f) ? BAD : OKC);
     }
