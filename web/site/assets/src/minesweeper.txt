@@ -33,6 +33,7 @@ namespace {
     const int BOARD_X = (W - BOARD_W) / 2;
     const int BOARD_Y = pal::headerHeight + (H - pal::headerHeight - BOARD_H) / 2;
     const int MINE_COUNT = 20;
+    const float HOLD_FLAG = 0.35f;          // 左键按住超过这么久 = 插旗（移动端没有右键）
 
     // ==================== 状态 ====================
     struct Cell {
@@ -54,6 +55,11 @@ namespace {
         bool lastLeft = false;
         bool lastRight = false;
 
+        // 左键长按判定用：按下时记住位置和时间，松开时才知道是「点」还是「按」
+        bool  holding = false;
+        float holdTime = 0.0f;
+        int   holdX = 0, holdY = 0;
+
         bool inBoard(int x, int y) const {
             return x >= 0 && x < COLS && y >= 0 && y < ROWS;
         }
@@ -69,6 +75,8 @@ namespace {
             won = false;
             firstClick = true;
             lastLeft = lastRight = false;
+            holding = false;
+            holdTime = 0.0f;
 
             // 随机布雷
             int placed = 0;
@@ -154,33 +162,62 @@ namespace {
             return inBoard(gx, gy);
         }
 
-        void update(const Input& in) {
+        void update(float dt, const Input& in) {
             if (dead || won) return;
 
             const bool left = in.mouseDown(0);
             const bool right = in.mouseDown(1);
 
-            // 边沿检测：这一帧按着、上一帧没按，才算"点了一下"
-            const bool leftClick = left && !lastLeft;
-            const bool rightClick = right && !lastRight;
-            lastLeft = left;
+            // 边沿检测：这一帧按着、上一帧没按，才算"按下了"
+            const bool leftPress = left && !lastLeft;
+            const bool rightPress = right && !lastRight;
             lastRight = right;
 
             int gx = 0, gy = 0;
-            if (!pick(in.mouseX(), in.mouseY(), gx, gy)) return;
+            const bool over = pick(in.mouseX(), in.mouseY(), gx, gy);
 
-            if (firstClick && (leftClick || rightClick)) {
-                makeSafe(gx, gy);
-                firstClick = false;
+            // ---- 右键：立刻插旗 / 取消插旗（桌面端）----
+            if (rightPress && over) {
+                if (firstClick) { makeSafe(gx, gy); firstClick = false; }
+                toggleFlag(gx, gy);
+                lastLeft = left;
+                return;
             }
 
-            if (leftClick && !cell[gy][gx].open && !cell[gy][gx].flag) {
-                reveal(gx, gy);
+            // ---- 左键：先只记下按下的位置和时间，松开时才判定 ----
+            if (leftPress) {
+                holding = over;
+                holdTime = 0.0f;
+                holdX = gx;
+                holdY = gy;
             }
-            else if (rightClick && !cell[gy][gx].open) {
-                cell[gy][gx].flag = !cell[gy][gx].flag;
-                flags += cell[gy][gx].flag ? 1 : -1;
+            else if (left && holding) {
+                holdTime += dt;                    // 还按着，继续计时
             }
+
+            if (!left && lastLeft && holding) {    // 这一帧刚松开
+                holding = false;
+                if (over && gx == holdX && gy == holdY) {
+                    if (holdTime >= HOLD_FLAG) {
+                        // 按住超过阈值：算插旗（移动端就靠这个）
+                        if (firstClick) { makeSafe(gx, gy); firstClick = false; }
+                        toggleFlag(gx, gy);
+                    }
+                    else if (!cell[gy][gx].open && !cell[gy][gx].flag) {
+                        if (firstClick) { makeSafe(gx, gy); firstClick = false; }
+                        reveal(gx, gy);
+                    }
+                }
+            }
+
+            lastLeft = left;
+        }
+
+        // 插旗 / 取消插旗（只对没翻开的格子有效）
+        void toggleFlag(int x, int y) {
+            if (cell[y][x].open) return;
+            cell[y][x].flag = !cell[y][x].flag;
+            flags += cell[y][x].flag ? 1 : -1;
         }
     };
 
@@ -279,7 +316,7 @@ int main() {
         const Input in = loop.input();
 
         if (in.keyPressed(0x52)) g.reset();     // R
-        g.update(in);
+        g.update(loop.delta(), in);
 
         draw(canvas, g, in.mouseX(), in.mouseY());
         loop.present(canvas);

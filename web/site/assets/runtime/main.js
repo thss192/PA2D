@@ -5,12 +5,18 @@ const EVENT_CAP = 512;
 const OFF_CTRL = 0;
 const OFF_KEYS = 128;
 const OFF_MOUSE = 384;
+// 浏览器 MouseEvent.button：0=左 1=中 2=右
+// pa2d 的约定（对齐 Win32）：0=左 1=右 2=中
+// 不转换的话「右键」会被当成中键，所有依赖右键的操作（比如扫雷插旗）全部失效。
+const domButton = (b) => (b === 2 ? 1 : b === 1 ? 2 : 0);
 const OFF_EVENTS = 512;
 const OFF_PIXELS = 16384;
 const MAX_W = 1920, MAX_H = 1080;
 const SAB_SIZE = OFF_PIXELS + MAX_W * MAX_H * 4;
 
 export async function startPlayground({ canvas, status, closeBtn, jsUrl, wasmUrl, assets, onLog, onFps }) {
+    // 右键在画布上不要弹浏览器菜单 —— 扫雷这类游戏要用右键插旗
+    canvas.addEventListener('contextmenu', (e) => e.preventDefault());
   const shm = new SharedArrayBuffer(SAB_SIZE);
   const ctrl = new Int32Array(shm, OFF_CTRL, 32);
   const keys = new Uint8Array(shm, OFF_KEYS, 256);
@@ -134,13 +140,15 @@ export async function startPlayground({ canvas, status, closeBtn, jsUrl, wasmUrl
   });
   canvas.addEventListener('mousedown', (e) => {
     const [x, y] = toLocal(e);
-    mouse[e.button] = 1;
-    pushEvent(2, x, y, e.button, 1, 0);
+    const b = domButton(e.button);   // 浏览器 0左/1中/2右 -> pa2d 0左/1右/2中
+    mouse[b] = 1;
+    pushEvent(2, x, y, b, 1, 0);
   });
   window.addEventListener('mouseup', (e) => {
     const [x, y] = toLocal(e);
-    mouse[e.button] = 0;
-    pushEvent(2, x, y, e.button, 0, 0);
+    const b = domButton(e.button);
+    mouse[b] = 0;
+    pushEvent(2, x, y, b, 0, 0);
   });
   canvas.addEventListener('wheel', (e) => {
     e.preventDefault();
@@ -198,6 +206,8 @@ export async function startPlayground({ canvas, status, closeBtn, jsUrl, wasmUrl
 // asyncify, so messages are processed without shared memory.
 // ---------------------------------------------------------------------------
 export async function startLegacy({ canvas, status, jsUrl, wasmUrl, assets, onLog, onFps }) {
+    // 右键在画布上不要弹浏览器菜单 —— 扫雷这类游戏要用右键插旗
+    canvas.addEventListener('contextmenu', (e) => e.preventDefault());
   const ctx = canvas.getContext('2d', { alpha: false });
   let latest = null;
   let stopped = false;
@@ -291,11 +301,11 @@ export async function startLegacy({ canvas, status, jsUrl, wasmUrl, assets, onLo
   canvas.addEventListener('mouseleave', () => send({ type: 'input', kind: 'mouse', x: 0, y: 0, inside: 0, button: -3 }));
   canvas.addEventListener('mousedown', (e) => {
     const [x, y] = toLocal(e);
-    send({ type: 'input', kind: 'mouse', x, y, button: e.button, down: 1, inside: 1 });
+      send({ type: 'input', kind: 'mouse', x, y, button: domButton(e.button), down: 1, inside: 1 });
   });
   window.addEventListener('mouseup', (e) => {
     const [x, y] = toLocal(e);
-    send({ type: 'input', kind: 'mouse', x, y, button: e.button, down: 0 });
+      send({ type: 'input', kind: 'mouse', x, y, button: domButton(e.button), down: 0 });
   });
   canvas.addEventListener('wheel', (e) => {
     e.preventDefault();
