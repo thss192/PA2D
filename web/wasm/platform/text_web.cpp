@@ -1,4 +1,4 @@
-// [dsh] 文字渲染的 Web 后端（Canvas2D via OffscreenCanvas）。
+﻿// [dsh] 文字渲染的 Web 后端（Canvas2D via OffscreenCanvas）。
 //
 // 分工：
 //   pa2d/src/draw_text.cpp               跨平台：编码转换、换行、居中、自适应字号
@@ -7,8 +7,8 @@
 // 迁移前这里自己实现了一套 textCentered/textInRect/textFitRect，与桌面端行为不同
 // （不拆行、textInRect 左对齐）。现在排版统一由跨平台层负责，本文件只提供
 // text_backend 要求的 measure() 与 draw() 两个原语。
-#include "../../../pa2d/include/draw_text.h"
-#include "../../../pa2d/src/text_backend.h"
+#include "draw_text.h"          // 靠 -I pa2d/include 解析，不依赖目录层级
+#include "text_backend.h"       // 靠 -I pa2d/src 解析
 #include "web_abi.h"
 
 #include <cmath>

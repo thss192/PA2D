@@ -29,8 +29,8 @@ param(
     # 站点根目录（nginx 的 /new/ 指向这里）
     [string]$RemoteSite = '/home/prismarch/new',
 
-    # 编译服务目录（libpa2d*.a 与源码副本所在处）
-    [string]$RemoteCore = '/opt/pa2d-web',
+    # 编译服务目录（libpa2d*.a 与源码副本所在处；systemd 里写死的是 web2）
+    [string]$RemoteCore = '/opt/pa2d-web2',
 
     # 留空则用 build.ps1 的默认值 / 环境变量 EMXX、SIMDE
     [string]$Emxx = '',
@@ -61,8 +61,21 @@ function Write-Ok($msg) { Write-Host "  [ok]   $msg" -ForegroundColor Green }
 function Write-Warn2($msg) { Write-Host "  [warn] $msg" -ForegroundColor Yellow }
 function Write-Err2($msg) { Write-Host "  [FAIL] $msg" -ForegroundColor Red }
 
+# 送给 ssh 的脚本不能用 stdin：PowerShell 往原生进程的 stdin 写字符串时会
+# 自动补 CRLF，远端每行末尾都多出一个 \r（systemctl 会报 Invalid unit name）。
+# 改成 base64 走命令行参数，全程没有换行符。
+function Send-Remote([string]$script) {
+    $clean = ($script -replace "`r", '').TrimEnd()
+    $b64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($clean))
+    ssh -o BatchMode=yes $Server "echo $b64 | base64 -d | bash -s"
+}
+
 function Get-CoreNewest {
-    $files = foreach ($p in @((Join-Path $repo 'pa2d\src'), (Join-Path $repo 'pa2d\include'))) {
+    $files = foreach ($p in @(
+            (Join-Path $repo 'pa2d\src'),
+            (Join-Path $repo 'pa2d\include'),
+            (Join-Path $web 'wasm\platform'),
+            (Join-Path $web 'wasm\test'))) {
         if (Test-Path $p) { Get-ChildItem $p -Recurse -File -Include '*.cpp', '*.h' }
     }
     if (-not $files) { return $null }
@@ -76,8 +89,8 @@ function Invoke-Check {
     if (-not (Test-Path $assetDir)) { Write-Err2 "站点产物目录不存在：$assetDir"; return }
 
     $newest = Get-CoreNewest
-    if (-not $newest) { Write-Err2 '找不到 pa2d/src 下的源码'; return }
-    Write-Host ("  最新核心源码：{0}  ({1:yyyy-MM-dd HH:mm})" -f
+    if (-not $newest) { Write-Err2 '找不到源码'; return }
+    Write-Host ("  最新源码：{0}  ({1:yyyy-MM-dd HH:mm})" -f
         ($newest.FullName -replace [regex]::Escape($repo + '\'), ''), $newest.LastWriteTime)
 
     $stale = 0; $missing = 0; $fresh = 0
@@ -101,7 +114,7 @@ function Invoke-Check {
     $orphans = @(Get-ChildItem $assetDir -File -Filter '*.wasm' |
         Where-Object { $_.BaseName -notmatch '^(demo|tour|game|image)(-scalar|-legacy)?$' })
     foreach ($o in $orphans) {
-        Write-Warn2 ("孤儿产物：{0}.wasm —— 站点在用，但仓库里没有对应源码，重建会丢" -f $o.BaseName)
+        Write-Warn2 ("孤儿产物：{0}.wasm -- 站点在用，但仓库里没有对应源码，重建会丢" -f $o.BaseName)
     }
 
     Write-Host ''
@@ -170,21 +183,36 @@ function Invoke-Build {
 function Invoke-Upload {
     Write-Step "上传到 $Server"
 
-    $pairs = @(
-        @{ Desc = '站点';       Src = "$siteDir/";           Dst = "${Server}:$RemoteSite/";              Recursive = $true; Delete = $false },
-        @{ Desc = '核心源码';   Src = "$repo/pa2d/src/";     Dst = "${Server}:$RemoteCore/pa2d/src/";     Recursive = $true; Delete = $true },
-        @{ Desc = '头文件';     Src = "$repo/pa2d/include/"; Dst = "${Server}:$RemoteCore/pa2d/include/"; Recursive = $true; Delete = $false },
-        @{ Desc = '平台层';     Src = "$web/wasm/platform/"; Dst = "${Server}:$RemoteCore/wasm/platform/"; Recursive = $true; Delete = $false },
-        @{ Desc = 'SIMD 垫片';  Src = "$repo/compat/";       Dst = "${Server}:$RemoteCore/compat/";       Recursive = $true; Delete = $false }
+    # 本机通常没有 rsync（Windows 只自带 ssh/scp/tar），统一用 tar 管道：
+    #   tar -czf - -C <本地> .  |  ssh <server> "tar -xzf - -C <远端>"
+    # pa2d/src 用「先解到 .new，再换名」的方式同步，保证不会出现半个目录。
+    $items = @(
+        @{ Desc = '站点';      Local = $siteDir;             Remote = "$RemoteSite";               Swapped = $false },
+        @{ Desc = '核心源码';  Local = "$repo/pa2d/src";     Remote = "$RemoteCore/pa2d/src";      Swapped = $true  },
+        @{ Desc = '头文件';    Local = "$repo/pa2d/include"; Remote = "$RemoteCore/pa2d/include";  Swapped = $false },
+        @{ Desc = '平台层';    Local = "$web/wasm/platform"; Remote = "$RemoteCore/wasm/platform"; Swapped = $false },
+        @{ Desc = 'SIMD 垫片'; Local = "$repo/compat";       Remote = "$RemoteCore/compat";        Swapped = $false }
     )
 
-    foreach ($p in $pairs) {
-        $args = @('-az')
-        if ($p.Delete) { $args += '--delete' }
-        Write-Host ("  {0}：{1} -> {2}" -f $p.Desc, ($p.Src -replace [regex]::Escape($repo + '\'), ''), $p.Dst)
+    foreach ($it in $items) {
+        if (-not (Test-Path $it.Local)) { Write-Warn2 ("跳过（本地不存在）：{0}" -f $it.Local); continue }
+        $label = $it.Local -replace [regex]::Escape($repo + '\'), ''
+        Write-Host ("  {0}：{1} -> {2}:{3}" -f $it.Desc, $label, $Server, $it.Remote)
+
         if ($DryRun) { Write-Host '    (dry-run)' -ForegroundColor DarkGray; continue }
-        & rsync @args $p.Src $p.Dst
-        if ($LASTEXITCODE -ne 0) { throw "rsync $($p.Desc) 失败（exit $LASTEXITCODE）" }
+
+        if ($it.Swapped) {
+            $remote = "set -e; rm -rf '$($it.Remote).new' '$($it.Remote).old'; mkdir -p '$($it.Remote).new'; tar -xzf - -C '$($it.Remote).new'; if [ -d '$($it.Remote)' ]; then mv '$($it.Remote)' '$($it.Remote).old'; fi; mv '$($it.Remote).new' '$($it.Remote)'"
+        }
+        else {
+            $remote = "set -e; mkdir -p '$($it.Remote)'; tar -xzf - -C '$($it.Remote)'"
+        }
+
+        # 必须用 cmd /c 让管道留在 cmd 层：PowerShell 5.1 的管道会把二进制
+        # 当字符串转码，tar 流会被破坏。
+        $cmdline = "tar -czf - -C `"$($it.Local)`" . | ssh -o BatchMode=yes $Server `"$remote`""
+        & cmd /c $cmdline
+        if ($LASTEXITCODE -ne 0) { throw "上传 $($it.Desc) 失败（exit $LASTEXITCODE）" }
     }
     Write-Ok '上传完成'
 }
@@ -193,16 +221,39 @@ function Invoke-Upload {
 function Invoke-Libs {
     Write-Step "在 $Server 上重建静态库"
 
-    $remote = "set -e`ncd $RemoteCore`nbash build_core.sh`nbash build_core_scalar.sh`nbash build_core_legacy.sh`nsystemctl restart pa2d-compile`nsleep 1`nsystemctl is-active pa2d-compile"
-    Write-Host '  build_core.sh / build_core_scalar.sh / build_core_legacy.sh + 重启 pa2d-compile'
+    # 服务实际用的是 $RemoteCore/server.py（systemd 里写死的），
+    # 对应的构建脚本是 build_core_v2.sh <simd|scalar|legacy>。
+    #
+    # 用单引号 here-string：双引号里 $(...) 会被 PowerShell 本地执行，
+    # 而这里的 $(systemctl ...) 是要在远端跑的。
+    $remote = @'
+set -e
+cd __CORE__
+bash build_core_v2.sh simd
+bash build_core_v2.sh scalar
+bash build_core_v2.sh legacy
+systemctl restart pa2d-compile
+sleep 1
+# restart 是异步的，紧接着查状态可能停在 deactivating/activating，重试几次；
+# 最终状态只打印，不据此判定失败（库文件时间才是真凭据）。
+for i in 1 2 3 4 5; do
+  st=$(systemctl is-active pa2d-compile)
+  [ "$st" = "active" ] && break
+  sleep 1
+done
+echo "service: $st"
+echo "--- 库文件时间 ---"
+ls -l --time-style="+%m-%d %H:%M" libpa2d.a libpa2d-scalar.a libpa2d-legacy.a
+'@
+    $remote = $remote.Replace('__CORE__', $RemoteCore)
 
     if ($DryRun) {
-        Write-Host '    (dry-run)' -ForegroundColor DarkGray
+        Write-Host '  (dry-run)'
         $remote -split "`n" | ForEach-Object { Write-Host "    $_" -ForegroundColor DarkGray }
         return
     }
 
-    $remote | ssh $Server 'bash -s'
+    Send-Remote $remote
     if ($LASTEXITCODE -ne 0) { throw "远程重建失败（exit $LASTEXITCODE）" }
     Write-Ok '静态库已重建，编译服务已重启'
 }

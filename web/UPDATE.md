@@ -21,7 +21,7 @@ powershell -ExecutionPolicy Bypass -File dev/tools/sync-web.ps1 -Only all     # 
   assets/build/                 预编译演示：demo / tour / game / image
   assets/playground.js          页面逻辑
 
-编译服务  dev/server/      ──►  服务器 /opt/pa2d-web/  （端口 8199）
+编译服务  dev/server/      ──►  服务器 /opt/pa2d-web2/  （端口 8199）
   浏览器 POST 源码 → em++ → 返回 wasm
   编译时链接预编译好的 libpa2d*.a
 
@@ -29,6 +29,10 @@ CI  build-wasm 任务        ──►  只验证"能编译"，不产出站点�
 ```
 
 nginx 把 `/new/api/` 反代到 `127.0.0.1:8199`，`/new/` 直接取静态文件。
+
+> **注意**：服务器上同时存在 `/opt/pa2d-web`（旧）和 `/opt/pa2d-web2`（在用）。
+> systemd 单元 `pa2d-compile` 的 `ExecStart` 写的是 `/opt/pa2d-web2/server.py`，
+> 对应的构建脚本是 `build_core_v2.sh`。改错目录会出现"库更新了但行为没变"。
 
 ---
 
@@ -57,9 +61,9 @@ web/site/assets/build/<demo><后缀>.js + .wasm
 用户代码在服务器上编译，链接预编译的静态库：
 
 ```
-build_core.sh         → libpa2d.a            (simd)
-build_core_scalar.sh  → libpa2d-scalar.a     (无 wasm SIMD)
-build_core_legacy.sh  → libpa2d-legacy.a     (无 SharedArrayBuffer)
+build_core_v2.sh simd     → libpa2d.a            (simd)
+build_core_v2.sh scalar   → libpa2d-scalar.a     (无 wasm SIMD)
+build_core_v2.sh legacy   → libpa2d-legacy.a     (无 SharedArrayBuffer)
 ```
 
 核心改动后必须重建这三个库，否则 playground 里跑的还是旧行为。
@@ -106,7 +110,7 @@ return `../assets/build/${id}${suffix}.${ext}`;
 | `check`（默认） | 比较产物时间与最新核心源码；列出过期/缺失/孤儿产物 |
 | `build` | 4 个 demo × 3 变体，逐个调 `web/wasm/build.ps1` |
 | `upload` | rsync 站点 `web/site/` → `/home/prismarch/new/`；<br>rsync 核心源码 + 平台层 + compat → `/opt/pa2d-web/` |
-| `libs` | ssh 执行三个 `build_core*.sh`，重启 `pa2d-compile` |
+| `libs` | ssh 执行三次 `build_core_v2.sh`，重启 `pa2d-compile` |
 | `all` | build → upload → libs → check |
 
 `check` 的判据是**文件时间**：最新核心源码 vs 产物时间。够用但不严谨
@@ -173,3 +177,48 @@ ssh root@<server> "cd /opt/pa2d-web && bash build_core.sh && bash build_core_sca
 #    打开 https://prismarch.cn/new/ 看演示页
 #    playground 里跑一段用新接口的代码
 ```
+---
+
+## 七、写这个脚本时踩到的坑
+
+**① PowerShell 往原生进程 stdin 写字符串会补 CRLF**
+
+最初用 `$script | ssh host 'bash -s'` 送远端脚本，结果远端每行末尾多一个 `\r`：
+
+```
+systemctl restart pa2d-compile
+→ Invalid unit name "pa2d-compile\r" was escaped as "pa2d-compile\x0d"
+```
+
+`-replace "\r"` 也没用，因为 CRLF 是 PowerShell 在**写 stdin 时**加的。
+改成 base64 走命令行参数（全程无换行）才彻底解决。
+
+**② PowerShell 管道会转码二进制**
+
+`tar -czf - ... | ssh ...` 在 PowerShell 5.1 里会把 tar 流当字符串转码，产物损坏。
+必须用 `cmd /c "tar ... | ssh ..."` 让管道留在 cmd 层。
+
+**③ 双引号 here-string 里的 `$(...)` 会被本地执行**
+
+```powershell
+$remote = @"
+for i in 1 2 3; do st=$(systemctl is-active x); done
+"@
+```
+
+`$(systemctl ...)` 会被 **PowerShell 本地**执行（在 Windows 上跑 systemctl）。
+远端脚本一律用单引号 here-string `@'...'@`，需要插值的地方用 `.Replace()`。
+
+**④ `web/wasm/platform/text_web.cpp` 的 include 依赖目录层级**
+
+原来是 `#include "../../../pa2d/include/draw_text.h"`，只在仓库布局下成立
+（`web/wasm/platform/` 上三级才是仓库根）。服务器上平台层放在
+`/opt/pa2d-web2/wasm/platform/`，上三级就到了 `/pa2d/` —— 编译直接失败。
+
+改成 `#include "draw_text.h"`，靠构建脚本已经传的 `-I pa2d/include` 解析，
+两种布局都成立。**这类相对路径是跨目录部署的定时炸弹。**
+
+**⑤ `systemctl is-active` 紧跟 `restart` 会读到瞬时状态**
+
+`restart` 是异步的，紧接着查可能拿到 `deactivating`。脚本里改成重试 5 次，
+并且最终状态**只打印不判定**——库文件时间才是真正的凭据。
