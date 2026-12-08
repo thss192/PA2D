@@ -135,7 +135,7 @@ namespace pa2d {
                 __m256 min_dist_sq = v_FLT_MAX;
                 // 用于累积奇偶规则的掩码 (0 = 外部, All 1s = 内部)
                 // 初始设为 0 (外部)
-                __m256 inside_mask_acc = ZERO_256;
+                __m256i winding_acc = _mm256_setzero_si256();   // [dsh] 非零环绕：按边的方向累加
 
                 // 遍历所有边 (同时计算距离和符号，提高缓存利用率)
                 for (const auto& edge : edges) {
@@ -172,7 +172,9 @@ namespace pa2d {
                         // 比较: intersectX > px
                         __m256 cross_mask = _mm256_cmp_ps(v_intersect, px_v, _CMP_GT_OQ);
                         // 使用 XOR 翻转状态
-                        inside_mask_acc = _mm256_xor_ps(inside_mask_acc, cross_mask);
+                    // [dsh] 非零环绕规则：向下边 +1、向上边 -1
+                    const __m256i v_dir = _mm256_set1_epi32(edge.dy > 0.0f ? 1 : -1);
+                    winding_acc = _mm256_add_epi32(winding_acc, _mm256_and_si256(_mm256_castps_si256(cross_mask), v_dir));
                     }
                 }
 
@@ -185,6 +187,8 @@ namespace pa2d {
                 // 或者更简单：blend 
                 // Mask True (Inside) -> -dist, False (Outside) -> dist
                 __m256 neg_dist = _mm256_sub_ps(ZERO_256, dist_unsigned);
+                const __m256i v_is_zero = _mm256_cmpeq_epi32(winding_acc, _mm256_setzero_si256());
+                const __m256 inside_mask_acc = _mm256_castsi256_ps(_mm256_xor_si256(v_is_zero, _mm256_set1_epi32(-1)));
                 __m256 sdf = _mm256_blendv_ps(dist_unsigned, neg_dist, inside_mask_acc);
 
                 // --- Alpha & Blending (Standard) ---
@@ -244,7 +248,7 @@ namespace pa2d {
                 __m128 px_v = _mm_add_ps(_mm_cvtepi32_ps(xBase), HALF_PIXEL_128);
 
                 __m128 min_dist_sq = v_FLT_MAX_sse;
-                __m128 inside_mask_acc = ZERO_128;
+                __m128i winding_acc = _mm_setzero_si128();   // [dsh] 非零环绕
 
                 for (const auto& edge : edges) {
                     __m128 v_ax = _mm_set1_ps(edge.ax);
@@ -270,13 +274,17 @@ namespace pa2d {
                         float intersectX = edge.xOfYMin + (fy - edge.yMin) * edge.invSlope;
                         __m128 v_intersect = _mm_set1_ps(intersectX);
                         __m128 cross_mask = _mm_cmpgt_ps(v_intersect, px_v);
-                        inside_mask_acc = _mm_xor_ps(inside_mask_acc, cross_mask);
+                    // [dsh] 非零环绕：按边的方向累加
+                    const __m128i s_dir = _mm_set1_epi32(edge.dy > 0.0f ? 1 : -1);
+                    winding_acc = _mm_add_epi32(winding_acc, _mm_and_si128(_mm_castps_si128(cross_mask), s_dir));
                     }
                 }
 
                 __m128 dist_unsigned = _mm_sqrt_ps(min_dist_sq);
                 __m128 neg_dist = _mm_sub_ps(ZERO_128, dist_unsigned);
-                __m128 sdf = _mm_blendv_ps(dist_unsigned, neg_dist, inside_mask_acc);
+                const __m128i s_is_zero = _mm_cmpeq_epi32(winding_acc, _mm_setzero_si128());
+                const __m128 inside_mask_sse = _mm_castsi128_ps(_mm_xor_si128(s_is_zero, _mm_set1_epi32(-1)));
+                __m128 sdf = _mm_blendv_ps(dist_unsigned, neg_dist, inside_mask_sse);
 
                 __m128 effectiveFillAlpha = ZERO_128;
                 if (drawFill) {
@@ -331,7 +339,7 @@ namespace pa2d {
             for (; px <= maxX; ++px) {
                 const float fx = static_cast<float>(px) + 0.5f;
                 float min_dist_sq = FLT_MAX;
-                bool inside = false;
+                int winding = 0;   // [dsh] 非零环绕：按边的方向累加
 
                 for (const auto& edge : edges) {
                     // Distance
@@ -346,12 +354,12 @@ namespace pa2d {
                     // Inside/Out
                     if (edge.yMin <= fy && edge.yMax > fy) {
                         float intersectX = edge.xOfYMin + (fy - edge.yMin) * edge.invSlope;
-                        if (intersectX > fx) inside = !inside;
+                        // [dsh] 非零环绕规则：向下边 +1、向上边 -1，而不是 XOR 翻转
+                        if (intersectX > fx) winding += (edge.dy > 0.0f) ? 1 : -1;
                     }
                 }
-
                 float dist = std::sqrt(min_dist_sq);
-                float sdf = inside ? -dist : dist;
+                float sdf = (winding != 0) ? -dist : dist;
 
                 float effectiveFillAlpha = 0.0f;
                 if (drawFill) {
