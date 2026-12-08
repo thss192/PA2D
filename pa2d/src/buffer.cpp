@@ -761,9 +761,12 @@ namespace pa2d {
     Buffer rotated(const Buffer& src, float rotation) {
         if (!src.isValid()) return Buffer();
 
-        float rad = rotation;
-        while (rad < 0) rad += 2.0f * M_PI;
-        while (rad >= 2.0f * M_PI) rad -= 2.0f * M_PI;
+        // [dsh] rotation 的单位是「度」，与 drawRotated / drawTransformed 保持一致。
+        // 之前这里直接当弧度用：rotated(90) 实际旋转 116.6°，包围盒也按错误
+        // 角度计算（8x8 的方图旋转 90° 得到 11x11）。
+        float deg = std::fmod(rotation, 360.0f);
+        if (deg < 0.0f) deg += 360.0f;
+        const float rad = deg * static_cast<float>(M_PI / 180.0);
 
         const float cosA = std::cos(rad);
         const float sinA = std::sin(rad);
@@ -774,8 +777,8 @@ namespace pa2d {
         const float newHeightF = src.width * absSinA + src.height * absCosA;
 
         constexpr float epsilon = 1e-5f;
-        const int newWidth = static_cast<int>(std::ceil(newWidthF + epsilon));
-        const int newHeight = static_cast<int>(std::ceil(newHeightF + epsilon));
+        const int newWidth = static_cast<int>(std::ceil(newWidthF - epsilon));
+        const int newHeight = static_cast<int>(std::ceil(newHeightF - epsilon));
 
         Buffer result(newWidth, newHeight, Color(0, 0, 0, 0));
         if (!result.isValid()) return result;
@@ -2888,10 +2891,10 @@ namespace pa2d {
                 __m256 out_b = _mm256_fmadd_ps(s_b, v_sa_factor, _mm256_mul_ps(d_b, v_da_factor));
                 __m256 out_a_scaled = _mm256_mul_ps(v_out_a, v_255);
 
-                out_r = _mm256_min_ps(_mm256_max_ps(out_r, v_ones), v_255);
-                out_g = _mm256_min_ps(_mm256_max_ps(out_g, v_ones), v_255);
-                out_b = _mm256_min_ps(_mm256_max_ps(out_b, v_ones), v_255);
-                out_a_scaled = _mm256_min_ps(_mm256_max_ps(out_a_scaled, v_ones), v_255);
+                out_r = _mm256_min_ps(_mm256_max_ps(out_r, _mm256_setzero_ps()), v_255);
+                out_g = _mm256_min_ps(_mm256_max_ps(out_g, _mm256_setzero_ps()), v_255);
+                out_b = _mm256_min_ps(_mm256_max_ps(out_b, _mm256_setzero_ps()), v_255);
+                out_a_scaled = _mm256_min_ps(_mm256_max_ps(out_a_scaled, _mm256_setzero_ps()), v_255);
 
                 __m256i v_res = pack_colors_avx2(out_r, out_g, out_b, out_a_scaled);
                 __m256i v_mask_i = _mm256_castps_si256(v_mask);
@@ -2975,10 +2978,10 @@ namespace pa2d {
                 __m128 out_b = _mm_fmadd_ps(s_b, v_sa_factor, _mm_mul_ps(d_b, v_da_factor));
                 __m128 out_a_scaled = _mm_mul_ps(v_out_a, v_255_sse);
 
-                out_r = _mm_min_ps(_mm_max_ps(out_r, v_ones_sse), v_255_sse);
-                out_g = _mm_min_ps(_mm_max_ps(out_g, v_ones_sse), v_255_sse);
-                out_b = _mm_min_ps(_mm_max_ps(out_b, v_ones_sse), v_255_sse);
-                out_a_scaled = _mm_min_ps(_mm_max_ps(out_a_scaled, v_ones_sse), v_255_sse);
+                out_r = _mm_min_ps(_mm_max_ps(out_r, _mm_setzero_ps()), v_255_sse);
+                out_g = _mm_min_ps(_mm_max_ps(out_g, _mm_setzero_ps()), v_255_sse);
+                out_b = _mm_min_ps(_mm_max_ps(out_b, _mm_setzero_ps()), v_255_sse);
+                out_a_scaled = _mm_min_ps(_mm_max_ps(out_a_scaled, _mm_setzero_ps()), v_255_sse);
 
                 __m128i v_res = pack_colors_sse(out_r, out_g, out_b, out_a_scaled);
                 __m128i v_mask_i = _mm_castps_si128(v_mask);
@@ -3153,10 +3156,10 @@ namespace pa2d {
                 __m256 out_b = _mm256_fmadd_ps(s_b, v_sa_factor, _mm256_mul_ps(d_b, v_da_factor));
                 __m256 out_a_scaled = _mm256_mul_ps(v_out_a, v_255);
 
-                out_r = _mm256_min_ps(_mm256_max_ps(out_r, v_ones), v_255);
-                out_g = _mm256_min_ps(_mm256_max_ps(out_g, v_ones), v_255);
-                out_b = _mm256_min_ps(_mm256_max_ps(out_b, v_ones), v_255);
-                out_a_scaled = _mm256_min_ps(_mm256_max_ps(out_a_scaled, v_ones), v_255);
+                out_r = _mm256_min_ps(_mm256_max_ps(out_r, _mm256_setzero_ps()), v_255);
+                out_g = _mm256_min_ps(_mm256_max_ps(out_g, _mm256_setzero_ps()), v_255);
+                out_b = _mm256_min_ps(_mm256_max_ps(out_b, _mm256_setzero_ps()), v_255);
+                out_a_scaled = _mm256_min_ps(_mm256_max_ps(out_a_scaled, _mm256_setzero_ps()), v_255);
 
                 __m256i v_res = pack_colors_avx2(out_r, out_g, out_b, out_a_scaled);
                 __m256i v_mask_i = _mm256_castps_si256(v_mask);
@@ -3241,10 +3244,10 @@ namespace pa2d {
                 __m128 out_b = _mm_fmadd_ps(s_b, v_sa_factor, _mm_mul_ps(d_b, v_da_factor));
                 __m128 out_a_scaled = _mm_mul_ps(v_out_a, v_255_sse);
 
-                out_r = _mm_min_ps(_mm_max_ps(out_r, v_ones_sse), v_255_sse);
-                out_g = _mm_min_ps(_mm_max_ps(out_g, v_ones_sse), v_255_sse);
-                out_b = _mm_min_ps(_mm_max_ps(out_b, v_ones_sse), v_255_sse);
-                out_a_scaled = _mm_min_ps(_mm_max_ps(out_a_scaled, v_ones_sse), v_255_sse);
+                out_r = _mm_min_ps(_mm_max_ps(out_r, _mm_setzero_ps()), v_255_sse);
+                out_g = _mm_min_ps(_mm_max_ps(out_g, _mm_setzero_ps()), v_255_sse);
+                out_b = _mm_min_ps(_mm_max_ps(out_b, _mm_setzero_ps()), v_255_sse);
+                out_a_scaled = _mm_min_ps(_mm_max_ps(out_a_scaled, _mm_setzero_ps()), v_255_sse);
 
                 __m128i v_res = pack_colors_sse(out_r, out_g, out_b, out_a_scaled);
                 __m128i v_mask_i = _mm_castps_si128(v_mask);

@@ -29,3 +29,7 @@ target_link_libraries(polyline_probe PRIVATE pa2d)
 # ellipse 诊断台：对比 4 参数与 5 参数重载的实际尺寸
 add_executable(ellipse_probe "ellipse_probe.cpp")
 target_link_libraries(ellipse_probe PRIVATE pa2d)
+
+# 混合与采样诊断台：A1/A2/A3/A5/A7 的期望值与实测值对照
+add_executable(blend_probe "blend_probe.cpp")
+target_link_libraries(blend_probe PRIVATE pa2d)
