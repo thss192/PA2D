@@ -5,17 +5,25 @@ using namespace pa2d::utils;
 using namespace pa2d::utils::simd;
 
 namespace pa2d {
+
+    namespace {
+        // [dsh] 线段预处理：把逐像素重复计算的东西（方向、长度倒数、自身包围盒）
+        // 提前算好。原实现对每个像素、每条线段都重算一遍。
+        struct Seg {
+            Point p0, p1;
+            float dx, dy, invLenSq;
+            float bMinX, bMaxX, bMinY, bMaxY;
+        };
+    }
+
     void polyline(
         pa2d::Buffer& buffer,
-        const std::vector<Point>& points,
+        const std::vector<pa2d::Point>& points,
         const pa2d::Color& color,
         float strokeWidth,
-        bool closed)
-    {
-        // 早期退出检查
-        if (!buffer.isValid() || color.a == 0 || strokeWidth <= 0 || points.size() < 2) {
-            return;
-        }
+        bool closed
+    ) {
+        if (!buffer.isValid() || color.a == 0 || strokeWidth <= 0 || points.size() < 2) return;
 
         const float colorAlpha_01 = color.a * (1.0f / 255.0f);
         const float halfWidth = strokeWidth * 0.5f;
@@ -51,13 +59,25 @@ namespace pa2d {
 
         if (minX > maxX || minY > maxY) return;
 
-        // 准备线段数据
-        std::vector<std::pair<Point, Point>> segments;
+        // 准备线段数据（含预计算的包围盒）
+        std::vector<Seg> segments;
+        segments.reserve(points.size());
         for (size_t i = 0; i < points.size() - 1; ++i) {
-            segments.emplace_back(points[i], points[i + 1]);
+            segments.push_back({ points[i], points[i + 1], 0, 0, 0, 0, 0, 0, 0 });
         }
         if (closed && points.size() >= 3) {
-            segments.emplace_back(points.back(), points.front());
+            segments.push_back({ points.back(), points.front(), 0, 0, 0, 0, 0, 0, 0 });
+        }
+
+        for (auto& s : segments) {
+            s.dx = s.p1.x - s.p0.x;
+            s.dy = s.p1.y - s.p0.y;
+            const float length_sq = s.dx * s.dx + s.dy * s.dy;
+            s.invLenSq = (length_sq < 0.0001f) ? 0.0f : (1.0f / length_sq);
+            s.bMinX = std::min(s.p0.x, s.p1.x);
+            s.bMaxX = std::max(s.p0.x, s.p1.x);
+            s.bMinY = std::min(s.p0.y, s.p1.y);
+            s.bMaxY = std::max(s.p0.y, s.p1.y);
         }
 
         // 预计算 SIMD 常量 - 只保留需要计算的动态变量
@@ -73,8 +93,23 @@ namespace pa2d {
         const __m128 srcB_sse = _mm_set1_ps(color.b * (1.0f / 255.0f));
         const __m128 srcA_sse = _mm_set1_ps(colorAlpha_01);
 
+        // [dsh] 每行的候选线段：只保留 y 方向与该行相交（含线宽与抗锯齿余量）的线段。
+        // 原实现对每个像素遍历全部线段，一条 128 段的折线因此慢到 0.8 Mpx/s。
+        std::vector<const Seg*> rowSegs;
+        rowSegs.reserve(segments.size());
+
         for (int y = minY; y <= maxY; ++y) {
-            const float fy = static_cast<float>(y) + 0.5f;  // 使用标量 0.5f
+            const float fy = static_cast<float>(y) + 0.5f;
+
+            rowSegs.clear();
+            for (const auto& s : segments) {
+                if (s.invLenSq == 0.0f) continue;                     // 退化线段
+                if (fy < s.bMinY - outerEdge) continue;
+                if (fy > s.bMaxY + outerEdge) continue;
+                rowSegs.push_back(&s);
+            }
+            if (rowSegs.empty()) continue;
+
             const __m256 v_fy_avx = _mm256_set1_ps(fy);
             const __m128 v_fy_sse = _mm_set1_ps(fy);
             pa2d::Color* row = &buffer.at(0, y);
@@ -88,24 +123,19 @@ namespace pa2d {
 
                 __m256 finalAlpha = _mm256_setzero_ps();
 
-                // 对每个线段计算贡献
-                for (const auto& segment : segments) {
-                    const Point& p0 = segment.first;
-                    const Point& p1 = segment.second;
+                // 本组覆盖的 x 范围，用于跳过整段都不沾的线段
+                const float groupMinX = static_cast<float>(x) + 0.5f - outerEdge;
+                const float groupMaxX = static_cast<float>(x + 7) + 0.5f + outerEdge;
 
-                    const float dx = p1.x - p0.x;
-                    const float dy = p1.y - p0.y;
-                    const float length_sq = dx * dx + dy * dy;
+                // 对每个候选线段计算贡献
+                for (const Seg* sp : rowSegs) {
+                    if (sp->bMaxX < groupMinX || sp->bMinX > groupMaxX) continue;
 
-                    if (length_sq < 0.0001f) continue;
-
-                    const float inv_length_sq = 1.0f / length_sq;
-
-                    __m256 lineX0 = _mm256_set1_ps(p0.x);
-                    __m256 lineY0 = _mm256_set1_ps(p0.y);
-                    __m256 lineDx = _mm256_set1_ps(dx);
-                    __m256 lineDy = _mm256_set1_ps(dy);
-                    __m256 v_inv_length_sq = _mm256_set1_ps(inv_length_sq);
+                    const __m256 lineX0 = _mm256_set1_ps(sp->p0.x);
+                    const __m256 lineY0 = _mm256_set1_ps(sp->p0.y);
+                    const __m256 lineDx = _mm256_set1_ps(sp->dx);
+                    const __m256 lineDy = _mm256_set1_ps(sp->dy);
+                    const __m256 v_inv_length_sq = _mm256_set1_ps(sp->invLenSq);
 
                     // 计算到当前线段的最小距离
                     __m256 px = _mm256_sub_ps(v_fx, lineX0);
@@ -119,13 +149,9 @@ namespace pa2d {
                     __m256 distY = _mm256_sub_ps(v_fy_avx, closestY);
                     __m256 distSq = _mm256_add_ps(_mm256_mul_ps(distX, distX), _mm256_mul_ps(distY, distY));
 
-                    // 修正：使用精确的距离计算
                     __m256 dist = _mm256_sqrt_ps(distSq);
 
-                    // 修正：正确的抗锯齿计算
-                    // 核心区域：距离 <= halfWidth，alpha = 1.0
                     // [dsh] 与 line 同一约定：intensity = (outerEdge - dist) / AA
-                    // 过渡带以几何边缘为中心，而不是整体向外偏半个像素。
                     __m256 intensity = _mm256_mul_ps(_mm256_sub_ps(v_outerEdge, dist), _mm256_rcp_ps(ANTIALIAS_RANGE_256));
                     __m256 segmentAlpha = _mm256_max_ps(ZERO_256, _mm256_min_ps(ONE_256, intensity));
 
@@ -156,40 +182,31 @@ namespace pa2d {
 
                 __m128 finalAlpha = _mm_setzero_ps();
 
-                for (const auto& segment : segments) {
-                    const Point& p0 = segment.first;
-                    const Point& p1 = segment.second;
+                const float groupMinX = static_cast<float>(x) + 0.5f - outerEdge;
+                const float groupMaxX = static_cast<float>(x + 3) + 0.5f + outerEdge;
 
-                    const float dx = p1.x - p0.x;
-                    const float dy = p1.y - p0.y;
-                    const float length_sq = dx * dx + dy * dy;
+                for (const Seg* sp : rowSegs) {
+                    if (sp->bMaxX < groupMinX || sp->bMinX > groupMaxX) continue;
 
-                    if (length_sq < 0.0001f) continue;
+                    const __m128 lineX0 = _mm_set1_ps(sp->p0.x);
+                    const __m128 lineY0 = _mm_set1_ps(sp->p0.y);
+                    const __m128 lineDx = _mm_set1_ps(sp->dx);
+                    const __m128 lineDy = _mm_set1_ps(sp->dy);
+                    const __m128 v_inv_length_sq = _mm_set1_ps(sp->invLenSq);
 
-                    const float inv_length_sq = 1.0f / length_sq;
-
-                    __m128 lineX0_sse = _mm_set1_ps(p0.x);
-                    __m128 lineY0_sse = _mm_set1_ps(p0.y);
-                    __m128 lineDx_sse = _mm_set1_ps(dx);
-                    __m128 lineDy_sse = _mm_set1_ps(dy);
-                    __m128 v_inv_length_sq_sse = _mm_set1_ps(inv_length_sq);
-
-                    __m128 px = _mm_sub_ps(v_fx, lineX0_sse);
-                    __m128 py = _mm_sub_ps(v_fy_sse, lineY0_sse);
-                    __m128 dot = _mm_add_ps(_mm_mul_ps(px, lineDx_sse), _mm_mul_ps(py, lineDy_sse));
-                    __m128 t = _mm_mul_ps(dot, v_inv_length_sq_sse);
+                    __m128 px = _mm_sub_ps(v_fx, lineX0);
+                    __m128 py = _mm_sub_ps(v_fy_sse, lineY0);
+                    __m128 dot = _mm_add_ps(_mm_mul_ps(px, lineDx), _mm_mul_ps(py, lineDy));
+                    __m128 t = _mm_mul_ps(dot, v_inv_length_sq);
                     t = _mm_max_ps(ZERO_128, _mm_min_ps(ONE_128, t));
-                    __m128 closestX = _mm_add_ps(lineX0_sse, _mm_mul_ps(t, lineDx_sse));
-                    __m128 closestY = _mm_add_ps(lineY0_sse, _mm_mul_ps(t, lineDy_sse));
+                    __m128 closestX = _mm_add_ps(lineX0, _mm_mul_ps(t, lineDx));
+                    __m128 closestY = _mm_add_ps(lineY0, _mm_mul_ps(t, lineDy));
                     __m128 distX = _mm_sub_ps(v_fx, closestX);
                     __m128 distY = _mm_sub_ps(v_fy_sse, closestY);
                     __m128 distSq = _mm_add_ps(_mm_mul_ps(distX, distX), _mm_mul_ps(distY, distY));
 
-                    // 修正：使用精确的距离计算
                     __m128 dist = _mm_sqrt_ps(distSq);
 
-                    // 修正：正确的抗锯齿计算
-                    // [dsh] 与 line 同一约定：intensity = (outerEdge - dist) / AA
                     __m128 intensity = _mm_mul_ps(_mm_sub_ps(v_outerEdge_sse, dist), _mm_rcp_ps(ANTIALIAS_RANGE_128));
                     __m128 segmentAlpha = _mm_max_ps(ZERO_128, _mm_min_ps(ONE_128, intensity));
 
@@ -211,40 +228,31 @@ namespace pa2d {
                 }
             }
 
-            // 标量处理 (剩余像素)
+            // 标量处理（剩余像素）
             for (; x <= maxX; ++x) {
-                const float fx = static_cast<float>(x) + 0.5f;  // 使用标量 0.5f
+                const float fx = static_cast<float>(x) + 0.5f;
                 float maxAlpha = 0.0f;
 
-                for (const auto& segment : segments) {
-                    const Point& p0 = segment.first;
-                    const Point& p1 = segment.second;
+                for (const Seg* sp : rowSegs) {
+                    if (sp->bMaxX + outerEdge < fx || sp->bMinX - outerEdge > fx) continue;
 
-                    const float vec_x = p1.x - p0.x;
-                    const float vec_y = p1.y - p0.y;
-                    const float length_sq = vec_x * vec_x + vec_y * vec_y;
-                    if (length_sq < 0.0001f) continue;
+                    const float px = fx - sp->p0.x;
+                    const float py = fy - sp->p0.y;
+                    float t = (px * sp->dx + py * sp->dy) * sp->invLenSq;
+                    t = std::max(0.0f, std::min(1.0f, t));
 
-                    const Point pt(fx, fy);
-                    const float toPt_x = pt.x - p0.x;
-                    const float toPt_y = pt.y - p0.y;
-                    const float t = std::max(0.0f, std::min(1.0f, (toPt_x * vec_x + toPt_y * vec_y) / length_sq));
-                    const Point closest(p0.x + vec_x * t, p0.y + vec_y * t);
-                    const float dx = pt.x - closest.x;
-                    const float dy = pt.y - closest.y;
-                    const float dist = std::sqrt(dx * dx + dy * dy);
+                    const float closestX = sp->p0.x + t * sp->dx;
+                    const float closestY = sp->p0.y + t * sp->dy;
+                    const float ddx = fx - closestX;
+                    const float ddy = fy - closestY;
+                    const float dist = std::sqrt(ddx * ddx + ddy * ddy);
 
-                    if (dist <= outerEdge - antialiasRange) {
-                        maxAlpha = 1.0f;
-                    }
-                    else if (dist <= outerEdge) {
-                        // [dsh] 与 line 同一约定：过渡带以几何边缘为中心
-                        const float intensity = (outerEdge - dist) / antialiasRange;
-                        maxAlpha = std::max(maxAlpha, intensity);
-                    }
+                    const float intensity = (outerEdge - dist) / antialiasRange;
+                    if (intensity > maxAlpha) maxAlpha = intensity;
                 }
 
                 if (maxAlpha > 0.0f) {
+                    if (maxAlpha > 1.0f) maxAlpha = 1.0f;
                     pa2d::Color& dest = row[x];
                     pa2d::Color src = color;
                     src.a = static_cast<uint8_t>(colorAlpha_01 * maxAlpha * 255.0f);
@@ -253,4 +261,5 @@ namespace pa2d {
             }
         }
     }
-}
+
+} // namespace pa2d

@@ -65,6 +65,7 @@ endif()
 add_subdirectory ("pa2d")
 # pa2d 测试程序
 add_subdirectory ("dev/tests")
+add_subdirectory ("dev/tools")
 # pa2d 拓展渲染
 add_subdirectory ("extensions")
 # 示例程序
