@@ -4,6 +4,11 @@ project(tests)
 add_executable(render_smoke "render_smoke.cpp")
 target_link_libraries(render_smoke PRIVATE pa2d)
 
+# 主循环冒烟测试：验证 Loop 能推进、能退出。
+# Windows / macOS 会真的开一个窗口，Linux 是无窗口模式。
+add_executable(loop_smoke "loop_smoke.cpp")
+target_link_libraries(loop_smoke PRIVATE pa2d)
+
 # 下面这个是手写的 Window 演示（开窗口 + waitForClose），属桌面专属能力，
 # 非 Windows 平台没有 Window 实现，因此只在 Windows 上构建。
 if(WIN32)

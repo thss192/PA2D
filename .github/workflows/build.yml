@@ -221,6 +221,9 @@ jobs:
       - name: 渲染冒烟测试
         run: ./build-linux/bin/render_smoke
 
+      - name: 主循环冒烟测试
+        run: ./build-linux/bin/loop_smoke
+
 # ---------------------------------------------------------------
   # 5) macOS 构建（Apple Clang + SIMDe）
   #
@@ -269,6 +272,9 @@ jobs:
 
       - name: 渲染冒烟测试
         run: ./build-macos/bin/render_smoke
+
+      - name: 主循环冒烟测试（会开一个真实窗口）
+        run: ./build-macos/bin/loop_smoke
 
   # 3) 打包：仅在打 tag 或手动触发时执行
   # ---------------------------------------------------------------

@@ -34,6 +34,9 @@ namespace pa2d {
               nextFrameTime(LoopClock::now()) {}
 
         Window win;
+        // 缓存构造时的尺寸：窗口一旦关闭，去问 Window 会拿到 0
+        int  width = 800;
+        int  height = 600;
         bool wantClose = false;
         int  targetFps = 0;
         float delta = 0.0f;
@@ -51,6 +54,8 @@ namespace pa2d {
     Loop::Loop(int width, int height, const char* title)
         : pImpl_(new Impl(width, height, title)) {
         timeBeginPeriod(1);
+        pImpl_->width = width > 0 ? width : 800;
+        pImpl_->height = height > 0 ? height : 600;
         pImpl_->win.show();
     }
 
@@ -109,8 +114,8 @@ namespace pa2d {
 
     int   Loop::fps() const { return pImpl_->targetFps; }
     float Loop::delta() const { return pImpl_->delta; }
-    int   Loop::width() const { return pImpl_->win.width(); }
-    int   Loop::height() const { return pImpl_->win.height(); }
+    int   Loop::width() const { return pImpl_->width; }
+    int   Loop::height() const { return pImpl_->height; }
 
     Input Loop::input() const {
         Input in;

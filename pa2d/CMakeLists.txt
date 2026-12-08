@@ -9,15 +9,16 @@
 if(WIN32)
     set(PA2D_PLATFORM win32)
 elseif(APPLE)
-    set(PA2D_PLATFORM posix)   # macOS 与 Linux 共用同一套无窗口后端
+    set(PA2D_PLATFORM posix)      # 文字/图片/版本复用 posix
+    set(PA2D_COCOA_LOOP TRUE)     # 但主循环用 Cocoa 真窗口
 else()
-    set(PA2D_PLATFORM posix)
+    set(PA2D_PLATFORM posix)      # Linux 等其他类 Unix：无窗口
 endif()
 
 if(NOT EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/src/platform/${PA2D_PLATFORM}")
     message(FATAL_ERROR
         "尚未实现 ${PA2D_PLATFORM} 平台后端。\n"
-        "已实现：win32（Windows）、posix（Linux 无窗口）。新增平台需要创建 src/platform/${PA2D_PLATFORM}/ 并放入：\n"
+        "已实现：win32（Windows）、posix（Linux）、cocoa（macOS 的 Loop）。新增平台需要创建 src/platform/${PA2D_PLATFORM}/ 并放入：\n"
         "    loop.cpp  draw_text.cpp  image_loader.cpp  version.cpp\n"
         "（window.cpp 属于桌面专属能力，非 Windows 平台不做。）")
 endif()
@@ -31,8 +32,21 @@ file(GLOB SOURCES
     "src/internal/*.cpp"
     "src/platform/${PA2D_PLATFORM}/*.cpp"
 )
+# macOS：把 posix 的无窗口 Loop 换成 Cocoa 真窗口版本
+if(PA2D_COCOA_LOOP)
+    list(REMOVE_ITEM SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/src/platform/posix/loop.cpp")
+    list(APPEND SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/src/platform/cocoa/loop.mm")
+    enable_language(OBJCXX)
+endif()
+
 # 创建静态库
 add_library(pa2d STATIC ${SOURCES} )
+
+if(PA2D_COCOA_LOOP)
+    set_source_files_properties("${CMAKE_CURRENT_SOURCE_DIR}/src/platform/cocoa/loop.mm"
+        PROPERTIES COMPILE_FLAGS "-fobjc-arc")
+    target_link_libraries(pa2d PUBLIC "-framework Cocoa")
+endif()
 # 设置包含目录
 target_include_directories(pa2d
     PUBLIC 
