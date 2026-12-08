@@ -211,6 +211,76 @@ namespace pa2d {
                 t = _mm_add_epi32(t, _mm_srli_epi32(t, 8));
                 return _mm_srli_epi32(t, 8);
             }
+
+            // ========================================================================
+            // [dsh] 预乘 alpha 的双线性插值（SIMD 版）
+            //
+            // 四点加权、先把 RGB 乘上 alpha、最后除以合成后的 alpha。
+            // 原先这段计算在 buffer.cpp 里被复制了 18 遍（9 处采样 x AVX/SSE），
+            // 任何一处改动都容易漏改，这里收成一个实现。
+            // ========================================================================
+            struct Texel8 {   // 8 个像素一组的通道值
+                __m256 r, g, b, a;
+            };
+            inline void bilerpPremulAVX(const Texel8 (&t)[4],
+                                        __m256 w1, __m256 w2, __m256 w3, __m256 w4,
+                                        __m256& out_r, __m256& out_g, __m256& out_b, __m256& out_a) {
+                // 预乘：rgb * alpha
+                const __m256 pr0 = _mm256_mul_ps(t[0].r, t[0].a);
+                const __m256 pr1 = _mm256_mul_ps(t[1].r, t[1].a);
+                const __m256 pr2 = _mm256_mul_ps(t[2].r, t[2].a);
+                const __m256 pr3 = _mm256_mul_ps(t[3].r, t[3].a);
+                const __m256 pg0 = _mm256_mul_ps(t[0].g, t[0].a);
+                const __m256 pg1 = _mm256_mul_ps(t[1].g, t[1].a);
+                const __m256 pg2 = _mm256_mul_ps(t[2].g, t[2].a);
+                const __m256 pg3 = _mm256_mul_ps(t[3].g, t[3].a);
+                const __m256 pb0 = _mm256_mul_ps(t[0].b, t[0].a);
+                const __m256 pb1 = _mm256_mul_ps(t[1].b, t[1].a);
+                const __m256 pb2 = _mm256_mul_ps(t[2].b, t[2].a);
+                const __m256 pb3 = _mm256_mul_ps(t[3].b, t[3].a);
+
+                const __m256 s_pr = _mm256_fmadd_ps(pr0, w1, _mm256_fmadd_ps(pr1, w2, _mm256_fmadd_ps(pr2, w3, _mm256_mul_ps(pr3, w4))));
+                const __m256 s_pg = _mm256_fmadd_ps(pg0, w1, _mm256_fmadd_ps(pg1, w2, _mm256_fmadd_ps(pg2, w3, _mm256_mul_ps(pg3, w4))));
+                const __m256 s_pb = _mm256_fmadd_ps(pb0, w1, _mm256_fmadd_ps(pb1, w2, _mm256_fmadd_ps(pb2, w3, _mm256_mul_ps(pb3, w4))));
+                const __m256 s_a  = _mm256_fmadd_ps(t[0].a, w1, _mm256_fmadd_ps(t[1].a, w2, _mm256_fmadd_ps(t[2].a, w3, _mm256_mul_ps(t[3].a, w4))));
+
+                __m256 inv_a = _mm256_div_ps(_mm256_set1_ps(1.0f), _mm256_max_ps(s_a, _mm256_set1_ps(1.0f)));
+                out_a = s_a;
+                out_r = _mm256_mul_ps(s_pr, inv_a);
+                out_g = _mm256_mul_ps(s_pg, inv_a);
+                out_b = _mm256_mul_ps(s_pb, inv_a);
+            }
+
+            struct Texel4 {   // 4 个像素一组的通道值
+                __m128 r, g, b, a;
+            };
+            inline void bilerpPremulSSE(const Texel4 (&t)[4],
+                                        __m128 w1, __m128 w2, __m128 w3, __m128 w4,
+                                        __m128& out_r, __m128& out_g, __m128& out_b, __m128& out_a) {
+                const __m128 pr0 = _mm_mul_ps(t[0].r, t[0].a);
+                const __m128 pr1 = _mm_mul_ps(t[1].r, t[1].a);
+                const __m128 pr2 = _mm_mul_ps(t[2].r, t[2].a);
+                const __m128 pr3 = _mm_mul_ps(t[3].r, t[3].a);
+                const __m128 pg0 = _mm_mul_ps(t[0].g, t[0].a);
+                const __m128 pg1 = _mm_mul_ps(t[1].g, t[1].a);
+                const __m128 pg2 = _mm_mul_ps(t[2].g, t[2].a);
+                const __m128 pg3 = _mm_mul_ps(t[3].g, t[3].a);
+                const __m128 pb0 = _mm_mul_ps(t[0].b, t[0].a);
+                const __m128 pb1 = _mm_mul_ps(t[1].b, t[1].a);
+                const __m128 pb2 = _mm_mul_ps(t[2].b, t[2].a);
+                const __m128 pb3 = _mm_mul_ps(t[3].b, t[3].a);
+
+                const __m128 s_pr = _mm_fmadd_ps(pr0, w1, _mm_fmadd_ps(pr1, w2, _mm_fmadd_ps(pr2, w3, _mm_mul_ps(pr3, w4))));
+                const __m128 s_pg = _mm_fmadd_ps(pg0, w1, _mm_fmadd_ps(pg1, w2, _mm_fmadd_ps(pg2, w3, _mm_mul_ps(pg3, w4))));
+                const __m128 s_pb = _mm_fmadd_ps(pb0, w1, _mm_fmadd_ps(pb1, w2, _mm_fmadd_ps(pb2, w3, _mm_mul_ps(pb3, w4))));
+                const __m128 s_a  = _mm_fmadd_ps(t[0].a, w1, _mm_fmadd_ps(t[1].a, w2, _mm_fmadd_ps(t[2].a, w3, _mm_mul_ps(t[3].a, w4))));
+
+                const __m128 inv_a = _mm_div_ps(_mm_set1_ps(1.0f), _mm_max_ps(s_a, _mm_set1_ps(1.0f)));
+                out_a = s_a;
+                out_r = _mm_mul_ps(s_pr, inv_a);
+                out_g = _mm_mul_ps(s_pg, inv_a);
+                out_b = _mm_mul_ps(s_pb, inv_a);
+            }
         }
 
 
