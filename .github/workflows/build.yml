@@ -120,7 +120,6 @@ jobs:
 
       - name: 构建
         shell: msys2 {0}
-        shell: bash
         # 注意：MinGW 构建走 -fexec-charset=GBK，源码里若出现 GBK 无法表示的
         # 字符（如 ✓ ✗），GCC 会直接报 "failure to convert UTF-8 to GBK"。
         # 把真实错误抛成注解，省得每次都去翻日志。
