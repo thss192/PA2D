@@ -428,7 +428,7 @@ namespace pa2d {
 
         const float invScaleX = static_cast<float>(src.width) / newWidth;
         const float invScaleY = static_cast<float>(src.height) / newHeight;
-        const float srcW_limit = static_cast<float>(src.width) - 1.05f;
+        const float srcW_limit = pa2d::utils::sampleLimit(src.width);
         const int src_stride = src.width;
 
         const __m256 v_invScaleX = _mm256_set1_ps(invScaleX);
@@ -639,7 +639,7 @@ namespace pa2d {
 
         const float invScaleX = static_cast<float>(src.width) / width;
         const float invScaleY = static_cast<float>(src.height) / height;
-        const float srcW_limit = static_cast<float>(src.width) - 1.05f;
+        const float srcW_limit = pa2d::utils::sampleLimit(src.width);
         const int src_stride = src.width;
 
         const __m256 v_invScaleX = _mm256_set1_ps(invScaleX);
@@ -1306,14 +1306,14 @@ namespace pa2d {
 
         const __m256 v_invScaleX = _mm256_set1_ps(invScaleX);
         const __m256 v_idx_step8 = _mm256_setr_ps(0, 1, 2, 3, 4, 5, 6, 7);
-        const __m256 v_srcW = _mm256_set1_ps((float)src.width - 1.05f);
+        const __m256 v_srcW = _mm256_set1_ps(pa2d::utils::sampleLimit(src.width));
         const __m256 v_ones = _mm256_set1_ps(1.0f);
         const __m256 v_255 = _mm256_set1_ps(255.0f);
         const __m256 v_inv255 = _mm256_set1_ps(1.0f / 255.0f);
 
         const __m128 v_invScaleX_sse = _mm_set1_ps(invScaleX);
         const __m128 v_idx_step4 = _mm_setr_ps(0, 1, 2, 3);
-        const __m128 v_srcW_sse = _mm_set1_ps((float)src.width - 1.05f);
+        const __m128 v_srcW_sse = _mm_set1_ps(pa2d::utils::sampleLimit(src.width));
         const __m128 v_ones_sse = _mm_set1_ps(1.0f);
         const __m128 v_255_sse = _mm_set1_ps(255.0f);
         const __m128 v_inv255_sse = _mm_set1_ps(1.0f / 255.0f);
@@ -1322,7 +1322,8 @@ namespace pa2d {
             float srcY = (y - centerY) * invScaleY + srcCenterY;
 
             if (srcY < 0.0f) srcY = 0.0f;
-            if (srcY > src.height - 1.05f) srcY = src.height - 1.05f;
+            const float yLimit = pa2d::utils::sampleLimit(src.height);
+            if (srcY > yLimit) srcY = yLimit;
 
             int sy0 = static_cast<int>(srcY);
             int sy1 = (sy0 + 1 < src.height) ? sy0 + 1 : sy0;
@@ -1529,7 +1530,7 @@ namespace pa2d {
             for (; x < endX; ++x) {
                 float sx = (x - centerX) * invScaleX + srcCenterX;
 
-                if (sx >= 0.0f && sx < src.width - 1.05f) {
+                if (sx >= 0.0f && sx < pa2d::utils::sampleLimit(src.width)) {
                     int sx0 = static_cast<int>(sx);
                     float dx = sx - sx0;
 
@@ -1578,8 +1579,8 @@ namespace pa2d {
         float invScaleX = static_cast<float>(src.width) / actualWidth;
         float invScaleY = static_cast<float>(src.height) / actualHeight;
 
-        const float srcW_limit = static_cast<float>(src.width) - 1.05f;
-        const float srcH_limit = static_cast<float>(src.height) - 1.05f;
+        const float srcW_limit = pa2d::utils::sampleLimit(src.width);
+        const float srcH_limit = pa2d::utils::sampleLimit(src.height);
         const int src_stride = src.width;
 
         const __m256 v_invScaleX = _mm256_set1_ps(invScaleX);
@@ -1835,7 +1836,7 @@ namespace pa2d {
                 if (destX >= dest.width) break;
 
                 float srcX = x * invScaleX;
-                if (srcX >= 0.0f && srcX < src.width - 1.05f) {
+                if (srcX >= 0.0f && srcX < pa2d::utils::sampleLimit(src.width)) {
                     int srcX0 = static_cast<int>(srcX);
                     int srcX1 = std::min(srcX0 + 1, src.width - 1);
                     float dx = srcX - srcX0;
@@ -2941,8 +2942,8 @@ namespace pa2d {
 
         if (startX >= endX || startY >= endY) return;
 
-        const float srcW_limit = (float)src.width - 1.05f;
-        const float srcH_limit = (float)src.height - 1.05f;
+        const float srcW_limit = pa2d::utils::sampleLimit(src.width);
+        const float srcH_limit = pa2d::utils::sampleLimit(src.height);
 
         const __m256 v_dx_step = _mm256_set1_ps(-invScaleX);
         const __m256 v_idx_step8 = _mm256_setr_ps(0, 1, 2, 3, 4, 5, 6, 7);
@@ -3203,8 +3204,8 @@ namespace pa2d {
         const float srcCenterX = src.width * 0.5f;
         const float srcCenterY = src.height * 0.5f;
 
-        const float srcW_limit = (float)src.width - 1.05f;
-        const float srcH_limit = (float)src.height - 1.05f;
+        const float srcW_limit = pa2d::utils::sampleLimit(src.width);
+        const float srcH_limit = pa2d::utils::sampleLimit(src.height);
 
         const __m256 v_idx_step8 = _mm256_setr_ps(0, 1, 2, 3, 4, 5, 6, 7);
         const __m256 v_ones = _mm256_set1_ps(1.0f);
