@@ -38,14 +38,14 @@ PA2D 的绘制核心是纯 CPU 软光栅，平台相关的只有 4 个文件
 
 ```
 wasm/
-  compat/            # 用 SIMDe 顶掉 <immintrin.h>/<emmintrin.h>/<xmmintrin.h>，并补 Win32 类型
-  platform/          # Web 平台层：web_abi / window_web / text_web / image_web / version_web
+  compat/            # Web 专有：win32_types.h（SIMD 垫片已提升到仓库根 compat/，与 ARM 共用）
+  platform/          # Web 平台层：web_abi / loop_web / text_web / image_web / version_web
   runtime/           # worker.js（wasm 宿主）+ main.js（页面侧共享内存与输入）
   test/              # 渲染冒烟测试、基准、demo、tour
   build.ps1          # 一条命令构建 wasm
 site/                # /new/ 静态站：首页、docs、playground
 server/              # 编译服务与服务端构建脚本
-tools/               # ppm2png / serve.js / 无头浏览器测试
+tools/               # ppm2png（PPM 转 PNG）/ serve.js（本地预览）
 ```
 
 ## 构建与验证
@@ -263,11 +263,11 @@ systemd (root) → python server.py → setpriv --reuid=65534 → em++（nobody�
 - **不支持的能力必须"可见地失败"**：返回空值/`nullptr` 并在控制台警告，不允许静默 no-op
 - 示例代码与站点共用一份源码，保证“文档里的代码能跑”
 
-## API 参考迁移
+## API 参考迁移（已完成，脚本已移除）
 
-`tools/migrate-api.js` 用无头浏览器打开旧页，取 `.api-content-container`，把代码块里的行号表换成普通 `<pre><code>`（保留 hljs 着色 span），重写站内链接，再套新版 shell 生成 `site/docs/api/{canvas,shape,window}.html`。
-
-旧页通过 `server/legacy_banner.py` 在 `</body>` 前插入一条可关闭的底部提示条，不改变原内容；回滚时删掉该 div 即可。
+早期用 `tools/migrate-api.js` 把旧站 API 文档迁移成新版结构，
+并借 `server/legacy_banner.py` 在旧页插入提示条。这一步已经做完，
+相关脚本不再保留（需要时可在 git 历史里找到）。
 
 ## 首页资源
 

@@ -1,1 +1,0 @@
-{"code":"#include <pa2d.h>\nusing namespace pa2d;\nint main() {\n    Window win(800, 600, \"PA2D\");\n    Canvas canvas(800, 600, 0xFF0B0C10);\n    win.show();\n    while (!win.isClosed()) {\n        canvas.clear(0xFF0B0C10);\n        canvas.circle(400, 300, 120.0f, 0xFFFF4040_fill)\n        win.render(canvas);\n    }\n}\n"}
