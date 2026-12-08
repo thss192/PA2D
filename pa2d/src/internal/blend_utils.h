@@ -159,6 +159,35 @@ namespace pa2d {
             return (a * b + 127u) / 255u;
         }
 
+        // ============================================================================
+        // [dsh] 预乘 alpha 的双线性插值
+        //
+        // 直通插值（RGB 与 A 各自独立加权）会让透明像素的 RGB 参与平均：
+        // 一个 alpha=0、RGB=(0,0,0) 的透明像素会把边缘的红拉成暗红。
+        // 正确做法是先把 RGB 乘上 alpha 再插值，最后除以合成后的 alpha。
+        // ============================================================================
+        inline Color bilinearPremul(const Color& c00, const Color& c10,
+                                    const Color& c01, const Color& c11,
+                                    float w1, float w2, float w3, float w4) {
+            const float a = c00.a * w1 + c10.a * w2 + c01.a * w3 + c11.a * w4;
+            if (a <= 0.0f) return Color(0, 0, 0, 0);
+
+            const float inv = 255.0f / a;
+            auto ch = [](float v) -> uint8_t {
+                return static_cast<uint8_t>(v <= 0.0f ? 0.0f : (v >= 255.0f ? 255.0f : v));
+            };
+            auto mix = [&](uint8_t s0, uint8_t s1, uint8_t s2, uint8_t s3) -> float {
+                const float pre = (s0 * static_cast<float>(c00.a) * w1 +
+                                   s1 * static_cast<float>(c10.a) * w2 +
+                                   s2 * static_cast<float>(c01.a) * w3 +
+                                   s3 * static_cast<float>(c11.a) * w4) / 255.0f;
+                return pre * inv;
+            };
+            return Color(ch(a), mix(c00.r, c10.r, c01.r, c11.r),
+                         mix(c00.g, c10.g, c01.g, c11.g),
+                         mix(c00.b, c10.b, c01.b, c11.b));
+        }
+
         namespace simd {
             // a*b/255 的整数近似（四舍五入），对 0..255 的输入精确
             inline __m256i mul255_avx2(__m256i a, __m256i b) {

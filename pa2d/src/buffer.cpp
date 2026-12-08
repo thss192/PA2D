@@ -4,6 +4,7 @@
 #include <cstddef>
 #include <cstring>
 #include <immintrin.h>
+#include "internal/blend_utils.h"   // [dsh] bilinearPremul / mul255
 #include <cmath>
 #include <algorithm>
 
@@ -485,10 +486,33 @@ namespace pa2d {
                 __m256 r01, g01, b01, a01; unpack_colors_avx2(v_c01, r01, g01, b01, a01);
                 __m256 r11, g11, b11, a11; unpack_colors_avx2(v_c11, r11, g11, b11, a11);
 
-                __m256 res_r = _mm256_fmadd_ps(r00, v_w1, _mm256_fmadd_ps(r10, v_w2, _mm256_fmadd_ps(r01, v_w3, _mm256_mul_ps(r11, v_w4))));
-                __m256 res_g = _mm256_fmadd_ps(g00, v_w1, _mm256_fmadd_ps(g10, v_w2, _mm256_fmadd_ps(g01, v_w3, _mm256_mul_ps(g11, v_w4))));
-                __m256 res_b = _mm256_fmadd_ps(b00, v_w1, _mm256_fmadd_ps(b10, v_w2, _mm256_fmadd_ps(b01, v_w3, _mm256_mul_ps(b11, v_w4))));
-                __m256 res_a = _mm256_fmadd_ps(a00, v_w1, _mm256_fmadd_ps(a10, v_w2, _mm256_fmadd_ps(a01, v_w3, _mm256_mul_ps(a11, v_w4))));
+                // [dsh] 预乘插值（与 resized / SSE / 标量同一公式）
+                const __m256 v_inv255_p = _mm256_set1_ps(1.0f / 255.0f);
+                const __m256 v_255_p = _mm256_set1_ps(255.0f);
+                const __m256 v_one_p = _mm256_set1_ps(1.0f);
+
+                const __m256 pr00 = _mm256_mul_ps(_mm256_mul_ps(r00, a00), v_inv255_p);
+                const __m256 pr10 = _mm256_mul_ps(_mm256_mul_ps(r10, a10), v_inv255_p);
+                const __m256 pr01 = _mm256_mul_ps(_mm256_mul_ps(r01, a01), v_inv255_p);
+                const __m256 pr11 = _mm256_mul_ps(_mm256_mul_ps(r11, a11), v_inv255_p);
+                const __m256 pg00 = _mm256_mul_ps(_mm256_mul_ps(g00, a00), v_inv255_p);
+                const __m256 pg10 = _mm256_mul_ps(_mm256_mul_ps(g10, a10), v_inv255_p);
+                const __m256 pg01 = _mm256_mul_ps(_mm256_mul_ps(g01, a01), v_inv255_p);
+                const __m256 pg11 = _mm256_mul_ps(_mm256_mul_ps(g11, a11), v_inv255_p);
+                const __m256 pb00 = _mm256_mul_ps(_mm256_mul_ps(b00, a00), v_inv255_p);
+                const __m256 pb10 = _mm256_mul_ps(_mm256_mul_ps(b10, a10), v_inv255_p);
+                const __m256 pb01 = _mm256_mul_ps(_mm256_mul_ps(b01, a01), v_inv255_p);
+                const __m256 pb11 = _mm256_mul_ps(_mm256_mul_ps(b11, a11), v_inv255_p);
+
+                const __m256 res_pr = _mm256_fmadd_ps(pr00, v_w1, _mm256_fmadd_ps(pr10, v_w2, _mm256_fmadd_ps(pr01, v_w3, _mm256_mul_ps(pr11, v_w4))));
+                const __m256 res_pg = _mm256_fmadd_ps(pg00, v_w1, _mm256_fmadd_ps(pg10, v_w2, _mm256_fmadd_ps(pg01, v_w3, _mm256_mul_ps(pg11, v_w4))));
+                const __m256 res_pb = _mm256_fmadd_ps(pb00, v_w1, _mm256_fmadd_ps(pb10, v_w2, _mm256_fmadd_ps(pb01, v_w3, _mm256_mul_ps(pb11, v_w4))));
+                const __m256 res_a  = _mm256_fmadd_ps(a00, v_w1, _mm256_fmadd_ps(a10, v_w2, _mm256_fmadd_ps(a01, v_w3, _mm256_mul_ps(a11, v_w4))));
+
+                const __m256 inv_a = _mm256_div_ps(v_255_p, _mm256_max_ps(res_a, v_one_p));
+                const __m256 res_r = _mm256_mul_ps(res_pr, inv_a);
+                const __m256 res_g = _mm256_mul_ps(res_pg, inv_a);
+                const __m256 res_b = _mm256_mul_ps(res_pb, inv_a);
 
                 __m256i v_final = pack_colors_avx2(res_r, res_g, res_b, res_a);
                 _mm256_storeu_si256(reinterpret_cast<__m256i*>(row_ptr + x), v_final);
@@ -546,10 +570,33 @@ namespace pa2d {
                 __m128 r01, g01, b01, a01; unpack_colors_sse(v_c01, r01, g01, b01, a01);
                 __m128 r11, g11, b11, a11; unpack_colors_sse(v_c11, r11, g11, b11, a11);
 
-                __m128 res_r = _mm_fmadd_ps(r00, v_w1, _mm_fmadd_ps(r10, v_w2, _mm_fmadd_ps(r01, v_w3, _mm_mul_ps(r11, v_w4))));
-                __m128 res_g = _mm_fmadd_ps(g00, v_w1, _mm_fmadd_ps(g10, v_w2, _mm_fmadd_ps(g01, v_w3, _mm_mul_ps(g11, v_w4))));
-                __m128 res_b = _mm_fmadd_ps(b00, v_w1, _mm_fmadd_ps(b10, v_w2, _mm_fmadd_ps(b01, v_w3, _mm_mul_ps(b11, v_w4))));
-                __m128 res_a = _mm_fmadd_ps(a00, v_w1, _mm_fmadd_ps(a10, v_w2, _mm_fmadd_ps(a01, v_w3, _mm_mul_ps(a11, v_w4))));
+                // [dsh] 预乘插值
+                const __m128 v_inv255_p = _mm_set1_ps(1.0f / 255.0f);
+                const __m128 v_255_p = _mm_set1_ps(255.0f);
+                const __m128 v_one_p = _mm_set1_ps(1.0f);
+
+                const __m128 pr00 = _mm_mul_ps(_mm_mul_ps(r00, a00), v_inv255_p);
+                const __m128 pr10 = _mm_mul_ps(_mm_mul_ps(r10, a10), v_inv255_p);
+                const __m128 pr01 = _mm_mul_ps(_mm_mul_ps(r01, a01), v_inv255_p);
+                const __m128 pr11 = _mm_mul_ps(_mm_mul_ps(r11, a11), v_inv255_p);
+                const __m128 pg00 = _mm_mul_ps(_mm_mul_ps(g00, a00), v_inv255_p);
+                const __m128 pg10 = _mm_mul_ps(_mm_mul_ps(g10, a10), v_inv255_p);
+                const __m128 pg01 = _mm_mul_ps(_mm_mul_ps(g01, a01), v_inv255_p);
+                const __m128 pg11 = _mm_mul_ps(_mm_mul_ps(g11, a11), v_inv255_p);
+                const __m128 pb00 = _mm_mul_ps(_mm_mul_ps(b00, a00), v_inv255_p);
+                const __m128 pb10 = _mm_mul_ps(_mm_mul_ps(b10, a10), v_inv255_p);
+                const __m128 pb01 = _mm_mul_ps(_mm_mul_ps(b01, a01), v_inv255_p);
+                const __m128 pb11 = _mm_mul_ps(_mm_mul_ps(b11, a11), v_inv255_p);
+
+                const __m128 res_pr = _mm_fmadd_ps(pr00, v_w1, _mm_fmadd_ps(pr10, v_w2, _mm_fmadd_ps(pr01, v_w3, _mm_mul_ps(pr11, v_w4))));
+                const __m128 res_pg = _mm_fmadd_ps(pg00, v_w1, _mm_fmadd_ps(pg10, v_w2, _mm_fmadd_ps(pg01, v_w3, _mm_mul_ps(pg11, v_w4))));
+                const __m128 res_pb = _mm_fmadd_ps(pb00, v_w1, _mm_fmadd_ps(pb10, v_w2, _mm_fmadd_ps(pb01, v_w3, _mm_mul_ps(pb11, v_w4))));
+                const __m128 res_a  = _mm_fmadd_ps(a00, v_w1, _mm_fmadd_ps(a10, v_w2, _mm_fmadd_ps(a01, v_w3, _mm_mul_ps(a11, v_w4))));
+
+                const __m128 inv_a = _mm_div_ps(v_255_p, _mm_max_ps(res_a, v_one_p));
+                const __m128 res_r = _mm_mul_ps(res_pr, inv_a);
+                const __m128 res_g = _mm_mul_ps(res_pg, inv_a);
+                const __m128 res_b = _mm_mul_ps(res_pb, inv_a);
 
                 __m128i v_final = pack_colors_sse(res_r, res_g, res_b, res_a);
                 _mm_storeu_si128(reinterpret_cast<__m128i*>(row_ptr + x), v_final);
@@ -572,12 +619,7 @@ namespace pa2d {
                 float w3 = (1.0f - dx) * dy;
                 float w4 = dx * dy;
 
-                Color ret;
-                ret.r = (uint8_t)(c00.r * w1 + c10.r * w2 + c01.r * w3 + c11.r * w4);
-                ret.g = (uint8_t)(c00.g * w1 + c10.g * w2 + c01.g * w3 + c11.g * w4);
-                ret.b = (uint8_t)(c00.b * w1 + c10.b * w2 + c01.b * w3 + c11.b * w4);
-                ret.a = (uint8_t)(c00.a * w1 + c10.a * w2 + c01.a * w3 + c11.a * w4);
-                row_ptr[x] = ret;
+                row_ptr[x] = pa2d::utils::bilinearPremul(c00, c10, c01, c11, w1, w2, w3, w4);
             }
         }
         return result;
@@ -654,10 +696,33 @@ namespace pa2d {
                 __m256 r01, g01, b01, a01; unpack_colors_avx2(v_c01, r01, g01, b01, a01);
                 __m256 r11, g11, b11, a11; unpack_colors_avx2(v_c11, r11, g11, b11, a11);
 
-                __m256 res_r = _mm256_fmadd_ps(r00, v_w1, _mm256_fmadd_ps(r10, v_w2, _mm256_fmadd_ps(r01, v_w3, _mm256_mul_ps(r11, v_w4))));
-                __m256 res_g = _mm256_fmadd_ps(g00, v_w1, _mm256_fmadd_ps(g10, v_w2, _mm256_fmadd_ps(g01, v_w3, _mm256_mul_ps(g11, v_w4))));
-                __m256 res_b = _mm256_fmadd_ps(b00, v_w1, _mm256_fmadd_ps(b10, v_w2, _mm256_fmadd_ps(b01, v_w3, _mm256_mul_ps(b11, v_w4))));
-                __m256 res_a = _mm256_fmadd_ps(a00, v_w1, _mm256_fmadd_ps(a10, v_w2, _mm256_fmadd_ps(a01, v_w3, _mm256_mul_ps(a11, v_w4))));
+                // [dsh] 预乘插值（与 SSE / 标量同一公式）
+                const __m256 v_inv255_p = _mm256_set1_ps(1.0f / 255.0f);
+                const __m256 v_255_p = _mm256_set1_ps(255.0f);
+                const __m256 v_one_p = _mm256_set1_ps(1.0f);
+
+                const __m256 pr00 = _mm256_mul_ps(_mm256_mul_ps(r00, a00), v_inv255_p);
+                const __m256 pr10 = _mm256_mul_ps(_mm256_mul_ps(r10, a10), v_inv255_p);
+                const __m256 pr01 = _mm256_mul_ps(_mm256_mul_ps(r01, a01), v_inv255_p);
+                const __m256 pr11 = _mm256_mul_ps(_mm256_mul_ps(r11, a11), v_inv255_p);
+                const __m256 pg00 = _mm256_mul_ps(_mm256_mul_ps(g00, a00), v_inv255_p);
+                const __m256 pg10 = _mm256_mul_ps(_mm256_mul_ps(g10, a10), v_inv255_p);
+                const __m256 pg01 = _mm256_mul_ps(_mm256_mul_ps(g01, a01), v_inv255_p);
+                const __m256 pg11 = _mm256_mul_ps(_mm256_mul_ps(g11, a11), v_inv255_p);
+                const __m256 pb00 = _mm256_mul_ps(_mm256_mul_ps(b00, a00), v_inv255_p);
+                const __m256 pb10 = _mm256_mul_ps(_mm256_mul_ps(b10, a10), v_inv255_p);
+                const __m256 pb01 = _mm256_mul_ps(_mm256_mul_ps(b01, a01), v_inv255_p);
+                const __m256 pb11 = _mm256_mul_ps(_mm256_mul_ps(b11, a11), v_inv255_p);
+
+                const __m256 res_pr = _mm256_fmadd_ps(pr00, v_w1, _mm256_fmadd_ps(pr10, v_w2, _mm256_fmadd_ps(pr01, v_w3, _mm256_mul_ps(pr11, v_w4))));
+                const __m256 res_pg = _mm256_fmadd_ps(pg00, v_w1, _mm256_fmadd_ps(pg10, v_w2, _mm256_fmadd_ps(pg01, v_w3, _mm256_mul_ps(pg11, v_w4))));
+                const __m256 res_pb = _mm256_fmadd_ps(pb00, v_w1, _mm256_fmadd_ps(pb10, v_w2, _mm256_fmadd_ps(pb01, v_w3, _mm256_mul_ps(pb11, v_w4))));
+                const __m256 res_a  = _mm256_fmadd_ps(a00, v_w1, _mm256_fmadd_ps(a10, v_w2, _mm256_fmadd_ps(a01, v_w3, _mm256_mul_ps(a11, v_w4))));
+
+                const __m256 inv_a = _mm256_div_ps(v_255_p, _mm256_max_ps(res_a, v_one_p));
+                const __m256 res_r = _mm256_mul_ps(res_pr, inv_a);
+                const __m256 res_g = _mm256_mul_ps(res_pg, inv_a);
+                const __m256 res_b = _mm256_mul_ps(res_pb, inv_a);
 
                 __m256i v_final = pack_colors_avx2(res_r, res_g, res_b, res_a);
                 _mm256_storeu_si256(reinterpret_cast<__m256i*>(row_ptr + x), v_final);
@@ -714,10 +779,34 @@ namespace pa2d {
                 __m128 r01, g01, b01, a01; unpack_colors_sse(v_c01, r01, g01, b01, a01);
                 __m128 r11, g11, b11, a11; unpack_colors_sse(v_c11, r11, g11, b11, a11);
 
-                __m128 res_r = _mm_fmadd_ps(r00, v_w1, _mm_fmadd_ps(r10, v_w2, _mm_fmadd_ps(r01, v_w3, _mm_mul_ps(r11, v_w4))));
-                __m128 res_g = _mm_fmadd_ps(g00, v_w1, _mm_fmadd_ps(g10, v_w2, _mm_fmadd_ps(g01, v_w3, _mm_mul_ps(g11, v_w4))));
-                __m128 res_b = _mm_fmadd_ps(b00, v_w1, _mm_fmadd_ps(b10, v_w2, _mm_fmadd_ps(b01, v_w3, _mm_mul_ps(b11, v_w4))));
-                __m128 res_a = _mm_fmadd_ps(a00, v_w1, _mm_fmadd_ps(a10, v_w2, _mm_fmadd_ps(a01, v_w3, _mm_mul_ps(a11, v_w4))));
+                // [dsh] 预乘插值：先把 RGB 乘上 alpha，插值后再除以合成后的 alpha。
+                // 直通插值会让透明像素的 RGB 参与平均，半透明边缘因此出现暗边。
+                const __m128 v_inv255_p = _mm_set1_ps(1.0f / 255.0f);
+                const __m128 v_255_p = _mm_set1_ps(255.0f);
+                const __m128 v_one_p = _mm_set1_ps(1.0f);
+
+                const __m128 pr00 = _mm_mul_ps(_mm_mul_ps(r00, a00), v_inv255_p);
+                const __m128 pr10 = _mm_mul_ps(_mm_mul_ps(r10, a10), v_inv255_p);
+                const __m128 pr01 = _mm_mul_ps(_mm_mul_ps(r01, a01), v_inv255_p);
+                const __m128 pr11 = _mm_mul_ps(_mm_mul_ps(r11, a11), v_inv255_p);
+                const __m128 pg00 = _mm_mul_ps(_mm_mul_ps(g00, a00), v_inv255_p);
+                const __m128 pg10 = _mm_mul_ps(_mm_mul_ps(g10, a10), v_inv255_p);
+                const __m128 pg01 = _mm_mul_ps(_mm_mul_ps(g01, a01), v_inv255_p);
+                const __m128 pg11 = _mm_mul_ps(_mm_mul_ps(g11, a11), v_inv255_p);
+                const __m128 pb00 = _mm_mul_ps(_mm_mul_ps(b00, a00), v_inv255_p);
+                const __m128 pb10 = _mm_mul_ps(_mm_mul_ps(b10, a10), v_inv255_p);
+                const __m128 pb01 = _mm_mul_ps(_mm_mul_ps(b01, a01), v_inv255_p);
+                const __m128 pb11 = _mm_mul_ps(_mm_mul_ps(b11, a11), v_inv255_p);
+
+                const __m128 res_pr = _mm_fmadd_ps(pr00, v_w1, _mm_fmadd_ps(pr10, v_w2, _mm_fmadd_ps(pr01, v_w3, _mm_mul_ps(pr11, v_w4))));
+                const __m128 res_pg = _mm_fmadd_ps(pg00, v_w1, _mm_fmadd_ps(pg10, v_w2, _mm_fmadd_ps(pg01, v_w3, _mm_mul_ps(pg11, v_w4))));
+                const __m128 res_pb = _mm_fmadd_ps(pb00, v_w1, _mm_fmadd_ps(pb10, v_w2, _mm_fmadd_ps(pb01, v_w3, _mm_mul_ps(pb11, v_w4))));
+                const __m128 res_a = _mm_fmadd_ps(a00, v_w1, _mm_fmadd_ps(a10, v_w2, _mm_fmadd_ps(a01, v_w3, _mm_mul_ps(a11, v_w4))));
+
+                const __m128 inv_a = _mm_div_ps(v_255_p, _mm_max_ps(res_a, v_one_p));
+                const __m128 res_r = _mm_mul_ps(res_pr, inv_a);
+                const __m128 res_g = _mm_mul_ps(res_pg, inv_a);
+                const __m128 res_b = _mm_mul_ps(res_pb, inv_a);
 
                 __m128i v_final = pack_colors_sse(res_r, res_g, res_b, res_a);
                 _mm_storeu_si128(reinterpret_cast<__m128i*>(row_ptr + x), v_final);
@@ -739,12 +828,7 @@ namespace pa2d {
                 float w3 = (1.0f - dx) * dy;
                 float w4 = dx * dy;
 
-                Color ret;
-                ret.r = (uint8_t)(c00.r * w1 + c10.r * w2 + c01.r * w3 + c11.r * w4);
-                ret.g = (uint8_t)(c00.g * w1 + c10.g * w2 + c01.g * w3 + c11.g * w4);
-                ret.b = (uint8_t)(c00.b * w1 + c10.b * w2 + c01.b * w3 + c11.b * w4);
-                ret.a = (uint8_t)(c00.a * w1 + c10.a * w2 + c01.a * w3 + c11.a * w4);
-                row_ptr[x] = ret;
+                row_ptr[x] = pa2d::utils::bilinearPremul(c00, c10, c01, c11, w1, w2, w3, w4);
             }
         }
         return result;
