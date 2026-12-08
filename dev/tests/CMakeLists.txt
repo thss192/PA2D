@@ -25,3 +25,7 @@ target_link_libraries(triangle_probe PRIVATE pa2d)
 # polyline 诊断台：对比 line 与 polyline 的粗细、转角、端点
 add_executable(polyline_probe "polyline_probe.cpp")
 target_link_libraries(polyline_probe PRIVATE pa2d)
+
+# ellipse 诊断台：对比 4 参数与 5 参数重载的实际尺寸
+add_executable(ellipse_probe "ellipse_probe.cpp")
+target_link_libraries(ellipse_probe PRIVATE pa2d)
