@@ -257,7 +257,9 @@ namespace pa2d {
             __m256 in_radius_range = _mm256_cmp_ps(dist, radius_v, _CMP_LE_OQ);
 
             // 组合掩码：必须在角度和半径内部
-            __m256 valid_edge = _mm256_and_ps(in_angle_range, in_radius_range);
+            // [dsh] 径向描边与弧边一样以路径为中心：不再要求点位于扇形内侧，
+            // 否则描边只剩内侧一半宽（表现为径向边比弧边细）。
+            __m256 valid_edge = in_radius_range;
 
             // --- 4. 计算到边缘光线的SDF ---
             __m256 dot_p_v_start_rot = px_rot;
@@ -281,7 +283,7 @@ namespace pa2d {
             // 两个光线SDF的最小值
             __m256 dist_to_edges = _mm256_min_ps(sdf_start_ray_rot, sdf_end_ray_rot);
 
-            __m256 modified_dist_to_edges = _mm256_sub_ps(dist_to_edges, edge_sdf_offset_v);
+            const __m256 modified_dist_to_edges = dist_to_edges;
 
             // --- 5. 混合 ---
             return _mm256_blendv_ps(_mm256_set1_ps(1000.0f), modified_dist_to_edges, valid_edge);
@@ -400,7 +402,7 @@ namespace pa2d {
             __m128 in_radius_range = _mm_cmple_ps(dist, radius_sse);
 
             // 组合掩码
-            __m128 valid_edge = _mm_and_ps(in_angle_range, in_radius_range);
+            __m128 valid_edge = in_radius_range;
 
             // --- 4. 计算到边缘光线的SDF ---
             __m128 dot_p_v_start_rot = px_rot;
@@ -430,7 +432,7 @@ namespace pa2d {
             // 两个光线SDF的最小值
             __m128 dist_to_edges = _mm_min_ps(sdf_start_ray_rot, sdf_end_ray_rot);
 
-            __m128 modified_dist_to_edges = _mm_sub_ps(dist_to_edges, edge_sdf_offset_sse);
+            const __m128 modified_dist_to_edges = dist_to_edges;
 
             // --- 5. 混合 ---
             return _mm_or_ps(
@@ -541,7 +543,7 @@ namespace pa2d {
             // 两个光线SDF的最小值
             float dist_to_edges = std::min(sdf_start_ray_rot, sdf_end_ray_rot);
 
-            return dist_to_edges - edge_sdf_offset_f;
+            return dist_to_edges;
             };
 
         auto combined_stroke_sdf_scalar = [&](float dx, float dy) -> float {
