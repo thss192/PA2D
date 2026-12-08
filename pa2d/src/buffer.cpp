@@ -1371,33 +1371,45 @@ namespace pa2d {
                     __m256 r01, g01, b01, a01; unpack_colors_avx2(c01_i, r01, g01, b01, a01);
                     __m256 r11, g11, b11, a11; unpack_colors_avx2(c11_i, r11, g11, b11, a11);
 
-                    __m256 top_r = _mm256_fmadd_ps(r10, v_dx, _mm256_mul_ps(r00, v_inv_dx));
-                    __m256 top_g = _mm256_fmadd_ps(g10, v_dx, _mm256_mul_ps(g00, v_inv_dx));
-                    __m256 top_b = _mm256_fmadd_ps(b10, v_dx, _mm256_mul_ps(b00, v_inv_dx));
-                    __m256 top_a = _mm256_fmadd_ps(a10, v_dx, _mm256_mul_ps(a00, v_inv_dx));
+                // [dsh] 预乘插值：先用 rgb*alpha 插值，最后除以合成后的 alpha
+                __m256 top_pr = _mm256_fmadd_ps(_mm256_mul_ps(r10, a10), v_dx, _mm256_mul_ps(_mm256_mul_ps(r00, a00), v_inv_dx));
+                __m256 top_pg = _mm256_fmadd_ps(_mm256_mul_ps(g10, a10), v_dx, _mm256_mul_ps(_mm256_mul_ps(g00, a00), v_inv_dx));
+                __m256 top_pb = _mm256_fmadd_ps(_mm256_mul_ps(b10, a10), v_dx, _mm256_mul_ps(_mm256_mul_ps(b00, a00), v_inv_dx));
+                __m256 top_a  = _mm256_fmadd_ps(a10, v_dx, _mm256_mul_ps(a00, v_inv_dx));
 
-                    __m256 bot_r = _mm256_fmadd_ps(r11, v_dx, _mm256_mul_ps(r01, v_inv_dx));
-                    __m256 bot_g = _mm256_fmadd_ps(g11, v_dx, _mm256_mul_ps(g01, v_inv_dx));
-                    __m256 bot_b = _mm256_fmadd_ps(b11, v_dx, _mm256_mul_ps(b01, v_inv_dx));
-                    __m256 bot_a = _mm256_fmadd_ps(a11, v_dx, _mm256_mul_ps(a01, v_inv_dx));
+                __m256 bot_pr = _mm256_fmadd_ps(_mm256_mul_ps(r11, a11), v_dx, _mm256_mul_ps(_mm256_mul_ps(r01, a01), v_inv_dx));
+                __m256 bot_pg = _mm256_fmadd_ps(_mm256_mul_ps(g11, a11), v_dx, _mm256_mul_ps(_mm256_mul_ps(g01, a01), v_inv_dx));
+                __m256 bot_pb = _mm256_fmadd_ps(_mm256_mul_ps(b11, a11), v_dx, _mm256_mul_ps(_mm256_mul_ps(b01, a01), v_inv_dx));
+                __m256 bot_a  = _mm256_fmadd_ps(a11, v_dx, _mm256_mul_ps(a01, v_inv_dx));
 
-                    s_r = _mm256_fmadd_ps(bot_r, v_dy, _mm256_mul_ps(top_r, v_inv_dy));
-                    s_g = _mm256_fmadd_ps(bot_g, v_dy, _mm256_mul_ps(top_g, v_inv_dy));
-                    s_b = _mm256_fmadd_ps(bot_b, v_dy, _mm256_mul_ps(top_b, v_inv_dy));
-                    s_a = _mm256_fmadd_ps(bot_a, v_dy, _mm256_mul_ps(top_a, v_inv_dy));
+                __m256 s_pr = _mm256_fmadd_ps(bot_pr, v_dy, _mm256_mul_ps(top_pr, v_inv_dy));
+                __m256 s_pg = _mm256_fmadd_ps(bot_pg, v_dy, _mm256_mul_ps(top_pg, v_inv_dy));
+                __m256 s_pb = _mm256_fmadd_ps(bot_pb, v_dy, _mm256_mul_ps(top_pb, v_inv_dy));
+                s_a = _mm256_fmadd_ps(bot_a, v_dy, _mm256_mul_ps(top_a, v_inv_dy));
+
+                __m256 v_inv_sa_raw = _mm256_div_ps(v_ones, _mm256_max_ps(s_a, v_ones));
+                s_r = _mm256_mul_ps(s_pr, v_inv_sa_raw);
+                s_g = _mm256_mul_ps(s_pg, v_inv_sa_raw);
+                s_b = _mm256_mul_ps(s_pb, v_inv_sa_raw);
                 }
 
                 __m256i v_dst_raw = _mm256_loadu_si256(reinterpret_cast<__m256i*>(destRow + x));
                 __m256 d_r, d_g, d_b, d_a;
                 unpack_colors_avx2(v_dst_raw, d_r, d_g, d_b, d_a);
 
+                // [dsh] 标准 source-over（与旋转快路径同一公式）
                 __m256 v_sa_norm = _mm256_mul_ps(s_a, v_inv255);
+                __m256 v_da_norm = _mm256_mul_ps(d_a, v_inv255);
                 __m256 v_inv_sa = _mm256_sub_ps(v_ones, v_sa_norm);
+                __m256 v_out_a = _mm256_add_ps(v_sa_norm, _mm256_mul_ps(v_da_norm, v_inv_sa));
+                __m256 v_safe_a = _mm256_max_ps(v_out_a, _mm256_set1_ps(0.001f));
+                __m256 v_sa_factor = _mm256_div_ps(v_sa_norm, v_safe_a);
+                __m256 v_da_factor = _mm256_sub_ps(v_ones, v_sa_factor);
 
-                __m256 out_r = _mm256_fmadd_ps(s_r, v_sa_norm, _mm256_mul_ps(d_r, v_inv_sa));
-                __m256 out_g = _mm256_fmadd_ps(s_g, v_sa_norm, _mm256_mul_ps(d_g, v_inv_sa));
-                __m256 out_b = _mm256_fmadd_ps(s_b, v_sa_norm, _mm256_mul_ps(d_b, v_inv_sa));
-                __m256 out_a = _mm256_fmadd_ps(s_a, v_ones, _mm256_mul_ps(d_a, v_inv_sa));
+                __m256 out_r = _mm256_fmadd_ps(s_r, v_sa_factor, _mm256_mul_ps(d_r, v_da_factor));
+                __m256 out_g = _mm256_fmadd_ps(s_g, v_sa_factor, _mm256_mul_ps(d_g, v_da_factor));
+                __m256 out_b = _mm256_fmadd_ps(s_b, v_sa_factor, _mm256_mul_ps(d_b, v_da_factor));
+                __m256 out_a = _mm256_mul_ps(v_out_a, v_255);
 
                 out_r = _mm256_min_ps(out_r, v_255);
                 out_g = _mm256_min_ps(out_g, v_255);
@@ -1463,33 +1475,45 @@ namespace pa2d {
                     __m128 r01, g01, b01, a01; unpack_colors_sse(c01_i, r01, g01, b01, a01);
                     __m128 r11, g11, b11, a11; unpack_colors_sse(c11_i, r11, g11, b11, a11);
 
-                    __m128 top_r = _mm_fmadd_ps(r10, v_dx, _mm_mul_ps(r00, v_inv_dx));
-                    __m128 top_g = _mm_fmadd_ps(g10, v_dx, _mm_mul_ps(g00, v_inv_dx));
-                    __m128 top_b = _mm_fmadd_ps(b10, v_dx, _mm_mul_ps(b00, v_inv_dx));
-                    __m128 top_a = _mm_fmadd_ps(a10, v_dx, _mm_mul_ps(a00, v_inv_dx));
+                // [dsh] 预乘插值（与 AVX / 标量同一公式）
+                __m128 top_pr = _mm_fmadd_ps(_mm_mul_ps(r10, a10), v_dx, _mm_mul_ps(_mm_mul_ps(r00, a00), v_inv_dx));
+                __m128 top_pg = _mm_fmadd_ps(_mm_mul_ps(g10, a10), v_dx, _mm_mul_ps(_mm_mul_ps(g00, a00), v_inv_dx));
+                __m128 top_pb = _mm_fmadd_ps(_mm_mul_ps(b10, a10), v_dx, _mm_mul_ps(_mm_mul_ps(b00, a00), v_inv_dx));
+                __m128 top_a  = _mm_fmadd_ps(a10, v_dx, _mm_mul_ps(a00, v_inv_dx));
 
-                    __m128 bot_r = _mm_fmadd_ps(r11, v_dx, _mm_mul_ps(r01, v_inv_dx));
-                    __m128 bot_g = _mm_fmadd_ps(g11, v_dx, _mm_mul_ps(g01, v_inv_dx));
-                    __m128 bot_b = _mm_fmadd_ps(b11, v_dx, _mm_mul_ps(b01, v_inv_dx));
-                    __m128 bot_a = _mm_fmadd_ps(a11, v_dx, _mm_mul_ps(a01, v_inv_dx));
+                __m128 bot_pr = _mm_fmadd_ps(_mm_mul_ps(r11, a11), v_dx, _mm_mul_ps(_mm_mul_ps(r01, a01), v_inv_dx));
+                __m128 bot_pg = _mm_fmadd_ps(_mm_mul_ps(g11, a11), v_dx, _mm_mul_ps(_mm_mul_ps(g01, a01), v_inv_dx));
+                __m128 bot_pb = _mm_fmadd_ps(_mm_mul_ps(b11, a11), v_dx, _mm_mul_ps(_mm_mul_ps(b01, a01), v_inv_dx));
+                __m128 bot_a  = _mm_fmadd_ps(a11, v_dx, _mm_mul_ps(a01, v_inv_dx));
 
-                    s_r = _mm_fmadd_ps(bot_r, v_dy_sse, _mm_mul_ps(top_r, v_inv_dy_sse));
-                    s_g = _mm_fmadd_ps(bot_g, v_dy_sse, _mm_mul_ps(top_g, v_inv_dy_sse));
-                    s_b = _mm_fmadd_ps(bot_b, v_dy_sse, _mm_mul_ps(top_b, v_inv_dy_sse));
-                    s_a = _mm_fmadd_ps(bot_a, v_dy_sse, _mm_mul_ps(top_a, v_inv_dy_sse));
+                __m128 s_pr = _mm_fmadd_ps(bot_pr, v_dy_sse, _mm_mul_ps(top_pr, v_inv_dy_sse));
+                __m128 s_pg = _mm_fmadd_ps(bot_pg, v_dy_sse, _mm_mul_ps(top_pg, v_inv_dy_sse));
+                __m128 s_pb = _mm_fmadd_ps(bot_pb, v_dy_sse, _mm_mul_ps(top_pb, v_inv_dy_sse));
+                s_a = _mm_fmadd_ps(bot_a, v_dy_sse, _mm_mul_ps(top_a, v_inv_dy_sse));
+
+                __m128 v_inv_sa_raw = _mm_div_ps(v_ones_sse, _mm_max_ps(s_a, v_ones_sse));
+                s_r = _mm_mul_ps(s_pr, v_inv_sa_raw);
+                s_g = _mm_mul_ps(s_pg, v_inv_sa_raw);
+                s_b = _mm_mul_ps(s_pb, v_inv_sa_raw);
                 }
 
                 __m128i v_dst_raw = _mm_loadu_si128(reinterpret_cast<__m128i*>(destRow + x));
                 __m128 d_r, d_g, d_b, d_a;
                 unpack_colors_sse(v_dst_raw, d_r, d_g, d_b, d_a);
 
+                // [dsh] 标准 source-over（与旋转快路径同一公式）
                 __m128 v_sa_norm = _mm_mul_ps(s_a, v_inv255_sse);
+                __m128 v_da_norm = _mm_mul_ps(d_a, v_inv255_sse);
                 __m128 v_inv_sa = _mm_sub_ps(v_ones_sse, v_sa_norm);
+                __m128 v_out_a = _mm_add_ps(v_sa_norm, _mm_mul_ps(v_da_norm, v_inv_sa));
+                __m128 v_safe_a = _mm_max_ps(v_out_a, _mm_set1_ps(0.001f));
+                __m128 v_sa_factor = _mm_div_ps(v_sa_norm, v_safe_a);
+                __m128 v_da_factor = _mm_sub_ps(v_ones_sse, v_sa_factor);
 
-                __m128 out_r = _mm_fmadd_ps(s_r, v_sa_norm, _mm_mul_ps(d_r, v_inv_sa));
-                __m128 out_g = _mm_fmadd_ps(s_g, v_sa_norm, _mm_mul_ps(d_g, v_inv_sa));
-                __m128 out_b = _mm_fmadd_ps(s_b, v_sa_norm, _mm_mul_ps(d_b, v_inv_sa));
-                __m128 out_a = _mm_fmadd_ps(s_a, v_ones_sse, _mm_mul_ps(d_a, v_inv_sa));
+                __m128 out_r = _mm_fmadd_ps(s_r, v_sa_factor, _mm_mul_ps(d_r, v_da_factor));
+                __m128 out_g = _mm_fmadd_ps(s_g, v_sa_factor, _mm_mul_ps(d_g, v_da_factor));
+                __m128 out_b = _mm_fmadd_ps(s_b, v_sa_factor, _mm_mul_ps(d_b, v_da_factor));
+                __m128 out_a = _mm_mul_ps(v_out_a, v_255_sse);
 
                 out_r = _mm_min_ps(out_r, v_255_sse);
                 out_g = _mm_min_ps(out_g, v_255_sse);
@@ -1509,34 +1533,30 @@ namespace pa2d {
                     int sx0 = static_cast<int>(sx);
                     float dx = sx - sx0;
 
-                    const Color& c0 = row0_ptr[sx0]; const Color& c1 = row0_ptr[sx0 + 1];
-                    const Color& c2 = row1_ptr[sx0]; const Color& c3 = row1_ptr[sx0 + 1];
+                const Color& c0 = row0_ptr[sx0]; const Color& c1 = row0_ptr[sx0 + 1];
+                const Color& c2 = row1_ptr[sx0]; const Color& c3 = row1_ptr[sx0 + 1];
 
-                    float w_inv_dx = 1.0f - dx;
-                    float r_top = c0.r * w_inv_dx + c1.r * dx;
-                    float g_top = c0.g * w_inv_dx + c1.g * dx;
-                    float b_top = c0.b * w_inv_dx + c1.b * dx;
-                    float a_top = c0.a * w_inv_dx + c1.a * dx;
+                const float w_inv_dx = 1.0f - dx;
+                const float w_inv_dy = 1.0f - dy;
 
-                    float r_bot = c2.r * w_inv_dx + c3.r * dx;
-                    float g_bot = c2.g * w_inv_dx + c3.g * dx;
-                    float b_bot = c2.b * w_inv_dx + c3.b * dx;
-                    float a_bot = c2.a * w_inv_dx + c3.a * dx;
+                // [dsh] 预乘插值：透明像素的 RGB 不参与平均，避免半透明边缘发暗
+                const Color s = pa2d::utils::bilinearPremul(
+                    c0, c1, c2, c3,
+                    w_inv_dx * w_inv_dy, dx * w_inv_dy, w_inv_dx * dy, dx * dy);
 
-                    float w_inv_dy = 1.0f - dy;
-                    float r = r_top * w_inv_dy + r_bot * dy;
-                    float g = g_top * w_inv_dy + g_bot * dy;
-                    float b = b_top * w_inv_dy + b_bot * dy;
-                    float a = a_top * w_inv_dy + a_bot * dy;
+                // [dsh] 标准 source-over：源的贡献按 sa 计，目标的贡献要再乘 da
+                Color& dstC = destRow[x];
+                const float sa = s.a / 255.0f;
+                const float da = (dstC.a / 255.0f) * (1.0f - sa);
+                const float oa = sa + da;
 
-                    Color& dstC = destRow[x];
-                    float sa = a / 255.0f;
-                    float da = 1.0f - sa;
-
-                    dstC.r = static_cast<uint8_t>(std::min(255.0f, r * sa + dstC.r * da));
-                    dstC.g = static_cast<uint8_t>(std::min(255.0f, g * sa + dstC.g * da));
-                    dstC.b = static_cast<uint8_t>(std::min(255.0f, b * sa + dstC.b * da));
-                    dstC.a = static_cast<uint8_t>(std::min(255.0f, a + dstC.a * da));
+                if (oa > 0.0f) {
+                    const float inv_oa = 1.0f / oa;
+                    dstC.r = static_cast<uint8_t>(std::min(255.0f, (s.r * sa + dstC.r * da) * inv_oa));
+                    dstC.g = static_cast<uint8_t>(std::min(255.0f, (s.g * sa + dstC.g * da) * inv_oa));
+                    dstC.b = static_cast<uint8_t>(std::min(255.0f, (s.b * sa + dstC.b * da) * inv_oa));
+                }
+                dstC.a = static_cast<uint8_t>(std::min(255.0f, oa * 255.0f));
                 }
             }
         }
