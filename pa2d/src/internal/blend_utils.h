@@ -148,6 +148,32 @@ namespace pa2d {
             );
         }
 
+        // ============================================================================
+        // [dsh] 8 位乘法归一化
+        //
+        // 用移位（>>8，即除以 256）会让每次混合少 1/255：opacity=255 只能到 254，
+        // 多层叠加会持续变暗。下面的写法精确计算 a*b/255，且除法被编译器优化成乘加移位，
+        // 与 >>8 开销相同（已用 MSVC /O2 的汇编确认）。
+        // ============================================================================
+        inline uint32_t mul255(uint32_t a, uint32_t b) {
+            return (a * b + 127u) / 255u;
+        }
+
+        namespace simd {
+            // a*b/255 的整数近似（四舍五入），对 0..255 的输入精确
+            inline __m256i mul255_avx2(__m256i a, __m256i b) {
+                __m256i t = _mm256_add_epi32(_mm256_mullo_epi32(a, b), _mm256_set1_epi32(128));
+                t = _mm256_add_epi32(t, _mm256_srli_epi32(t, 8));
+                return _mm256_srli_epi32(t, 8);
+            }
+            inline __m128i mul255_sse(__m128i a, __m128i b) {
+                __m128i t = _mm_add_epi32(_mm_mullo_epi32(a, b), _mm_set1_epi32(128));
+                t = _mm_add_epi32(t, _mm_srli_epi32(t, 8));
+                return _mm_srli_epi32(t, 8);
+            }
+        }
+
+
         inline Color Blend(const Color& src, const Color& dst) {
             // 提取Alpha分量
             unsigned int srcAlpha = src.a;
