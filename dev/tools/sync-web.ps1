@@ -56,6 +56,9 @@ $variants = @(
     @{ Name = 'legacy'; Suffix = '-legacy'; Switch = '-Legacy' }
 )
 
+# 这两个只出默认（simd）变体：对应的页面直接引用 base 名，没有后缀切换。
+$extraDemos = @('kaleidoscope', 'game-loop')
+
 function Write-Step($msg) { Write-Host "`n=== $msg ===" -ForegroundColor Cyan }
 function Write-Ok($msg) { Write-Host "  [ok]   $msg" -ForegroundColor Green }
 function Write-Warn2($msg) { Write-Host "  [warn] $msg" -ForegroundColor Yellow }
@@ -94,25 +97,29 @@ function Invoke-Check {
         ($newest.FullName -replace [regex]::Escape($repo + '\'), ''), $newest.LastWriteTime)
 
     $stale = 0; $missing = 0; $fresh = 0
-    foreach ($d in $demos) {
-        foreach ($v in $variants) {
-            $base = "$d$($v.Suffix)"
-            foreach ($ext in @('js', 'wasm')) {
-                $f = Join-Path $assetDir "$base.$ext"
-                if (-not (Test-Path $f)) {
-                    Write-Err2 ("缺少产物：{0}" -f "$base.$ext"); $missing++
-                }
-                elseif ((Get-Item $f).LastWriteTime -lt $newest.LastWriteTime) {
-                    Write-Warn2 ("过期：{0}  ({1:MM-dd HH:mm} < 源码)" -f "$base.$ext", (Get-Item $f).LastWriteTime)
-                    $stale++
-                }
-                else { $fresh++ }
+
+    # 期望的产物清单：主演示有 3 个变体，额外演示只有 base 名
+    $expected = @()
+    foreach ($d in $demos) { foreach ($v in $variants) { $expected += "$d$($v.Suffix)" } }
+    $expected += $extraDemos
+
+    foreach ($base in $expected) {
+        foreach ($ext in @('js', 'wasm')) {
+            $f = Join-Path $assetDir "$base.$ext"
+            if (-not (Test-Path $f)) {
+                Write-Err2 ("缺少产物：{0}" -f "$base.$ext"); $missing++
             }
+            elseif ((Get-Item $f).LastWriteTime -lt $newest.LastWriteTime) {
+                Write-Warn2 ("过期：{0}  ({1:MM-dd HH:mm} < 源码)" -f "$base.$ext", (Get-Item $f).LastWriteTime)
+                $stale++
+            }
+            else { $fresh++ }
         }
     }
 
+    # 孤儿判断：任何不在期望清单里的产物
     $orphans = @(Get-ChildItem $assetDir -File -Filter '*.wasm' |
-        Where-Object { $_.BaseName -notmatch '^(demo|tour|game|image)(-scalar|-legacy)?$' })
+        Where-Object { $expected -notcontains $_.BaseName })
     foreach ($o in $orphans) {
         Write-Warn2 ("孤儿产物：{0}.wasm -- 站点在用，但仓库里没有对应源码，重建会丢" -f $o.BaseName)
     }
@@ -176,7 +183,25 @@ function Invoke-Build {
             Write-Host ("完成  {0} KB  {1:N1}s" -f $sz, $sw.Elapsed.TotalSeconds) -ForegroundColor Green
         }
     }
-    Write-Ok "已重建 $total 个产物 -> $assetDir"
+
+    # 只出默认变体的额外演示
+    foreach ($d in $extraDemos) {
+        $outJs = Join-Path $assetDir "$d.js"
+        $outWasm = Join-Path $assetDir "$d.wasm"
+        Write-Host ("  [{0}] {1} " -f 'extra', $d) -NoNewline
+        if ($DryRun) { Write-Host '(dry-run)' -ForegroundColor DarkGray; continue }
+        Remove-Item $outJs, $outWasm -Force -ErrorAction SilentlyContinue
+        $sw = [System.Diagnostics.Stopwatch]::StartNew()
+        & $buildScript -Test $d -Out $outJs | Out-Null
+        $sw.Stop()
+        if (-not (Test-Path $outWasm) -or (Get-Item $outWasm).Length -eq 0) {
+            throw "构建 $d 失败（产物未生成）"
+        }
+        $sz = [math]::Round((Get-Item $outWasm).Length / 1KB)
+        Write-Host ("完成  {0} KB  {1:N1}s" -f $sz, $sw.Elapsed.TotalSeconds) -ForegroundColor Green
+    }
+
+    Write-Ok "已重建 $total + $($extraDemos.Count) 个产物 -> $assetDir"
 }
 
 # ================================================================ upload

@@ -127,15 +127,22 @@ return `../assets/build/${id}${suffix}.${ext}`;
 （`web/site/assets/build/` 在 `.gitignore` 里），所以只能做"能否编译"的验证，
 做不了"产物是否最新"的检查。
 
-**② 部署产物里有源码找不到的项**
+**② 孤儿产物（已解决）**
+
+早期 `kaleidoscope.wasm` 与 `game-loop.wasm` 在站点上但仓库里没有源码，
+是首页还是万花筒那版留下的产物。现已补齐：
 
 ```
-site/assets/build/kaleidoscope.wasm   ← 仓库里没有对应源码
-site/assets/build/game-loop.wasm      ← 仓库里没有对应源码
+web/wasm/test/kaleidoscope.cpp   万花筒：镜像花形 + 键盘调参 + 三种混合模式
+web/wasm/test/game-loop.cpp      Loop API 冒烟：连续出帧
 ```
 
-这两个是早期会话留下的产物，源码从未提交。`sync-web.ps1 -Only check`
-会把它们列为"孤儿产物"并警告 —— 重建不会动它们，但也没法重新生成。
+两者只出默认（simd）变体（页面直接引用 base 名，没有后缀切换），
+在 `sync-web.ps1` 里由 `$extraDemos` 单独列出。
+
+> 万花筒原来用 `run.param(i, v)` 这条实时参数通道（wasm 侧 import
+> `pa2d_js_param`），首页换成打砖块后这条通道已经被移除。重写版改用键盘
+> 调参，不再依赖它。
 
 **③ 站点产物不在版本控制里**
 
