@@ -175,8 +175,8 @@ namespace pa2d {
                 // B. Alpha 计算 (SDF -> Alpha)
                 __m256 effectiveFillAlpha = ZERO_256;
                 if (drawFill) {
-                    __m256 t_fill = _mm256_div_ps(_mm256_sub_ps(sdf, ANTIALIAS_RANGE_256), ANTIALIAS_RANGE_256);
-                    __m256 fillAlpha_raw = _mm256_sub_ps(ONE_256, t_fill);
+                    // [dsh] 与 circle 同一约定：alpha = clamp(-sdf / AA)，过渡带位于形状内侧
+                    __m256 fillAlpha_raw = _mm256_div_ps(_mm256_sub_ps(ZERO_256, sdf), ANTIALIAS_RANGE_256);
                     effectiveFillAlpha = _mm256_mul_ps(_mm256_max_ps(ZERO_256, _mm256_min_ps(ONE_256, fillAlpha_raw)), fillA_v);
                 }
 
@@ -243,8 +243,8 @@ namespace pa2d {
                 // B. Alpha 计算 (SDF -> Alpha)
                 __m128 effectiveFillAlpha = ZERO_128;
                 if (drawFill) {
-                    __m128 t_fill = _mm_div_ps(_mm_sub_ps(sdf, ANTIALIAS_RANGE_128), ANTIALIAS_RANGE_128);
-                    __m128 fillAlpha_raw = _mm_sub_ps(ONE_128, t_fill);
+                    // [dsh] 与 circle 同一约定：alpha = clamp(-sdf / AA)，过渡带位于形状内侧
+                    __m128 fillAlpha_raw = _mm_div_ps(_mm_sub_ps(ZERO_128, sdf), ANTIALIAS_RANGE_128);
                     effectiveFillAlpha = _mm_mul_ps(_mm_max_ps(ZERO_128, _mm_min_ps(ONE_128, fillAlpha_raw)), fillA_sse);
                 }
 
@@ -316,8 +316,8 @@ namespace pa2d {
                 // B. Alpha 计算
                 float effectiveFillAlpha = 0.0f;
                 if (drawFill) {
-                    float t_fill = (sdf - antialiasRange) / antialiasRange;
-                    float fillAlpha_raw = 1.0f - t_fill;
+                    // [dsh] 与 circle 同一约定：alpha = clamp(-sdf / AA)，过渡带位于形状内侧
+                    const float fillAlpha_raw = -sdf / antialiasRange;
                     effectiveFillAlpha = std::max(0.0f, std::min(1.0f, fillAlpha_raw)) * finalFillOpacity;
                 }
 
@@ -528,8 +528,8 @@ namespace pa2d {
                 // B. Alpha 计算
                 __m256 effectiveFillAlpha = ZERO_256;
                 if (drawFill) {
-                    __m256 t_fill = _mm256_div_ps(_mm256_sub_ps(sdf, ANTIALIAS_RANGE_256), ANTIALIAS_RANGE_256);
-                    __m256 fillAlpha_raw = _mm256_sub_ps(ONE_256, t_fill);
+                    // [dsh] 与 circle 同一约定：alpha = clamp(-sdf / AA)，过渡带位于形状内侧
+                    __m256 fillAlpha_raw = _mm256_div_ps(_mm256_sub_ps(ZERO_256, sdf), ANTIALIAS_RANGE_256);
                     effectiveFillAlpha = _mm256_mul_ps(_mm256_max_ps(ZERO_256, _mm256_min_ps(ONE_256, fillAlpha_raw)), fillA_v);
                 }
 
@@ -608,8 +608,8 @@ namespace pa2d {
                 // B. Alpha 计算
                 __m128 effectiveFillAlpha = ZERO_128;
                 if (drawFill) {
-                    __m128 t_fill = _mm_div_ps(_mm_sub_ps(sdf, ANTIALIAS_RANGE_128), ANTIALIAS_RANGE_128);
-                    __m128 fillAlpha_raw = _mm_sub_ps(ONE_128, t_fill);
+                    // [dsh] 与 circle 同一约定：alpha = clamp(-sdf / AA)，过渡带位于形状内侧
+                    __m128 fillAlpha_raw = _mm_div_ps(_mm_sub_ps(ZERO_128, sdf), ANTIALIAS_RANGE_128);
                     effectiveFillAlpha = _mm_mul_ps(_mm_max_ps(ZERO_128, _mm_min_ps(ONE_128, fillAlpha_raw)), fillA_sse);
                 }
 
@@ -682,8 +682,8 @@ namespace pa2d {
                 // B. Alpha 计算
                 float effectiveFillAlpha = 0.0f;
                 if (drawFill) {
-                    float t_fill = (sdf - antialiasRange) / antialiasRange;
-                    float fillAlpha_raw = 1.0f - t_fill;
+                    // [dsh] 与 circle 同一约定：alpha = clamp(-sdf / AA)，过渡带位于形状内侧
+                    const float fillAlpha_raw = -sdf / antialiasRange;
                     effectiveFillAlpha = std::max(0.0f, std::min(1.0f, fillAlpha_raw)) * finalFillOpacity;
                 }
 
