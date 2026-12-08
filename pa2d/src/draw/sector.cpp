@@ -254,6 +254,8 @@ namespace pa2d {
             // --- 3. 检查是否在半径范围内 ---
             __m256 dist_sq = _mm256_add_ps(_mm256_mul_ps(dx, dx), _mm256_mul_ps(dy, dy));
             __m256 dist = _mm256_sqrt_ps(dist_sq);
+
+
             __m256 in_radius_range = _mm256_cmp_ps(dist, radius_v, _CMP_LE_OQ);
 
             // 组合掩码：必须在角度和半径内部
@@ -286,7 +288,8 @@ namespace pa2d {
             const __m256 modified_dist_to_edges = dist_to_edges;
 
             // --- 5. 混合 ---
-            return _mm256_blendv_ps(_mm256_set1_ps(1000.0f), modified_dist_to_edges, valid_edge);
+            // [dsh] 用 SDF 的 max 做"与"裁剪（详见 SSE 版注释）
+            return _mm256_max_ps(modified_dist_to_edges, _mm256_sub_ps(dist, radius_v));
         };
 
         // ** 组合描边 SDF (AVX2) **
@@ -435,10 +438,9 @@ namespace pa2d {
             const __m128 modified_dist_to_edges = dist_to_edges;
 
             // --- 5. 混合 ---
-            return _mm_or_ps(
-                _mm_and_ps(modified_dist_to_edges, valid_edge),
-                _mm_andnot_ps(valid_edge, _mm_set1_ps(1000.0f))
-            );
+            // [dsh] 用 SDF 的 max 做"与"裁剪，而不是二值掩码：
+            // 二值掩码在射线末端会硬切，还会切出孤立的碎像素。
+            return _mm_max_ps(modified_dist_to_edges, _mm_sub_ps(dist, radius_sse));
         };
 
         // ** 组合描边 SDF (SSE) **
@@ -524,8 +526,8 @@ namespace pa2d {
             bool in_radius_range = (dist <= radius + EPSILON);
 
             // 组合掩码
-            if (!in_angle_range || !in_radius_range) {
-                return 1000.0f;
+            // [dsh] 与 AVX / SSE 对齐：不再要求点在扇形角内，描边对称压在射线两侧
+            if (!in_radius_range) {
             }
 
             // --- 4. 计算到边缘光线的SDF ---
@@ -543,7 +545,8 @@ namespace pa2d {
             // 两个光线SDF的最小值
             float dist_to_edges = std::min(sdf_start_ray_rot, sdf_end_ray_rot);
 
-            return dist_to_edges;
+            // [dsh] 同上：平滑裁剪到圆盘内
+            return std::max(dist_to_edges, dist - radius);
             };
 
         auto combined_stroke_sdf_scalar = [&](float dx, float dy) -> float {

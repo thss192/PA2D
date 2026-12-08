@@ -129,7 +129,10 @@ namespace pa2d {
                 __m256 fillAlpha_raw = ZERO_256;
                 if (drawFill) {
                     __m256 fillSolid = _mm256_cmp_ps(dist, innerEdge_avx, _CMP_LE_OQ);
-                    __m256 fillAntialias = _mm256_and_ps(_mm256_cmp_ps(dist, innerEdge_avx, _CMP_GT_OQ), _mm256_cmp_ps(dist, radius_avx, _CMP_LE_OQ));
+                // [dsh] 抗锯齿带的上界是 innerEdge + AA（= radius + 0.5），
+                // 原先截止在 radius 会把外侧半个像素的渐变整个裁掉，边缘看起来发硬。
+                const __m256 outerEdge_avx = _mm256_add_ps(radius_avx, HALF_PIXEL_256);
+                __m256 fillAntialias = _mm256_and_ps(_mm256_cmp_ps(dist, innerEdge_avx, _CMP_GT_OQ), _mm256_cmp_ps(dist, outerEdge_avx, _CMP_LE_OQ));
                     fillAlpha_raw = _mm256_blendv_ps(ZERO_256, ONE_256, fillSolid);
                     __m256 t = _mm256_div_ps(_mm256_sub_ps(dist, innerEdge_avx), ANTIALIAS_RANGE_256);
                     __m256 antialiasA = _mm256_sub_ps(ONE_256, t);
@@ -217,7 +220,8 @@ namespace pa2d {
                 __m128 fillAlpha_raw = ZERO_128;
                 if (drawFill) {
                     __m128 fillSolid = _mm_cmple_ps(dist, innerEdge_sse);
-                    __m128 fillAntialias = _mm_and_ps(_mm_cmpgt_ps(dist, innerEdge_sse), _mm_cmple_ps(dist, radius_sse));
+                const __m128 outerEdge_sse = _mm_add_ps(radius_sse, HALF_PIXEL_128);
+                __m128 fillAntialias = _mm_and_ps(_mm_cmpgt_ps(dist, innerEdge_sse), _mm_cmple_ps(dist, outerEdge_sse));
                     fillAlpha_raw = _mm_blendv_ps(ZERO_128, ONE_128, fillSolid);
                     __m128 t = _mm_div_ps(_mm_sub_ps(dist, innerEdge_sse), ANTIALIAS_RANGE_128);
                     __m128 antialiasA = _mm_sub_ps(ONE_128, t);
@@ -302,7 +306,7 @@ namespace pa2d {
                     if (dist <= innerEdge) {
                         fillAlpha_raw = 1.0f;
                     }
-                    else if (dist <= radius) {
+                else if (dist <= radius + 0.5f) {   // [dsh] 上界含外侧半个像素
                         float t = (dist - innerEdge) / antialiasRange;
                         fillAlpha_raw = 1.0f - t;
                     }
