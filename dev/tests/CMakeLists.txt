@@ -17,3 +17,7 @@ target_link_libraries(tests PRIVATE pa2d)
 # sector 诊断台：把各种角度输入逐一画出来并统计像素数
 add_executable(sector_probe "sector_probe.cpp")
 target_link_libraries(sector_probe PRIVATE pa2d)
+
+# triangle 诊断台：统计灰度级数，判断填充有没有抗锯齿
+add_executable(triangle_probe "triangle_probe.cpp")
+target_link_libraries(triangle_probe PRIVATE pa2d)

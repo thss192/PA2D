@@ -217,10 +217,10 @@ namespace pa2d {
                 __m256 effectiveFillAlpha = ZERO_256;
                 if (drawFill) {
                     // Fill Alpha: 使用 sdf
-                    __m256 t_fill = _mm256_div_ps(_mm256_sub_ps(sdf, ANTIALIAS_RANGE_256), ANTIALIAS_RANGE_256);
-                    __m256 fillAlpha_raw = _mm256_sub_ps(ONE_256, t_fill);
+                    // [dsh] 与 circle / rect 同一约定：clamp(-sdf / AA)，不再与 inside_mask 相与
+                    __m256 fillAlpha_raw = _mm256_div_ps(_mm256_sub_ps(ZERO_256, sdf), ANTIALIAS_RANGE_256);
                     __m256 final_fill_alpha = _mm256_mul_ps(_mm256_max_ps(ZERO_256, _mm256_min_ps(ONE_256, fillAlpha_raw)), fillA_v);
-                    effectiveFillAlpha = _mm256_and_ps(final_fill_alpha, inside_mask); // 仅在内部绘制填充
+                    effectiveFillAlpha = final_fill_alpha;
                 }
 
                 __m256 effectiveStrokeAlpha = ZERO_256;
@@ -311,10 +311,10 @@ namespace pa2d {
                 // B. Alpha 计算 (SDF -> Alpha)
                 __m128 effectiveFillAlpha = ZERO_128;
                 if (drawFill) {
-                    __m128 t_fill = _mm_div_ps(_mm_sub_ps(sdf, ANTIALIAS_RANGE_128), ANTIALIAS_RANGE_128);
-                    __m128 fillAlpha_raw = _mm_sub_ps(ONE_128, t_fill);
+                    // [dsh] 与 circle / rect 同一约定：clamp(-sdf / AA)，不再与 inside_mask 相与
+                    __m128 fillAlpha_raw = _mm_div_ps(_mm_sub_ps(ZERO_128, sdf), ANTIALIAS_RANGE_128);
                     __m128 final_fill_alpha = _mm_mul_ps(_mm_max_ps(ZERO_128, _mm_min_ps(ONE_128, fillAlpha_raw)), fillA_sse);
-                    effectiveFillAlpha = _mm_and_ps(final_fill_alpha, inside_mask);
+                    effectiveFillAlpha = final_fill_alpha;
                 }
 
                 __m128 effectiveStrokeAlpha = ZERO_128;
@@ -417,11 +417,10 @@ namespace pa2d {
                 // B. Alpha 计算
                 float effectiveFillAlpha = 0.0f;
                 if (drawFill) {
-                    if (is_inside) {
-                        float t_fill = (sdf - antialiasRange) / antialiasRange;
-                        float fillAlpha_raw = 1.0f - t_fill;
-                        effectiveFillAlpha = std::max(0.0f, std::min(1.0f, fillAlpha_raw)) * finalFillOpacity;
-                    }
+                    // [dsh] 填充 alpha 与 circle / rect 保持同一约定：clamp(-sdf / AA)
+                    // 不再用 is_inside 门控 —— 那会把边界外 0~1 的过渡值清零，导致硬边。
+                    const float fillAlpha_raw = -sdf / antialiasRange;
+                    effectiveFillAlpha = std::max(0.0f, std::min(1.0f, fillAlpha_raw)) * finalFillOpacity;
                 }
 
                 float effectiveStrokeAlpha = 0.0f;
