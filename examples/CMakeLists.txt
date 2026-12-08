@@ -4,9 +4,17 @@
 # 其它平台不编译。这样新增示例时不需要额外维护一份清单。
 #
 # 现状：
-#   simple / pong            用 Loop 写，各平台通用（Linux 端为无窗口模式）
-#   clock_demo               Win32（GetLocalTime）
-#   SyncCanvas / multi_window / file_drop   多窗口与文件拖放，Windows 专属
+#   游戏类（用 Loop 写，各平台通用；共用 palette.h 的配色）
+#     snake     贪吃蛇    —— 网格推进、方向缓冲、固定步长
+#     life      生命游戏  —— 双缓冲、细胞自动机
+#     flappy    像素鸟    —— 重力积分、滚动、圆与矩形碰撞
+#     2048      2048      —— 把二维滑动化简成一维压缩合并
+#     pong      乒乓球    —— 较早的示例，未接入 palette.h
+#   入门：
+#     simple              基本绘图与链式调用
+#   平台专属：
+#     clock_demo          Win32（GetLocalTime）
+#     SyncCanvas / multi_window / file_drop   多窗口与文件拖放，Windows 专属
 
 file(GLOB EXAMPLE_SOURCES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/*.cpp")
 

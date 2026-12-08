@@ -14,6 +14,8 @@
 
 #include <pa2d.h>
 
+#include "palette.h"
+
 #include <algorithm>
 #include <cstdio>
 #include <deque>
@@ -39,17 +41,9 @@ namespace {
     const float TICK_EACH_FOOD = 0.004f;  // 每吃一个加快多少
     const int   SCORE_EACH_FOOD = 10;     // 每吃一个加多少分
 
-    // 配色取自 Catppuccin Mocha。
-    // 三条规矩：绿色只代表"你"，粉色只代表"目标"，灰色只代表"信息"。
-    const unsigned int COL_BG = 0xFF1E1E2E;      // 场地底色
-    const unsigned int COL_HEADER = 0xFF181825;  // 顶部信息栏
-    const unsigned int COL_GRID = 0xFF2A2B3C;    // 网格线（只比底色亮一档，不抢视线）
-    const unsigned int COL_SNAKE = 0xFFA6E3A1;   // 蛇身
-    const unsigned int COL_HEAD = 0xFFC9F0C4;    // 蛇头（比身子亮一档）
-    const unsigned int COL_FOOD = 0xFFF38BA8;    // 食物（画面里唯一的暖色）
-    const unsigned int COL_TEXT = 0xFFCDD6F4;    // 主文字
-    const unsigned int COL_DIM = 0xFF6C7086;     // 次要文字
-    const unsigned int COL_DEAD = 0xFFF38BA8;    // 死亡时的蛇
+
+    // 配色统一放在 examples/palette.h，几个示例共用一套。
+    // 绿色只代表"你"，粉色只代表"目标 / 危险"，灰色只代表"信息"。
 
     // ==================== 2. 游戏状态 ====================
 
@@ -150,19 +144,19 @@ namespace {
     void drawStat(Canvas& canvas, int centerX, const char* value, const char* label,
                   unsigned int valueColor) {
         canvas.textCentered(centerX, 26, value, 20, valueColor, FontStyle::Bold);
-        canvas.textCentered(centerX, 46, label, 11, COL_DIM);
+        canvas.textCentered(centerX, 46, label, 11, pal::dim);
     }
 
     void draw(Canvas& canvas, const Game& g, float time) {
-        canvas.clear(COL_BG);
+        canvas.clear(pal::bg);
 
         // --- 网格：只用来对位，压到几乎看不见 ---
         for (int c = 1; c < COLS; ++c)
             canvas.line((float)cellX(c), (float)HEADER, (float)cellX(c), (float)H,
-                Style().stroke(COL_GRID).width(1));
+                Style().stroke(pal::line).width(1));
         for (int r = 1; r < ROWS; ++r)
             canvas.line(0.0f, (float)cellY(r), (float)W, (float)cellY(r),
-                Style().stroke(COL_GRID).width(1));
+                Style().stroke(pal::line).width(1));
 
         // --- 食物：外圈淡色底盘 + 内圈实心，轻微呼吸 ---
         {
@@ -170,15 +164,15 @@ namespace {
             const float fy = (float)cellY(g.food.second) + CELL * 0.5f;
             const float pulse = 1.0f + 0.06f * std::sin(time * 5.0f);
             canvas.circle(fx, fy, CELL * 0.42f * pulse,
-                Style().fill((COL_FOOD & 0x00FFFFFF) | 0x3C000000));
-            canvas.circle(fx, fy, CELL * 0.30f * pulse, Style().fill(COL_FOOD));
+                Style().fill((pal::target & 0x00FFFFFF) | 0x3C000000));
+            canvas.circle(fx, fy, CELL * 0.30f * pulse, Style().fill(pal::target));
         }
 
         // --- 蛇 ---
         // 画法：把相邻两节的中心用粗线连起来，再在每节中心补一个圆点收口。
         // 这样得到的是一条连续的蛇，而不是一串独立的方块。
-        const unsigned int bodyColor = g.dead ? COL_DEAD : COL_SNAKE;
-        const unsigned int headColor = g.dead ? COL_DEAD : COL_HEAD;
+        const unsigned int bodyColor = g.dead ? pal::target : pal::player;
+        const unsigned int headColor = g.dead ? pal::target : pal::playerLit;
         const float bodyWidth = CELL - 6.0f;
 
         for (size_t i = 0; i + 1 < g.snake.size(); ++i) {
@@ -207,44 +201,44 @@ namespace {
             const float fy = (float)g.dy * 4.0f;
             const float sx = (float)(-g.dy) * 5.0f;
             const float sy = (float)(g.dx) * 5.0f;
-            canvas.circle(hx + fx + sx, hy + fy + sy, 2.6f, Style().fill(COL_HEADER));
-            canvas.circle(hx + fx - sx, hy + fy - sy, 2.6f, Style().fill(COL_HEADER));
+            canvas.circle(hx + fx + sx, hy + fy + sy, 2.6f, Style().fill(pal::surface));
+            canvas.circle(hx + fx - sx, hy + fy - sy, 2.6f, Style().fill(pal::surface));
         }
 
         // --- 顶栏 ---
-        canvas.rect(0.0f, 0.0f, (float)W, (float)HEADER, Style().fill(COL_HEADER));
-        canvas.text(20, 14, "贪吃蛇", 19, COL_TEXT, FontStyle::Bold);
+        canvas.rect(0.0f, 0.0f, (float)W, (float)HEADER, Style().fill(pal::surface));
+        canvas.text(20, 14, "贪吃蛇", 19, pal::text, FontStyle::Bold);
 
         char buf[64];
         std::snprintf(buf, sizeof(buf), "%d ms/格", (int)(g.tick * 1000.0f));
-        canvas.text(20, 38, buf, 11, COL_DIM);
+        canvas.text(20, 38, buf, 11, pal::dim);
 
         std::snprintf(buf, sizeof(buf), "%d", g.score);
-        drawStat(canvas, 596, buf, "分数", COL_HEAD);
+        drawStat(canvas, 596, buf, "分数", pal::playerLit);
 
         std::snprintf(buf, sizeof(buf), "%d", std::max(g.best, g.score));
-        drawStat(canvas, 682, buf, "最高", COL_TEXT);
+        drawStat(canvas, 682, buf, "最高", pal::text);
 
         std::snprintf(buf, sizeof(buf), "%d", (int)g.snake.size());
-        drawStat(canvas, 762, buf, "长度", COL_TEXT);
+        drawStat(canvas, 762, buf, "长度", pal::text);
 
         // --- 暂停 / 结束 ---
         if (g.paused) {
-            canvas.textCentered(W / 2, H / 2, "暂停", 40, COL_TEXT, FontStyle::Bold);
-            canvas.textCentered(W / 2, H / 2 + 40, "按 P 继续", 16, COL_DIM);
+            canvas.textCentered(W / 2, H / 2, "暂停", 40, pal::text, FontStyle::Bold);
+            canvas.textCentered(W / 2, H / 2 + 40, "按 P 继续", 16, pal::dim);
         }
         else if (g.dead) {
             canvas.rect((float)W / 2 - 190, (float)H / 2 - 78, 380, 156,
-                Style().fill(0xE6181825).radius(18).stroke(COL_GRID).width(2));
-            canvas.textCentered(W / 2, H / 2 - 34, "游戏结束", 32, COL_DEAD, FontStyle::Bold);
+                Style().fill(0xE6181825).radius(18).stroke(pal::line).width(2));
+            canvas.textCentered(W / 2, H / 2 - 34, "游戏结束", 32, pal::target, FontStyle::Bold);
 
             std::snprintf(buf, sizeof(buf), "本局 %d 分 · 长度 %d", g.score, (int)g.snake.size());
-            canvas.textCentered(W / 2, H / 2 + 8, buf, 17, COL_TEXT);
-            canvas.textCentered(W / 2, H / 2 + 44, "按空格重开", 15, COL_DIM);
+            canvas.textCentered(W / 2, H / 2 + 8, buf, 17, pal::text);
+            canvas.textCentered(W / 2, H / 2 + 44, "按空格重开", 15, pal::dim);
         }
         else if (time < 5.0f) {
             // 开局提示，几秒后自动消失
-            canvas.textCentered(W / 2, H - 28, "方向键 / WASD 转向    P 暂停", 14, COL_DIM);
+            canvas.textCentered(W / 2, H - 28, "方向键 / WASD 转向    P 暂停", 14, pal::dim);
         }
     }
 
@@ -254,7 +248,7 @@ namespace {
 
 int main() {
     Loop loop(W, H, "Snake · PA2D");
-    Canvas canvas(W, H, COL_BG);
+    Canvas canvas(W, H, pal::bg);
 
     Game g;
     g.reset();
