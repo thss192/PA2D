@@ -33,7 +33,8 @@ namespace {
     const int BOARD_X = (W - BOARD_W) / 2;
     const int BOARD_Y = pal::headerHeight + (H - pal::headerHeight - BOARD_H) / 2;
     const int MINE_COUNT = 20;
-    const float HOLD_FLAG = 0.35f;          // 左键按住超过这么久 = 插旗（移动端没有右键）
+    const float HOLD_FLAG = 0.45f;          // 左键按住超过这么久 = 插旗（移动端没有右键）
+                                            // 比 0.35 稍大：让开「抬手后指针状态还保持一小会儿」
 
     // ==================== 状态 ====================
     struct Cell {

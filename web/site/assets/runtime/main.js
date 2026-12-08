@@ -9,6 +9,10 @@ const OFF_MOUSE = 384;
 // pa2d 的约定（对齐 Win32）：0=左 1=右 2=中
 // 不转换的话「右键」会被当成中键，所有依赖右键的操作（比如扫雷插旗）全部失效。
 const domButton = (b) => (b === 2 ? 1 : b === 1 ? 2 : 0);
+
+// 手指轻点可能在一帧内就完成「按下 + 抬起」，而游戏是按帧轮询 mouseDown() 的，
+// 这一下会完全看不到。所以抬起后延迟一小会儿再清状态，保证至少被采样到一次。
+const TAP_HOLD_MS = 60;
 const OFF_EVENTS = 512;
 const OFF_PIXELS = 16384;
 const MAX_W = 1920, MAX_H = 1080;
@@ -129,27 +133,35 @@ export async function startPlayground({ canvas, status, closeBtn, jsUrl, wasmUrl
     return map[e.key] || 0;
   };
 
-  canvas.addEventListener('mousemove', (e) => {
+  canvas.addEventListener('pointermove', (e) => {
     const [x, y] = toLocal(e);
     Atomics.store(ctrl, 13, x); Atomics.store(ctrl, 14, y); Atomics.store(ctrl, 15, 1);
     pushEvent(2, x, y, -2, 0, 0);
   });
-  canvas.addEventListener('mouseleave', () => {
+  canvas.addEventListener('pointerleave', () => {
     Atomics.store(ctrl, 15, 0);
     pushEvent(2, 0, 0, -3, 0, 0);
   });
-  canvas.addEventListener('mousedown', (e) => {
+  // 统一用 Pointer Events（鼠标 / 触摸 / 触屏笔）。
+  // 手机上点画布不会合成 mousedown，必须自己接触摸。
+  canvas.addEventListener('pointerdown', (e) => {
+    canvas.focus();
     const [x, y] = toLocal(e);
     const b = domButton(e.button);   // 浏览器 0左/1中/2右 -> pa2d 0左/1右/2中
     mouse[b] = 1;
     pushEvent(2, x, y, b, 1, 0);
   });
-  window.addEventListener('mouseup', (e) => {
+  const releasePointer = (e) => {
     const [x, y] = toLocal(e);
     const b = domButton(e.button);
-    mouse[b] = 0;
-    pushEvent(2, x, y, b, 0, 0);
-  });
+    // 轻点可能在一帧内完成按下+抬起，延迟一点再清状态，保证被轮询到
+    setTimeout(() => {
+      mouse[b] = 0;
+      pushEvent(2, x, y, b, 0, 0);
+    }, TAP_HOLD_MS);
+  };
+  window.addEventListener('pointerup', releasePointer);
+  window.addEventListener('pointercancel', releasePointer);
   canvas.addEventListener('wheel', (e) => {
     e.preventDefault();
     const [x, y] = toLocal(e);
@@ -294,19 +306,29 @@ export async function startLegacy({ canvas, status, jsUrl, wasmUrl, assets, onLo
     return map[e.key] || 0;
   };
 
-  canvas.addEventListener('mousemove', (e) => {
+  // 统一用 Pointer Events：鼠标、触摸、触屏笔都走这里。
+  // 只监听 mouse 事件的话，手机上点画布不会产生 mousedown（会被当成滚动手势），
+  // 五子棋、塔防这类靠点击的游戏在移动端就完全点不动。
+  canvas.addEventListener('pointermove', (e) => {
     const [x, y] = toLocal(e);
     send({ type: 'input', kind: 'mouse', x, y, inside: 1 });
   });
-  canvas.addEventListener('mouseleave', () => send({ type: 'input', kind: 'mouse', x: 0, y: 0, inside: 0, button: -3 }));
-  canvas.addEventListener('mousedown', (e) => {
+  canvas.addEventListener('pointerleave', () => send({ type: 'input', kind: 'mouse', x: 0, y: 0, inside: 0, button: -3 }));
+  canvas.addEventListener('pointerdown', (e) => {
+    canvas.focus();
     const [x, y] = toLocal(e);
-      send({ type: 'input', kind: 'mouse', x, y, button: domButton(e.button), down: 1, inside: 1 });
+    send({ type: 'input', kind: 'mouse', x, y, button: domButton(e.button), down: 1, inside: 1 });
   });
-  window.addEventListener('mouseup', (e) => {
+  // pointerup 挂在 window 上：手指滑出画布再松开也要能收到
+  // pointerup 挂在 window 上：手指滑出画布再松开也要能收到
+  const releasePointer = (e) => {
     const [x, y] = toLocal(e);
-      send({ type: 'input', kind: 'mouse', x, y, button: domButton(e.button), down: 0 });
-  });
+    const b = domButton(e.button);
+    // 轻点可能在一帧内完成按下+抬起，延迟一点再清状态，保证被轮询到
+    setTimeout(() => send({ type: 'input', kind: 'mouse', x, y, button: b, down: 0 }), TAP_HOLD_MS);
+  };
+  window.addEventListener('pointerup', releasePointer);
+  window.addEventListener('pointercancel', releasePointer);
   canvas.addEventListener('wheel', (e) => {
     e.preventDefault();
     const [x, y] = toLocal(e);

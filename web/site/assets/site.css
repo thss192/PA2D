@@ -415,3 +415,9 @@ footer { border-top: 1px solid var(--line); padding: 34px 0 46px; color: var(--f
   .game-picker { padding: 8px; gap: 5px; }
   .game-picker .chip { padding: 4px 9px; font-size: 11px; }
 }
+/* 画布要自己接管触摸：不然手机上按下去会被当成滚动/缩放手势，
+   指针事件中途被 cancel，点击就丢了。 */
+#hero-canvas {
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+}
