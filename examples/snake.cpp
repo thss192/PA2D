@@ -52,7 +52,7 @@ namespace {
         int  ndx = 1, ndy = 0;                   // 缓冲方向：下一拍才生效
         Cell food{ 0, 0 };
         int  score = 0, best = 0;
-        int  grow = 0;                           // 待生长的节数
+
         bool dead = false;
         float acc = 0.0f;                        // 距离下一拍的累计时间
         float tick = TICK_0;
@@ -65,7 +65,7 @@ namespace {
             for (int i = 0; i < START_LEN; ++i) body.push_back({ cx - i, cy });
             dx = ndx = 1;
             dy = ndy = 0;
-            grow = 0;
+
             dead = false;
             acc = 0;
             tick = TICK_0;
@@ -105,39 +105,28 @@ namespace {
                 dead = true;
                 return false;
             }
-            // 撞自己：尾巴这一步会让开，除非正在生长
-            if (grow == 0) {
-                const Cell& tail = body.back();
-                if (head == tail) {
-                    // 尾巴马上要离开，这一格是安全的
-                }
-                else if (occupied(head.first, head.second)) {
-                    dead = true;
-                    return false;
-                }
-            }
-            else if (occupied(head.first, head.second)) {
+            // 吃掉食物时尾巴不动（长度 +1）；没吃到时尾巴跟上来（长度不变）。
+            // 自撞判定用这一点：不吃的时候，新头落在「尾巴那一格」是安全的，
+            // 因为尾巴这一步正好会离开。
+            const bool ate = (head == food);
+            if (occupied(head.first, head.second) && !(!ate && head == body.back())) {
                 dead = true;
                 return false;
             }
 
             body.push_front(head);
+            if (!ate) {
+                body.pop_back();
+                return false;
+            }
 
-            const bool ate = (head == food);
-            if (ate) {
-                score += SCORE_PER_FOOD;
-                grow += 1;
-                tick = std::max(TICK_MIN, tick - TICK_STEP);
-                if (!placeFood()) {                  // 填满了，当作通关
-                    dead = true;
-                }
+            // 吃到食物：不弹尾巴，所以长度正好 +1
+            score += SCORE_PER_FOOD;
+            tick = std::max(TICK_MIN, tick - TICK_STEP);
+            if (!placeFood()) {                      // 填满了，当作通关
+                dead = true;
             }
-            else if (grow > 0) {
-                grow -= 1;                           // 用掉一次生长，不切尾巴
-            }
-            else {
-                body.pop_back();                     // 正常前进：尾巴跟上来
-            }
+            return true;
             return ate;
         }
     };
