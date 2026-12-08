@@ -13,7 +13,7 @@
 ## 作者归属
 
 **本目录（`web/`）下的全部代码由 DSH（AI 助手）生成与维护**，项目作者本人未直接编写。
-`wasm/`、`site/`、`server/`、`tools/` 均属此列。阅读或修改时请按「AI 产出」对待。
+`wasm/`、`site/`、`tools/` 均属此列。阅读或修改时请按「AI 产出」对待。
 
 与之相对，`pa2d/`（桌面核心库）由项目作者手写。DSH 对其做过有限改动
 （跨编译器适配、`arc_/edges_` 三态、`blend` 返回值修复等），
@@ -44,9 +44,11 @@ wasm/
   test/              # 渲染冒烟测试、基准、demo、tour
   build.ps1          # 一条命令构建 wasm
 site/                # /new/ 静态站：首页、docs、playground
-server/              # 编译服务与服务端构建脚本
 tools/               # ppm2png（PPM 转 PNG）/ serve.js（本地预览）
 ```
+
+> 游乐场的编译服务（`server.py`、`build_*.sh`、nginx/systemd 配置）
+> 属于部署侧，已移到 [`dev/server/`](../dev/server/)，不放在这里。
 
 ## 构建与验证
 
@@ -104,10 +106,10 @@ build/{demo,tour,image}.js|wasm →  /home/prismarch/new/assets/build/
 site/assets/img/prism.png →  /home/prismarch/new/assets/img/
 site/assets/shots/       →  /home/prismarch/new/assets/shots/      （桌面端真实截图）
 site/assets/downloads/   →  /home/prismarch/new/assets/downloads/  （pa2d.h）
-server/server.py          →  /opt/pa2d-web/server.py       （:8199，systemd pa2d-compile）
-server/check_user.sh      →  /opt/pa2d-web/check_user.sh   （-fsyntax-only 语法预检）
-server/build_core.sh      →  /opt/pa2d-web/                （预编译 libpa2d.a）
-server/build_user.sh      →  /opt/pa2d-web/                （单文件编译 + 链接）
+../dev/server/server.py      →  /opt/pa2d-web/server.py       （:8199，systemd pa2d-compile）
+../dev/server/check_user.sh      →  /opt/pa2d-web/check_user.sh   （-fsyntax-only 语法预检）
+../dev/server/build_core.sh      →  /opt/pa2d-web/                （预编译 libpa2d.a）
+../dev/server/build_user.sh      →  /opt/pa2d-web/                （单文件编译 + 链接）
 ```
 
 nginx（`/etc/nginx/conf.d/prismarch.conf`）：
@@ -265,8 +267,8 @@ systemd (root) → python server.py → setpriv --reuid=65534 → em++（nobody�
 
 ## API 参考迁移（已完成，脚本已移除）
 
-早期用 `tools/migrate-api.js` 把旧站 API 文档迁移成新版结构，
-并借 `server/legacy_banner.py` 在旧页插入提示条。这一步已经做完，
+早期用 `migrate-api.js` 把旧站 API 文档迁移成新版结构，
+并借 `../dev/server/legacy_banner.py` 在旧页插入提示条。这一步已经做完，
 相关脚本不再保留（需要时可在 git 历史里找到）。
 
 ## 首页资源
