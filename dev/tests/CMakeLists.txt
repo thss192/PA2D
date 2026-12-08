@@ -21,3 +21,7 @@ target_link_libraries(sector_probe PRIVATE pa2d)
 # triangle 诊断台：统计灰度级数，判断填充有没有抗锯齿
 add_executable(triangle_probe "triangle_probe.cpp")
 target_link_libraries(triangle_probe PRIVATE pa2d)
+
+# polyline 诊断台：对比 line 与 polyline 的粗细、转角、端点
+add_executable(polyline_probe "polyline_probe.cpp")
+target_link_libraries(polyline_probe PRIVATE pa2d)

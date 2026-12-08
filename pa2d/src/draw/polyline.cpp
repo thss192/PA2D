@@ -22,7 +22,7 @@ namespace pa2d {
 
         // 使用全局常量
         const float antialiasRange = 1.0f;  // 对应 ANTIALIAS_RANGE
-        const float outerEdge = halfWidth + antialiasRange;
+        const float outerEdge = halfWidth + antialiasRange * 0.5f;   // [dsh] 与 line 保持一致
 
         if (outerEdge <= 0.0f) return;
 
@@ -61,13 +61,13 @@ namespace pa2d {
         }
 
         // 预计算 SIMD 常量 - 只保留需要计算的动态变量
-        const __m256 v_halfWidth = _mm256_set1_ps(halfWidth);
+        const __m256 v_outerEdge = _mm256_set1_ps(outerEdge);
         const __m256 srcR_avx = _mm256_set1_ps(color.r * (1.0f / 255.0f));
         const __m256 srcG_avx = _mm256_set1_ps(color.g * (1.0f / 255.0f));
         const __m256 srcB_avx = _mm256_set1_ps(color.b * (1.0f / 255.0f));
         const __m256 srcA_avx = _mm256_set1_ps(colorAlpha_01);
 
-        const __m128 v_halfWidth_sse = _mm_set1_ps(halfWidth);
+        const __m128 v_outerEdge_sse = _mm_set1_ps(outerEdge);
         const __m128 srcR_sse = _mm_set1_ps(color.r * (1.0f / 255.0f));
         const __m128 srcG_sse = _mm_set1_ps(color.g * (1.0f / 255.0f));
         const __m128 srcB_sse = _mm_set1_ps(color.b * (1.0f / 255.0f));
@@ -124,9 +124,9 @@ namespace pa2d {
 
                     // 修正：正确的抗锯齿计算
                     // 核心区域：距离 <= halfWidth，alpha = 1.0
-                    // 抗锯齿区域：halfWidth < 距离 <= halfWidth + antialiasRange，alpha 线性衰减
-                    __m256 innerDist = _mm256_sub_ps(dist, v_halfWidth);
-                    __m256 intensity = _mm256_sub_ps(ONE_256, _mm256_mul_ps(innerDist, _mm256_rcp_ps(ANTIALIAS_RANGE_256)));
+                    // [dsh] 与 line 同一约定：intensity = (outerEdge - dist) / AA
+                    // 过渡带以几何边缘为中心，而不是整体向外偏半个像素。
+                    __m256 intensity = _mm256_mul_ps(_mm256_sub_ps(v_outerEdge, dist), _mm256_rcp_ps(ANTIALIAS_RANGE_256));
                     __m256 segmentAlpha = _mm256_max_ps(ZERO_256, _mm256_min_ps(ONE_256, intensity));
 
                     // 合并alpha：取最大值（避免重叠区域过度变暗）
@@ -189,8 +189,8 @@ namespace pa2d {
                     __m128 dist = _mm_sqrt_ps(distSq);
 
                     // 修正：正确的抗锯齿计算
-                    __m128 innerDist = _mm_sub_ps(dist, v_halfWidth_sse);
-                    __m128 intensity = _mm_sub_ps(ONE_128, _mm_mul_ps(innerDist, _mm_rcp_ps(ANTIALIAS_RANGE_128)));
+                    // [dsh] 与 line 同一约定：intensity = (outerEdge - dist) / AA
+                    __m128 intensity = _mm_mul_ps(_mm_sub_ps(v_outerEdge_sse, dist), _mm_rcp_ps(ANTIALIAS_RANGE_128));
                     __m128 segmentAlpha = _mm_max_ps(ZERO_128, _mm_min_ps(ONE_128, intensity));
 
                     finalAlpha = _mm_max_ps(finalAlpha, segmentAlpha);
@@ -234,11 +234,12 @@ namespace pa2d {
                     const float dy = pt.y - closest.y;
                     const float dist = std::sqrt(dx * dx + dy * dy);
 
-                    if (dist <= halfWidth) {
+                    if (dist <= outerEdge - antialiasRange) {
                         maxAlpha = 1.0f;
                     }
-                    else if (dist <= halfWidth + antialiasRange) {
-                        float intensity = 1.0f - (dist - halfWidth) / antialiasRange;
+                    else if (dist <= outerEdge) {
+                        // [dsh] 与 line 同一约定：过渡带以几何边缘为中心
+                        const float intensity = (outerEdge - dist) / antialiasRange;
                         maxAlpha = std::max(maxAlpha, intensity);
                     }
                 }
