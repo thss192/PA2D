@@ -16,6 +16,7 @@
 
 #include <array>
 #include <chrono>
+#include <cstdint>
 #include <cstdio>
 #include <cstring>
 #include <string>
@@ -48,7 +49,7 @@ namespace pa2d {
 
 @interface PA2DContentView : NSView
 @property (nonatomic, assign) pa2d::LoopState* state;
-@property (nonatomic, assign) CGImageRef frame;
+@property (nonatomic, assign) CGImageRef pa2dFrame;
 @end
 
 @implementation PA2DContentView
@@ -58,14 +59,14 @@ namespace pa2d {
 - (BOOL)isOpaque { return YES; }
 
 - (void)drawRect:(NSRect)dirtyRect {
-    if (!_frame) return;
+    if (!_pa2dFrame) return;
     CGContextRef ctx = [[NSGraphicsContext currentContext] CGContext];
     if (!ctx) return;
     // CGImage 的坐标原点在左下，视图是 flipped，这里显式翻转一次
     CGContextSaveGState(ctx);
     CGContextTranslateCTM(ctx, 0, self.bounds.size.height);
     CGContextScaleCTM(ctx, 1.0, -1.0);
-    CGContextDrawImage(ctx, CGRectMake(0, 0, self.bounds.size.width, self.bounds.size.height), _frame);
+    CGContextDrawImage(ctx, CGRectMake(0, 0, self.bounds.size.width, self.bounds.size.height), _pa2dFrame);
     CGContextRestoreGState(ctx);
 }
 
@@ -250,6 +251,11 @@ namespace pa2d {
 
     Loop::~Loop() {
         @autoreleasepool {
+            // 释放最后一帧的 CGImage（它引用 state.rgba）
+            if (pImpl_->view.pa2dFrame) {
+                CGImageRelease(pImpl_->view.pa2dFrame);
+                pImpl_->view.pa2dFrame = nullptr;
+            }
             if (pImpl_->window) {
                 [pImpl_->window setDelegate:nil];
                 [pImpl_->window close];
@@ -281,11 +287,8 @@ namespace pa2d {
             }
         }
 
-        // 按键边沿：只采样被查询过的键
+        // 按键状态由 keyDown/keyUp 事件直接维护，这里只推进边沿
         pImpl_->state.prevKeys = pImpl_->state.curKeys;
-        for (int vk = 1; vk < 256; ++vk) {
-            if (pImpl_->state.watched[(size_t)vk]) continue;   // 已由事件更新
-        }
 
         if (pImpl_->targetFps > 0) {
             const auto budget = std::chrono::microseconds(1000000 / pImpl_->targetFps);
@@ -313,14 +316,16 @@ namespace pa2d {
         // 尺寸不一致时按左上角裁剪/留白，保证不越界
         const int w = pImpl_->state.width;
         const int h = pImpl_->state.height;
-        pImpl_->state.rgba.assign((size_t)w * h * 4, 0);
-        for (size_t i = 3; i < pImpl_->state.rgba.size(); i += 4) pImpl_->state.rgba[i] = 255;
+
+        // 先在新缓冲里画完，再释放上一帧的 CGImage、再把新缓冲挂上去。
+        // 反过来做会让旧 CGImage 短暂指向已重新分配的内存。
+        std::vector<uint8_t> next((size_t)w * h * 4, 255);
 
         const int copyW = (src.width < w) ? src.width : w;
         const int copyH = (src.height < h) ? src.height : h;
         for (int y = 0; y < copyH; ++y) {
             const Color* line = src.color + (size_t)y * src.width;
-            uint8_t* dst = pImpl_->state.rgba.data() + (size_t)y * w * 4;
+            uint8_t* dst = next.data() + (size_t)y * w * 4;
             for (int x = 0; x < copyW; ++x) {
                 dst[x * 4 + 0] = line[x].r;
                 dst[x * 4 + 1] = line[x].g;
@@ -330,6 +335,13 @@ namespace pa2d {
         }
 
         @autoreleasepool {
+            // 先摘掉上一帧的 CGImage（它引用的是上一帧的缓冲），再换缓冲
+            if (pImpl_->view.pa2dFrame) {
+                CGImageRelease(pImpl_->view.pa2dFrame);
+                pImpl_->view.pa2dFrame = nullptr;
+            }
+            pImpl_->state.rgba = std::move(next);
+
             CGColorSpaceRef cs = CGColorSpaceCreateDeviceRGB();
             CGDataProviderRef provider = CGDataProviderCreateWithData(
                 nullptr, pImpl_->state.rgba.data(), pImpl_->state.rgba.size(), nullptr);
@@ -338,10 +350,7 @@ namespace pa2d {
                 kCGImageAlphaLast | kCGBitmapByteOrderDefault,
                 provider, nullptr, false, kCGRenderingIntentDefault);
 
-            if (img) {
-                if (pImpl_->view.frame) CGImageRelease(pImpl_->view.frame);
-                pImpl_->view.frame = img;
-            }
+            if (img) pImpl_->view.pa2dFrame = img;
             CGDataProviderRelease(provider);
             CGColorSpaceRelease(cs);
 
