@@ -156,6 +156,8 @@ int main() {
         const int X = 528, Y = 80, CW = 250, CH = 400;
         card(board, X, Y, CW, CH, "③ line 与 polyline 同宽", "同样 width 粗细必须相同");
 
+        // 竖直线：统计某一列上有多少像素被着色，即为线宽
+        auto rowThickness = [](const Canvas& c, int col) -> int {
             const Buffer& b = c.getBuffer();
             int n = 0;
             for (int y = 0; y < b.height; ++y) if (coverage(b, col, y) > 0.f) ++n;
