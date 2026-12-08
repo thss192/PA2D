@@ -33,3 +33,7 @@ target_link_libraries(ellipse_probe PRIVATE pa2d)
 # 混合与采样诊断台：A1/A2/A3/A5/A7 的期望值与实测值对照
 add_executable(blend_probe "blend_probe.cpp")
 target_link_libraries(blend_probe PRIVATE pa2d)
+
+# 功能展示板：每个绘图函数各画一格，兼作可视化回归
+add_executable(showcase "showcase.cpp")
+target_link_libraries(showcase PRIVATE pa2d)

@@ -111,6 +111,7 @@ $env:PA2D_SNAPSHOT = "out.ppm"; .\tests.exe
 | `polyline_probe` | 线宽、转角、端点、闭合、重复点 |
 | `ellipse_probe` | 4 参数与 5 参数重载的 50% 覆盖半宽 |
 | `render_smoke` | 纯 Canvas 冒烟（CI 里跑） |
+| `showcase` | 功能展示板：每个绘图函数各一格，兼作可视化回归 |
 
 ### 测量方法
 
