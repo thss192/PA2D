@@ -586,8 +586,8 @@ namespace pa2d {
                 // 填充计算
                 __m256 fill_alpha = ZERO_256;
                 if (drawFill) {
-                    __m256 t = _mm256_div_ps(_mm256_sub_ps(ANTIALIAS_RANGE_256, sdf_fill), ANTIALIAS_RANGE_256);
-                    t = _mm256_max_ps(ZERO_256, _mm256_min_ps(ONE_256, t));
+                    // [dsh] 与 circle / rect 同一约定：alpha = clamp(-sdf / AA)
+                    __m256 t = _mm256_div_ps(_mm256_sub_ps(ZERO_256, sdf_fill), ANTIALIAS_RANGE_256);
                     fill_alpha = _mm256_mul_ps(t, fillA_v);
                 }
 
@@ -672,8 +672,8 @@ namespace pa2d {
                 // 填充计算
                 __m128 fill_alpha = ZERO_128;
                 if (drawFill) {
-                    __m128 t = _mm_div_ps(_mm_sub_ps(ANTIALIAS_RANGE_128, sdf_fill), ANTIALIAS_RANGE_128);
-                    t = _mm_max_ps(ZERO_128, _mm_min_ps(ONE_128, t));
+                    // [dsh] 与 circle / rect 同一约定：alpha = clamp(-sdf / AA)
+                    __m128 t = _mm_div_ps(_mm_sub_ps(ZERO_128, sdf_fill), ANTIALIAS_RANGE_128);
                     fill_alpha = _mm_mul_ps(t, fillA_sse);
                 }
 
@@ -750,8 +750,8 @@ namespace pa2d {
                 // 填充alpha
                 float fill_alpha = 0.0f;
                 if (drawFill) {
-                    float t = (1.0f - sdf_fill) / 1.0f;
-                    t = std::max(0.0f, std::min(1.0f, t));
+                    // [dsh] 与 circle / rect 同一约定：alpha = clamp(-sdf / AA)，过渡带位于形状内侧
+                    float t = -sdf_fill / 1.0f;
                     fill_alpha = t * finalFillOpacity;
                 }
 

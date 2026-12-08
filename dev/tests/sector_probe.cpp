@@ -147,22 +147,59 @@ int main() {
         board.text(x + 230, y + 214, "若拼不满，多为角度边界 AA 或首尾环绕处理有误", 12, DIM);
     }
 
-    // ---------------- 描边测试 ----------------
+    // ---------------- 半径一致性：扇形 vs 圆 vs 矩形 ----------------
     {
         const int x = 580, y = y0 + 3 * (cellH + 14), w = 514, h = 250;
         board.rect((float)x, (float)y, (float)w, (float)h,
             Style().fill(CARD).radius(10).stroke(EDGE));
-        board.text(x + 14, y + 10, "描边：sector(200, 340) 只画轮廓", 14, INK);
-        board.text(x + 14, y + 34, "线宽应处处均匀；粗细不均在边缘处看得出来", 12, DIM);
+        board.text(x + 14, y + 10, "半径一致性：同一半径，圆 / 矩形 / 扇形应一样大", 14, INK);
+        board.text(x + 14, y + 34, "沿 +x 找覆盖率跨过 50% 的位置，并在相邻像素间做插值（亚像素精度）", 12, DIM);
 
-        board.sector(x + 120.0f, y + 140.0f, 80.0f, 200.0f, 340.0f,
-            Style().stroke(0xFF111827).width(6));
-        board.sector(x + 340.0f, y + 140.0f, 80.0f, 0.0f, 90.0f,
-            Style().stroke(0xFF111827).width(6));
-        board.text(x + 60, y + 228, "sector(200,340) 描边", 12, DIM);
-        board.text(x + 300, y + 228, "sector(0,90) 描边", 12, DIM);
+        // 覆盖率 = (255 - r) / 255；返回 50% 穿越点距中心的距离（像素中心 +0.5）
+        auto half50 = [](const Canvas& c, int cx, int cy) -> float {
+            const Buffer& b = c.getBuffer();
+            float prevD = -1.0f, prevC = 1.0f;
+            for (int d = 1; d < b.width; ++d) {
+                const int px = cx + d;
+                if (px >= b.width) break;
+                // 按实际填充色归一化：满覆盖 = 填充色的 R 通道（不是 255）
+                const float full = (float)(255 - 0x11);
+                const float cov = (255 - b.color[(size_t)cy * b.width + px].r) / full;
+                if (cov < 0.5f) {
+                    if (prevD < 0.0f) return (float)d + 0.5f;
+                    const float t = (prevC - 0.5f) / (prevC - cov);
+                    return prevD + t * ((float)d - prevD) + 0.5f;
+                }
+                prevD = (float)d; prevC = cov;
+            }
+            return prevD + 0.5f;
+        };
+
+        const int S = 64;
+        const float R = 24.0f;
+        Canvas cCircle(S, S, 0xFFFFFFFF); cCircle.circle(S*0.5f, S*0.5f, R, Style().fill(0xFF111827));
+        Canvas cRect(S, S, 0xFFFFFFFF);   cRect.rect(S*0.5f-R, S*0.5f-R, R*2, R*2, Style().fill(0xFF111827));
+        Canvas cSector(S, S, 0xFFFFFFFF); cSector.sector(S*0.5f, S*0.5f, R, 0.0f, 360.0f, Style().fill(0xFF111827));
+
+        const float rc = half50(cCircle, S/2, S/2);
+        const float rr = half50(cRect,   S/2, S/2);
+        const float rs = half50(cSector, S/2, S/2);
+
+        board.drawScaled(cCircle, x + 110.0f, y + 120.0f, 2.4f);
+        board.drawScaled(cRect,   x + 260.0f, y + 120.0f, 2.4f);
+        board.drawScaled(cSector, x + 410.0f, y + 120.0f, 2.4f);
+
+        char l1[96];
+        const bool bad = std::abs(rs - rc) > 0.4f;
+        std::snprintf(l1, sizeof(l1), "circle %.2f   rect %.2f   sector %.2f   （半径 %.0f）", rc, rr, rs, R);
+        board.text(x + 14, y + 196, l1, 13, bad ? BAD : OKC);
+        board.text(x + 14, y + 226, bad
+            ? "扇形比圆大：它的抗锯齿过渡带跑到了形状外侧"
+            : "扇形与圆一致：过渡带都位于形状内侧", 12, DIM);
+
+        std::printf("  半径一致性  circle=%.2f  rect=%.2f  sector=%.2f  %s\n",
+                    rc, rr, rs, bad ? "sector 偏大" : "ok");
     }
-
     if (const char* out = std::getenv("PA2D_SNAPSHOT")) {
         const Buffer& b = board.getBuffer();
         FILE* f = std::fopen(out, "wb");
