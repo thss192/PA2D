@@ -580,7 +580,9 @@ namespace pa2d {
                 __m256 dy = _mm256_sub_ps(py_v, cy_v);
 
                 // 计算SDF
-                __m256 sdf_fill = sector_sdf_avx2(dx, dy);
+                // [dsh] 只在需要填充时才算：描边时这条 SDF 完全用不到，
+                // 而它内部有一次 atan2，是描边路径的主要开销之一。
+                __m256 sdf_fill = drawFill ? sector_sdf_avx2(dx, dy) : ZERO_256;
                 __m256 sdf_stroke = combined_stroke_sdf_avx2(dx, dy);
 
                 // 填充计算
@@ -667,7 +669,7 @@ namespace pa2d {
                 __m128 dy = _mm_sub_ps(py_v_sse, cy_sse);
 
                 // 计算SDF
-                __m128 sdf_fill = sector_sdf_sse(dx, dy);
+                __m128 sdf_fill = drawFill ? sector_sdf_sse(dx, dy) : ZERO_128;
                 __m128 sdf_stroke = combined_stroke_sdf_sse(dx, dy);
 
                 // 填充计算
@@ -746,7 +748,7 @@ namespace pa2d {
                 float dy = fy - cy;
 
                 // 计算SDF
-                float sdf_fill = sector_sdf_scalar(dx, dy);
+                float sdf_fill = drawFill ? sector_sdf_scalar(dx, dy) : 0.0f;
                 float sdf_stroke = combined_stroke_sdf_scalar(dx, dy);
 
                 // 填充alpha
