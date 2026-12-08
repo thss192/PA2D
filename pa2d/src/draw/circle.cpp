@@ -66,7 +66,7 @@ namespace pa2d {
         const __m256 centerY_avx = _mm256_set1_ps(centerY);
         const __m256 radius_avx = _mm256_set1_ps(radius);
         const __m256 halfStrokeWidth_avx = _mm256_set1_ps(halfStrokeWidth);
-        const __m256 innerEdge_avx = _mm256_sub_ps(radius_avx, ANTIALIAS_RANGE_256);
+        const __m256 innerEdge_avx = _mm256_sub_ps(radius_avx, HALF_PIXEL_256);
 
         // 填充颜色 AVX 常量 (0-1)
         const __m256 fillR_avx = _mm256_set1_ps(fillColor.r * (1.0f / 255.0f));
@@ -83,7 +83,7 @@ namespace pa2d {
         const __m128 centerY_sse = _mm_set1_ps(centerY);
         const __m128 radius_sse = _mm_set1_ps(radius);
         const __m128 halfStrokeWidth_sse = _mm_set1_ps(halfStrokeWidth);
-        const __m128 innerEdge_sse = _mm_sub_ps(radius_sse, ANTIALIAS_RANGE_128);
+        const __m128 innerEdge_sse = _mm_sub_ps(radius_sse, HALF_PIXEL_128);
 
         const __m128 fillR_sse = _mm_set1_ps(fillColor.r * (1.0f / 255.0f));
         const __m128 fillG_sse = _mm_set1_ps(fillColor.g * (1.0f / 255.0f));
@@ -298,7 +298,7 @@ namespace pa2d {
                 }
                 float fillAlpha_raw = 0.0f;
                 if (drawFill) {
-                    const float innerEdge = radius - antialiasRange;
+                    const float innerEdge = radius - 0.5f;
                     if (dist <= innerEdge) {
                         fillAlpha_raw = 1.0f;
                     }

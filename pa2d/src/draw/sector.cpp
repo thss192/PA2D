@@ -589,7 +589,7 @@ namespace pa2d {
                 __m256 fill_alpha = ZERO_256;
                 if (drawFill) {
                     // [dsh] 与 circle 同一约定：alpha = clamp(-sdf / AA)
-                    __m256 t = _mm256_div_ps(_mm256_sub_ps(ZERO_256, sdf_fill), ANTIALIAS_RANGE_256);
+                    __m256 t = _mm256_div_ps(_mm256_sub_ps(HALF_PIXEL_256, sdf_fill), ANTIALIAS_RANGE_256);
                     t = _mm256_max_ps(ZERO_256, _mm256_min_ps(ONE_256, t));
                     fill_alpha = _mm256_mul_ps(t, fillA_v);
                 }
@@ -676,7 +676,7 @@ namespace pa2d {
                 __m128 fill_alpha = ZERO_128;
                 if (drawFill) {
                     // [dsh] 与 circle 同一约定：alpha = clamp(-sdf / AA)
-                    __m128 t = _mm_div_ps(_mm_sub_ps(ZERO_128, sdf_fill), ANTIALIAS_RANGE_128);
+                    __m128 t = _mm_div_ps(_mm_sub_ps(HALF_PIXEL_128, sdf_fill), ANTIALIAS_RANGE_128);
                     t = _mm_max_ps(ZERO_128, _mm_min_ps(ONE_128, t));
                     fill_alpha = _mm_mul_ps(t, fillA_sse);
                 }
@@ -755,7 +755,7 @@ namespace pa2d {
                 float fill_alpha = 0.0f;
                 if (drawFill) {
                     // [dsh] 与 circle 同一约定：alpha = clamp(-sdf / AA)
-                    float t = -sdf_fill / 1.0f;
+                    float t = (0.5f - sdf_fill) / 1.0f;
                     t = std::max(0.0f, std::min(1.0f, t));
                     fill_alpha = t * finalFillOpacity;
                 }

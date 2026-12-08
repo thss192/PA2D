@@ -218,7 +218,7 @@ namespace pa2d {
                 if (drawFill) {
                     // Fill Alpha: 使用 sdf
                     // [dsh] 与 circle / rect 同一约定：clamp(-sdf / AA)，不再与 inside_mask 相与
-                    __m256 fillAlpha_raw = _mm256_div_ps(_mm256_sub_ps(ZERO_256, sdf), ANTIALIAS_RANGE_256);
+                    __m256 fillAlpha_raw = _mm256_div_ps(_mm256_sub_ps(HALF_PIXEL_256, sdf), ANTIALIAS_RANGE_256);
                     __m256 final_fill_alpha = _mm256_mul_ps(_mm256_max_ps(ZERO_256, _mm256_min_ps(ONE_256, fillAlpha_raw)), fillA_v);
                     effectiveFillAlpha = final_fill_alpha;
                 }
@@ -312,7 +312,7 @@ namespace pa2d {
                 __m128 effectiveFillAlpha = ZERO_128;
                 if (drawFill) {
                     // [dsh] 与 circle / rect 同一约定：clamp(-sdf / AA)，不再与 inside_mask 相与
-                    __m128 fillAlpha_raw = _mm_div_ps(_mm_sub_ps(ZERO_128, sdf), ANTIALIAS_RANGE_128);
+                    __m128 fillAlpha_raw = _mm_div_ps(_mm_sub_ps(HALF_PIXEL_128, sdf), ANTIALIAS_RANGE_128);
                     __m128 final_fill_alpha = _mm_mul_ps(_mm_max_ps(ZERO_128, _mm_min_ps(ONE_128, fillAlpha_raw)), fillA_sse);
                     effectiveFillAlpha = final_fill_alpha;
                 }
@@ -419,7 +419,7 @@ namespace pa2d {
                 if (drawFill) {
                     // [dsh] 填充 alpha 与 circle / rect 保持同一约定：clamp(-sdf / AA)
                     // 不再用 is_inside 门控 —— 那会把边界外 0~1 的过渡值清零，导致硬边。
-                    const float fillAlpha_raw = -sdf / antialiasRange;
+                    const float fillAlpha_raw = (0.5f - sdf) / antialiasRange;
                     effectiveFillAlpha = std::max(0.0f, std::min(1.0f, fillAlpha_raw)) * finalFillOpacity;
                 }
 
