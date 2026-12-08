@@ -21,6 +21,8 @@
 #include <deque>
 #include <utility>
 #include <vector>
+#include <cstdlib>
+#include <cmath>
 
 using namespace pa2d;
 

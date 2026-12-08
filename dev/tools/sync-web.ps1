@@ -49,15 +49,21 @@ $assetDir = Join-Path $siteDir 'assets\build'
 
 # ---------------------------------------------------------------- 演示清单
 # 站点上实际部署的演示；后缀由站点按浏览器能力选择（见 web/UPDATE.md）
-$demos = @('demo', 'tour', 'game', 'image')
+# 站点的演示就是 examples/ 下这批统一风格的小游戏。
+# build.ps1 会先在 web/wasm/test/ 找，找不到就去 examples/ 找。
+$demos = @(
+    'snake', 'life', 'flappy', '2048', 'pong', 'minesweeper',
+    'tictactoe', 'tetris', 'breakout', 'space', 'puzzle15', 'memory',
+    'gomoku', 'maze', 'landing', 'sudoku', 'jump', 'tower'
+)
 $variants = @(
     @{ Name = 'simd';   Suffix = '';        Switch = '' },
     @{ Name = 'scalar'; Suffix = '-scalar'; Switch = '-Scalar' },
     @{ Name = 'legacy'; Suffix = '-legacy'; Switch = '-Legacy' }
 )
 
-# 这两个只出默认（simd）变体：对应的页面直接引用 base 名，没有后缀切换。
-$extraDemos = @('kaleidoscope', 'game-loop')
+# 额外演示：原来的 kaleidoscope / game-loop 已经从站点撤下，不再构建。
+$extraDemos = @()
 
 function Write-Step($msg) { Write-Host "`n=== $msg ===" -ForegroundColor Cyan }
 function Write-Ok($msg) { Write-Host "  [ok]   $msg" -ForegroundColor Green }
@@ -208,6 +214,18 @@ function Invoke-Build {
 function Invoke-Upload {
     Write-Step "上传到 $Server"
 
+    # 代码页要读每个游戏的源码，先据此生成 assets/src/<id>.txt
+    $srcDir = Join-Path $siteDir 'assets\src'
+    New-Item -ItemType Directory -Force $srcDir | Out-Null
+    foreach ($d in $demos) {
+        $from = Join-Path $repo "examples\$d.cpp"
+        if (-not (Test-Path $from)) { Write-Warn2 "缺少源码：examples\$d.cpp"; continue }
+        $txt = [System.IO.File]::ReadAllText($from, [System.Text.Encoding]::UTF8)
+        [System.IO.File]::WriteAllText((Join-Path $srcDir "$d.txt"), $txt,
+            [System.Text.UTF8Encoding]::new($false))
+    }
+    Write-Host ("  已生成 {0} 个源码文本 -> assets/src/" -f $demos.Count)
+
     # 本机通常没有 rsync（Windows 只自带 ssh/scp/tar），统一用 tar 管道：
     #   tar -czf - -C <本地> .  |  ssh <server> "tar -xzf - -C <远端>"
     # pa2d/src 用「先解到 .new，再换名」的方式同步，保证不会出现半个目录。
@@ -217,6 +235,7 @@ function Invoke-Upload {
         @{ Desc = '头文件';    Local = "$repo/pa2d/include"; Remote = "$RemoteCore/pa2d/include";  Swapped = $false },
         @{ Desc = '平台层';    Local = "$web/wasm/platform"; Remote = "$RemoteCore/wasm/platform"; Swapped = $false },
         @{ Desc = 'SIMD 垫片'; Local = "$repo/compat";       Remote = "$RemoteCore/compat";        Swapped = $false }
+        @{ Desc = '示例配色头'; Local = "$repo/examples/palette.h"; Remote = "$RemoteCore/pa2d/include"; Swapped = $false; IsFile = $true }
     )
 
     foreach ($it in $items) {
@@ -225,6 +244,17 @@ function Invoke-Upload {
         Write-Host ("  {0}：{1} -> {2}:{3}" -f $it.Desc, $label, $Server, $it.Remote)
 
         if ($DryRun) { Write-Host '    (dry-run)' -ForegroundColor DarkGray; continue }
+
+        if ($it.IsFile) {
+            # 单个文件：以它所在目录为根打包，只传这一个文件
+            $dir = Split-Path $it.Local -Parent
+            $leaf = Split-Path $it.Local -Leaf
+            $r = "set -e; mkdir -p '$($it.Remote)'; tar -xzf - -C '$($it.Remote)'"
+            $cmdline = "tar -czf - -C `"$dir`" `"$leaf`" | ssh -o BatchMode=yes $Server `"$r`""
+            & cmd /c $cmdline
+            if ($LASTEXITCODE -ne 0) { throw "上传 $($it.Desc) 失败（exit $LASTEXITCODE）" }
+            continue
+        }
 
         if ($it.Swapped) {
             $remote = "set -e; rm -rf '$($it.Remote).new' '$($it.Remote).old'; mkdir -p '$($it.Remote).new'; tar -xzf - -C '$($it.Remote).new'; if [ -d '$($it.Remote)' ]; then mv '$($it.Remote)' '$($it.Remote).old'; fi; mv '$($it.Remote).new' '$($it.Remote)'"

@@ -20,6 +20,7 @@
 #include <cmath>
 #include <cstdio>
 #include <vector>
+#include <cstdlib>
 
 using namespace pa2d;
 

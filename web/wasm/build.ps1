@@ -13,6 +13,16 @@ $ErrorActionPreference = "Continue"
 # Resolve paths from this script: <repo>/web/wasm/build.ps1
 $web  = $PSScriptRoot
 $repo = Split-Path (Split-Path $web -Parent) -Parent
+
+# 演示源码的位置：优先 web/wasm/test/，没有就去仓库的 examples/ 找。
+# 这样 examples 里的小游戏可以直接编成 Web 演示，不用再复制一份源码。
+function Resolve-TestSource([string]$name) {
+    $a = Join-Path $web "test\$name.cpp"
+    if (Test-Path $a) { return $a }
+    $b = Join-Path $repo "examples\$name.cpp"
+    if (Test-Path $b) { return $b }
+    throw "找不到演示源码：$name（试过 web/wasm/test 与 examples）"
+}
 if (-not $Out) { $Out = Join-Path (Join-Path (Split-Path $web -Parent) "build") "$Test.js" }
 
 # Emscripten / SIMDe locations: override via parameter or env var
@@ -38,7 +48,7 @@ $srcs += @(
     "$web\platform\version_web.cpp",
     "$web\platform\web_abi.cpp",
     "$web\platform\loop_web.cpp",
-    "$web\test\$Test.cpp"
+    (Resolve-TestSource $Test)
 )
 
 $flags = @(

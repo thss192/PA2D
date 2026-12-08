@@ -391,3 +391,27 @@ footer { border-top: 1px solid var(--line); padding: 34px 0 46px; color: var(--f
   .grid-3, .metrics { grid-template-columns: 1fr; }
   .hero { padding-top: 46px; }
 }
+
+/* ---------------- 演示选择条（examples 里的小游戏） ---------------- */
+.game-picker {
+  display: flex; flex-wrap: wrap; gap: 6px;
+  padding: 10px 12px 12px;
+  border-top: 1px solid var(--line);
+  background: var(--panel);
+}
+.game-picker .chip {
+  padding: 5px 12px; border-radius: 999px;
+  border: 1px solid var(--line); background: transparent;
+  color: var(--fg-mute); font: 12px/1 var(--mono);
+  cursor: pointer; white-space: nowrap;
+  transition: color .15s, border-color .15s, background .15s;
+}
+.game-picker .chip:hover { color: var(--fg-dim); border-color: var(--line-2); }
+.game-picker .chip.on {
+  color: #07080b; background: var(--cyan);
+  border-color: var(--cyan); font-weight: 700;
+}
+@media (max-width: 640px) {
+  .game-picker { padding: 8px; gap: 5px; }
+  .game-picker .chip { padding: 4px 9px; font-size: 11px; }
+}

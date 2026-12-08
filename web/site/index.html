@@ -56,16 +56,17 @@
         </div>
       </div>
       <div class="stage-foot">
-        <span class="stage-hint" id="stage-hint">点击画面：← → 移动挡板，空格发球</span>
+        <span class="stage-hint" id="stage-hint">正在启动…</span>
         <span class="stage-tools">
           <span class="fps-pill" id="hero-fps">– fps</span>
           <button class="mini primary" id="stage-run" hidden>运行代码</button>
           <button class="mini" id="stage-reset" hidden>恢复示例</button>
           <button class="mini touch" data-key="37" aria-label="左移">←</button>
           <button class="mini touch" data-key="39" aria-label="右移">→</button>
-          <button class="mini touch" data-key="32" aria-label="发球">发球</button>
+          <button class="mini touch" data-key="32" aria-label="发球">确认</button>
         </span>
       </div>
+      <div class="game-picker" id="game-picker"></div>
     </div>
   </div>
 
@@ -279,7 +280,58 @@ int main() {
     return { simd, sab: typeof SharedArrayBuffer !== 'undefined' };
   })();
   if (new URLSearchParams(location.search).has('nosimd')) CAP.simd = false;
-  const gameUrl = (ext) => `./assets/build/game${!CAP.sab ? '-legacy' : CAP.simd ? '' : '-scalar'}.${ext}`;
+  // ---------------- 演示：examples 里的小游戏 ----------------
+  // id 对应 examples/<id>.cpp，构建产物在 assets/build/<id>[-scalar|-legacy].js|wasm
+  const GAMES = [
+    { id: 'snake',       name: '贪吃蛇',     hint: '方向键 / WASD 转向 · P 暂停 · 空格重开' },
+    { id: 'life',        name: '生命游戏',   hint: '空格 暂停 · R 随机 · C 清空 · → 单步' },
+    { id: 'flappy',      name: '像素鸟',     hint: '空格 / 点击 拍翅膀' },
+    { id: '2048',        name: '2048',       hint: '方向键 / WASD 滑动 · R 重开' },
+    { id: 'pong',        name: '乒乓球',     hint: 'W / S 或 ↑ / ↓ 移动挡板 · 空格重开' },
+    { id: 'minesweeper', name: '扫雷',       hint: '左键翻开 · 右键插旗 · R 重开' },
+    { id: 'tictactoe',   name: '井字棋',     hint: '左键落子 · R 重开' },
+    { id: 'tetris',      name: '俄罗斯方块', hint: '← → 移动 · ↑ 旋转 · ↓ 加速 · 空格落底' },
+    { id: 'breakout',    name: '打砖块',     hint: '← → 移动挡板 · 空格发球' },
+    { id: 'space',       name: '太空射击',   hint: '← → 移动 · 空格开火' },
+    { id: 'puzzle15',    name: '数字华容道', hint: '点空格旁边的数字 · R 重开' },
+    { id: 'memory',      name: '记忆翻牌',   hint: '点开两张一样的图案 · R 重开' },
+    { id: 'gomoku',      name: '五子棋',     hint: '左键落子 · R 重开' },
+    { id: 'maze',        name: '迷宫',       hint: '方向键 / WASD 移动 · H 提示 · R 换迷宫' },
+    { id: 'landing',     name: '登月舱',     hint: '空格 点火 · ← → 平移 · R 重来' },
+    { id: 'sudoku',      name: '数独',       hint: '1~9 填数 · S 演示回溯求解 · C 清空' },
+    { id: 'jump',        name: '平台跳跃',   hint: '← → 跑动 · 空格跳' },
+    { id: 'tower',       name: '塔防',       hint: '点圆圈建塔 · R 重来' },
+  ];
+
+  // 变体后缀：旧设备可能没有 WASM SIMD / SharedArrayBuffer
+  const gameUrl = (id, ext) =>
+    `./assets/build/${id}${!CAP.sab ? '-legacy' : CAP.simd ? '' : '-scalar'}.${ext}`;
+
+  // 代码页显示的源码跟着当前游戏走
+  async function loadSource(id) {
+    let text = '';
+    try {
+      const r = await fetch(`./assets/src/${id}.txt`, { cache: 'no-store' });
+      text = await r.text();
+    } catch {
+      text = '// 源码加载失败，请刷新页面';
+    }
+    originalSrc = src = text;
+    editor.value = text;
+    dirty = false;
+  }
+
+  // 切换游戏：停掉上一个、换提示、换源码、重新启动
+  async function launchGame(id) {
+    const g = GAMES.find((x) => x.id === id) || GAMES[0];
+    document.querySelectorAll('#game-picker .chip').forEach((c) => {
+      c.classList.toggle('on', c.dataset.game === g.id);
+    });
+    if (hint) hint.textContent = g.hint;
+    await loadSource(g.id);
+    updateGutter();
+    await launch(gameUrl(g.id, 'js'), gameUrl(g.id, 'wasm'));
+  }
   const start = (opts) => (CAP.sab ? startPlayground : startLegacy)(opts);
 
   const setStatus = (text, kind = 'run') => {
@@ -399,17 +451,21 @@ int main() {
     btn.addEventListener('pointercancel', up);
   });
 
+  // ---------------- 演示选择条 ----------------
+  // 每个游戏的源码以纯文本放在 assets/src/<id>.txt，代码页直接读它。
+  const picker = document.getElementById('game-picker');
+  GAMES.forEach((g) => {
+    const b = document.createElement('button');
+    b.className = 'chip';
+    b.dataset.game = g.id;
+    b.textContent = g.name;
+    b.title = g.hint;
+    b.addEventListener('click', () => { launchGame(g.id).catch(() => {}); });
+    picker.appendChild(b);
+  });
+
   try {
-    const r = await fetch('./assets/game-src.txt', { cache: 'no-store' });
-    originalSrc = await r.text();
-    src = originalSrc;
-  } catch {
-    originalSrc = src = '// 示例源码加载失败，请刷新页面';
-  }
-  editor.value = originalSrc;
-  updateGutter();
-  try {
-    await launch(gameUrl('js'), gameUrl('wasm'));
+    await launchGame(GAMES[0].id);
   } catch (e) {
     setStatus('运行失败', 'err');
     console.error(e);
