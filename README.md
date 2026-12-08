@@ -48,7 +48,7 @@ int main(){
 | --- | --- | --- | --- | --- |
 | **Windows** | `Loop` + 真实窗口 | GDI+ | WIC（PNG / JPEG / GIF / BMP / TIFF） | ✅ 完整 |
 | **Linux** | `Loop`（无窗口，离屏） | FreeType | PNG | ❌ |
-| **macOS** | `Loop`（无窗口，离屏） | FreeType | PNG | ❌ |
+| **macOS** | `Loop` + 真实窗口（Cocoa） | FreeType | PNG | ❌（`Window` 未实现） |
 | **WebAssembly** | `Loop`（页面画布） | Canvas2D | 浏览器解码（需预登记资产） | ❌ |
 
 各平台的差异、已知限制与构建方式，见 [docs/PLATFORMS.md](docs/PLATFORMS.md)。
@@ -143,7 +143,7 @@ Code written against `Loop` + `Canvas` runs on all four platforms. `Window` (men
 | --- | --- | --- | --- | --- |
 | **Windows** | `Loop` + real window | GDI+ | WIC (PNG / JPEG / GIF / BMP / TIFF) | ✅ full |
 | **Linux** | `Loop` (headless) | FreeType | PNG | ❌ |
-| **macOS** | `Loop` (headless) | FreeType | PNG | ❌ |
+| **macOS** | `Loop` + real window (Cocoa) | FreeType | PNG | ❌ (`Window` not implemented) |
 | **WebAssembly** | `Loop` (page canvas) | Canvas2D | Browser-decoded (pre-registered assets) | ❌ |
 
 See [docs/PLATFORMS.md](docs/PLATFORMS.md) for per-platform differences, known limits and build instructions.
