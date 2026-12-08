@@ -196,7 +196,11 @@ namespace pa2d {
 
             __m256 outside_sdf = _mm256_max_ps(circle_sdf, dist_to_edge);
 
-            return _mm256_blendv_ps(outside_sdf, circle_sdf, in_range);
+            // [dsh] 径向边的距离要带符号：范围内为负（内部），范围外为正。
+            // 原先"在角度范围内只返回 circle_sdf"，会让两条直边完全没有抗锯齿。
+            __m256 neg_edge = _mm256_sub_ps(ZERO_256, dist_to_edge);
+            __m256 edge_sdf = _mm256_blendv_ps(dist_to_edge, neg_edge, in_range);
+            return _mm256_max_ps(circle_sdf, edge_sdf);
         };
 
         // ** 弧线 SDF (AVX2) **
@@ -335,10 +339,12 @@ namespace pa2d {
 
             __m128 outside_sdf = _mm_max_ps(circle_sdf, dist_to_edge);
 
-            return _mm_or_ps(
-                _mm_and_ps(circle_sdf, in_range),
-                _mm_andnot_ps(in_range, outside_sdf)
-            );
+            // [dsh] 直接返回"圆 ∩ 楔形"的交集 SDF：角度范围内也要算径向边，
+            // 否则直边没有抗锯齿（原先是与 circle_sdf 做 blendv）。
+            // [dsh] 径向边的距离要带符号：范围内为负（内部），范围外为正
+            __m128 neg_edge = _mm_sub_ps(ZERO_128, dist_to_edge);
+            __m128 edge_sdf = _mm_blendv_ps(dist_to_edge, neg_edge, in_range);
+            return _mm_max_ps(circle_sdf, edge_sdf);
         };
 
         // ** 弧线 SDF (SSE) **
@@ -463,25 +469,19 @@ namespace pa2d {
 
             float angle_from_start = angle - startAngle;
             if (angle_from_start < 0) angle_from_start += 2.0f * GEOMETRY_PI;
+            const bool in_sector = (angle_from_start <= angleDiff);
 
-            bool in_sector = (angle_from_start <= angleDiff);
+            // [dsh] 到最近径向边的距离（≈ dist*θ），范围内取负、范围外取正。
+            // 原先"在范围内只返回 circle_sdf"会让直边完全没有抗锯齿。
+            float dist_angle_to_start = std::abs(angle - startAngle);
+            float dist_angle_to_end = std::abs(angle - actualEndAngle);
+            dist_angle_to_start = std::min(dist_angle_to_start, 2.0f * GEOMETRY_PI - dist_angle_to_start);
+            dist_angle_to_end = std::min(dist_angle_to_end, 2.0f * GEOMETRY_PI - dist_angle_to_end);
+            const float edge_dist = dist * std::min(dist_angle_to_start, dist_angle_to_end);
+            const float edge_sdf = in_sector ? -edge_dist : edge_dist;
 
-            if (in_sector) {
-                return circle_sdf;
-            }
-            else {
-                float dist_angle_to_start = std::abs(angle - startAngle);
-                float dist_angle_to_end = std::abs(angle - actualEndAngle);
-
-                dist_angle_to_start = std::min(dist_angle_to_start, 2.0f * GEOMETRY_PI - dist_angle_to_start);
-                dist_angle_to_end = std::min(dist_angle_to_end, 2.0f * GEOMETRY_PI - dist_angle_to_end);
-
-                float min_angle_dist = std::min(dist_angle_to_start, dist_angle_to_end);
-                float dist_to_edge = dist * min_angle_dist * 0.5f;
-
-                return std::max(circle_sdf, dist_to_edge);
-            }
-            };
+            return std::max(circle_sdf, edge_sdf);
+        };
 
         // ** 标量弧线 SDF **
         auto arc_sdf_scalar = [&](float dx, float dy) -> float {
