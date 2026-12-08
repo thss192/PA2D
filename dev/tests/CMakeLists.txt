@@ -9,11 +9,11 @@ target_link_libraries(render_smoke PRIVATE pa2d)
 add_executable(loop_smoke "loop_smoke.cpp")
 target_link_libraries(loop_smoke PRIVATE pa2d)
 
-# 下面这个是手写的 Window 演示（开窗口 + waitForClose），属桌面专属能力，
-# 非 Windows 平台没有 Window 实现，因此只在 Windows 上构建。
-if(WIN32)
-    add_executable (tests "tests.cpp" )
-    target_link_libraries(tests PRIVATE pa2d)
-else()
-    message(STATUS "跳过 dev/tests/tests.cpp：它使用 Window，仅 Windows 可用")
-endif()
+# 渲染缺陷观察台：用眼睛对比几个已知问题，需要开窗口（Windows / macOS）。
+# 也支持 PA2D_SNAPSHOT=out.ppm 无窗口出图，方便存档。
+add_executable(tests "tests.cpp")
+target_link_libraries(tests PRIVATE pa2d)
+
+# sector 诊断台：把各种角度输入逐一画出来并统计像素数
+add_executable(sector_probe "sector_probe.cpp")
+target_link_libraries(sector_probe PRIVATE pa2d)

@@ -53,26 +53,20 @@ namespace pa2d {
         const float halfEdgeStrokeWidth = edgeStrokeWidth * 0.5f;
         const float EPSILON = GEOMETRY_EPSILON;
 
-        // 角度处理：规范化
-        float startAngle = ((std::fmod(startAngleDeg, 360.0f)) * GEOMETRY_PI / 180.0f);
-        float endAngle = ((std::fmod(endAngleDeg, 360.0f)) * GEOMETRY_PI / 180.0f);
+        // [dsh] 角度处理：跨度由原始角度直接算出，取模只用于把起点归一到 [0, 2π)。
+        // 不能先对端点取模再相减 —— 那样 360 会变成 0，270°→360° 会被算成负跨度。
+        float spanDeg = endAngleDeg - startAngleDeg;
+        if (spanDeg < 0.0f) spanDeg += 360.0f;          // 首尾倒置 → 环绕一圈
+        if (spanDeg >= 360.0f) spanDeg = 360.0f;        // 超过一圈 → 按整圆处理
 
-        // 处理endAngle可能小于startAngle的情况
-        if (endAngleDeg < startAngleDeg) {
-            // 如果结束角度小于开始角度，加上360度
-            endAngle += 2.0f * GEOMETRY_PI;
-        }
+        // 零跨度（首尾相同）什么都不画
+        if (spanDeg <= 0.0f) return;
 
-        // 确保角度范围合理
+        float startAngle = startAngleDeg * GEOMETRY_PI / 180.0f;
         startAngle = std::fmod(startAngle, 2.0f * GEOMETRY_PI);
         if (startAngle < 0.0f) startAngle += 2.0f * GEOMETRY_PI;
 
-        float angleDiff = endAngle - startAngle;
-
-        if (angleDiff > 2.0f * GEOMETRY_PI - EPSILON) {
-            // 如果角度差接近2π，设为完整圆
-            angleDiff = 2.0f * GEOMETRY_PI;
-        }
+        float angleDiff = spanDeg * GEOMETRY_PI / 180.0f;
 
         const bool isFullCircle = (angleDiff >= 2.0f * GEOMETRY_PI - EPSILON);
         if (isFullCircle) {
