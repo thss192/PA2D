@@ -7,6 +7,7 @@
     [switch]$Scalar,
     [switch]$Legacy,
     [switch]$Check,              # 只做语法检查、不链接（本地编译服务的 /api/check）
+    [string]$Cache = "",           # 核心源的对象缓存目录（本地编译服务用）
     [string]$Emxx = "",
     [string]$Simde = ""
 )
@@ -89,12 +90,58 @@ if ($Check) {
 }
 
 
-Write-Host "emcc: $($srcs.Count) sources -> $Out"
 New-Item -ItemType Directory -Force (Split-Path $Out -Parent) | Out-Null
 $log = Join-Path (Split-Path $Out -Parent) "build.log"
-& $emcc @flags @srcs "-o" $Out *> $log
+
+# ---------------------------------------------------------------- 对象缓存
+# 本地编译服务每次只改用户那一个文件，却要重编 34 个核心源 —— 单次 15 秒大多花在这里。
+# 给 -Cache 目录时，核心源先编成 .o 缓存起来，之后每次只编用户代码再链接，约 3 秒。
+# 缓存按「源文件 + 修改时间 + 编译参数」的指纹失效，改了核心代码会自动重建。
+if ($Cache -and $Src) {
+    $objDir = $Cache
+    New-Item -ItemType Directory -Force $objDir | Out-Null
+
+    $core = @($srcs | Select-Object -SkipLast 1)   # 最后一个是用户源码
+    $compileOnly = $flags | Where-Object { $_ -notmatch '^-s' }
+
+    $fp = (($core | ForEach-Object { $_ + "|" + (Get-Item $_).LastWriteTimeUtc.Ticks }) -join ";") +
+          "|" + ($flags -join " ")
+    $sha = [System.Security.Cryptography.SHA256]::Create()
+    $fpHash = [System.BitConverter]::ToString($sha.ComputeHash(
+        [System.Text.Encoding]::UTF8.GetBytes($fp))).Replace("-", "")
+
+    $stampFile = Join-Path $objDir "stamp.txt"
+    $stamp = if (Test-Path $stampFile) { (Get-Content $stampFile -Raw).Trim() } else { "" }
+
+    if ($stamp -ne $fpHash) {
+        Write-Host "编译核心源到对象缓存（首次或核心有改动）…"
+        Remove-Item (Join-Path $objDir "*.o") -Force -ErrorAction SilentlyContinue
+        $i = 0
+        foreach ($s in $core) {
+            $i++
+            $o = Join-Path $objDir (("{0:D3}_" -f $i) + [System.IO.Path]::GetFileNameWithoutExtension($s) + ".o")
+            & $emcc @compileOnly "-c" $s "-o" $o *> $null
+            if ($LASTEXITCODE -ne 0) {
+                Write-Host "核心源编译失败：$s"
+                # 让失败原因可见：重跑一次不过滤输出
+                & $emcc @compileOnly "-c" $s "-o" $o
+                exit 1
+            }
+        }
+        Set-Content -Path $stampFile -Value $fpHash -NoNewline
+    }
+
+    $objs = @(Get-ChildItem $objDir -Filter "*.o" | Sort-Object Name | ForEach-Object FullName)
+    Write-Host "emcc: $($objs.Count) 个缓存对象 + 1 个源文件 -> $Out"
+    & $emcc @flags @objs $testSrc "-o" $Out *> $log
+}
+else {
+    Write-Host "emcc: $($srcs.Count) sources -> $Out"
+    & $emcc @flags @srcs "-o" $Out *> $log
+}
+
 $code = $LASTEXITCODE
-$errs = Get-Content $log | Select-String -Pattern "error:" -Context 0,2 | Select-Object -First 12
+$errs = Get-Content $log -ErrorAction SilentlyContinue | Select-String -Pattern "error:" -Context 0,2 | Select-Object -First 12
 if ($errs) { $errs | ForEach-Object { $_.ToString() } }
 Write-Host "exit=$code  (log: $log)"
 

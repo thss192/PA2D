@@ -24,6 +24,7 @@ const root = path.resolve(process.argv[3] || '.');
 const repo = path.resolve(__dirname, '..', '..');
 const buildScript = path.join(repo, 'dev', 'wasm', 'build.ps1');
 const cacheDir = path.join(os.tmpdir(), 'pa2d-local-build');
+const objCache = path.join(cacheDir, 'obj');   // 核心源的对象缓存：让每次编译从 15 秒降到 2 秒
 fs.mkdirSync(cacheDir, { recursive: true });
 
 const MIME = {
@@ -140,7 +141,7 @@ async function handleCompile(req, res) {
   const srcPath = path.join(cacheDir, hash + '.cpp');
   fs.writeFileSync(srcPath, code, 'utf8');
 
-  const r = await serialize(() => runBuild(['-Src', srcPath, '-Out', outJs, ...modeArgs(mode)]));
+  const r = await serialize(() => runBuild(['-Src', srcPath, '-Out', outJs, '-Cache', objCache, ...modeArgs(mode)]));
 
   if (r.code !== 0 || !fs.existsSync(outJs) || !fs.existsSync(outWasm)) {
     return sendJson(res, 500, {

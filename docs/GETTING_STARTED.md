@@ -97,7 +97,8 @@ powershell -File dev\website\serve.ps1 -Build
 
 **本地也能写代码编译运行**：Playground（<http://127.0.0.1:8099/playground/>）里的
 「运行」会调用本地服务，用同一份 `dev/wasm/build.ps1` 编成 wasm 再跑。
-首次编译约 15 秒（要编 34 个核心源文件），同样的代码再运行会走缓存，几乎立即返回。
+首次编译约 20 秒（把 34 个核心源文件编进对象缓存），之后改代码再运行约 **2 秒**；
+同一份代码重复运行直接命中缓存，几乎立即返回。
 
 需要 Emscripten 在 PATH 里（或用 `EMXX` 环境变量指定 `em++.exe`）。
 没有 Emscripten 时站点仍可访问，18 个预编译游戏照常玩，只是「运行代码」不可用。
