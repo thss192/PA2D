@@ -89,15 +89,18 @@ struct Plant {
     PlantType type;
     int row, col;
     float hp;
-    float timer;     // 向日葵：产阳光倒计时；豌豆：开火倒计时
+    float timer;         // 向日葵：产阳光倒计时；豌豆：开火倒计时
+    float born = 0.0f;   // 种下后经过的时间，用于「从土里弹出来」的动画
 };
 
 struct Zombie {
-    float x;         // 世界坐标（像素），往左走
+    float x;             // 世界坐标（像素），往左走
     int row;
     float hp;
-    float eatTimer;  // 用于把「持续伤害」切成小段
-    float phase = 0.0f;   // 行走动画的相位，每只僵尸错开一点看起来才不整齐
+    float eatTimer;      // 用于把「持续伤害」切成小段
+    float phase = 0.0f;  // 行走相位，每只僵尸错开，走起来不整齐
+    float flash = 0.0f;  // 受击闪白，被打中时置 0.12
+    float dying = 0.0f;  // 死亡动画剩余时间，>0 表示正在倒下
 };
 
 struct Pea {
@@ -111,12 +114,19 @@ struct Sun {
     bool falling;
 };
 
+// 收集阳光时，阳光会飞向顶部的计数：一个纯视觉的特效实体
+struct FlySun {
+    float x, y;        // 当前坐标
+    float t;           // 0 → 1 的进度
+};
+
 struct Game {
     Plant grid[ROWS][COLS];      // 空格子用 type 无效值表示
     bool occupied[ROWS][COLS] = {};
     std::vector<Zombie> zombies;
     std::vector<Pea> peas;
     std::vector<Sun> suns;
+    std::vector<FlySun> flySuns;
 
     int sun = 150;               // 初始阳光，够种一株向日葵 + 一个射手
     int selected = -1;           // 当前选中的植物卡片
@@ -137,6 +147,7 @@ struct Game {
         zombies.clear();
         peas.clear();
         suns.clear();
+        flySuns.clear();
         sun = 150;
         selected = -1;
         for (int i = 0; i < (int)PlantType::COUNT; ++i) cardCd[i] = 0.0f;
@@ -247,6 +258,7 @@ void updatePeas(Game& g, float dt) {
         }
         if (hit) {
             hit->hp -= (float)PEA_DAMAGE;
+            hit->flash = 0.12f;                 // 受击闪白
             g.peas.erase(g.peas.begin() + i);
             continue;
         }
@@ -259,8 +271,14 @@ void updateZombies(Game& g, float dt) {
     for (size_t i = 0; i < g.zombies.size();) {
         Zombie& z = g.zombies[i];
 
-        if (z.hp <= 0.0f) { g.killed++; g.zombies.erase(g.zombies.begin() + i); continue; }
-
+        // 血量归零：先播 0.45 秒倒下动画，播完才真正移除
+        if (z.hp <= 0.0f) {
+            if (z.dying <= 0.0f) { z.dying = 0.45f; g.killed++; }
+            z.dying -= dt;
+            if (z.dying <= 0.0f) g.zombies.erase(g.zombies.begin() + i);
+            else ++i;
+            continue;
+        }
         // 身前那一格有植物就停下来啃
         int col = zombieCol(z.x - 12.0f);
         bool eating = false;
@@ -268,10 +286,10 @@ void updateZombies(Game& g, float dt) {
             Plant& p = g.grid[z.row][col];
             p.hp -= ZOMBIE_EAT_DPS * dt;
             eating = true;
-            if (p.hp <= 0.0f) g.occupied[z.row][col] = false;
         }
         if (!eating) z.x -= ZOMBIE_SPEED * dt;
         z.phase += dt;                       // 行走动画的相位
+        if (z.flash > 0.0f) z.flash -= dt;   // 受击闪白衰减
 
         // 走进屋子：输
         if (z.x < LAWN_X - 10.0f) { g.lost = true; g.shake = 1.0f; }
@@ -303,6 +321,9 @@ void handleClick(Game& g, int mx, int my) {
         const float dy = (float)my - s.y;
         if (dx * dx + dy * dy <= 26.0f * 26.0f) {
             g.sun += SUN_VALUE;
+            // 视觉特效：阳光飞向顶部计数
+            FlySun f; f.x = s.x; f.y = s.y; f.t = 0.0f;
+            g.flySuns.push_back(f);
             g.suns.erase(g.suns.begin() + i);
             return;
         }
@@ -322,6 +343,7 @@ void handleClick(Game& g, int mx, int my) {
                 p.col = col;
                 p.hp = (float)info.hp;
                 p.timer = (t == PlantType::Sunflower) ? 5.0f : 0.6f;
+                p.born = 0.0f;
                 g.grid[row][col] = p;
                 g.occupied[row][col] = true;
                 g.sun -= info.cost;
@@ -362,6 +384,18 @@ void update(Game& g, float dt, const Input& in) {
     updatePeas(g, dt);
     updateZombies(g, dt);
     updateWave(g, dt);
+
+    // 种植动画计时
+    for (int r = 0; r < ROWS; ++r)
+        for (int c = 0; c < COLS; ++c)
+            if (g.occupied[r][c]) g.grid[r][c].born += dt;
+
+    // 阳光飞向 HUD：0.55 秒走完
+    for (size_t i = 0; i < g.flySuns.size();) {
+        g.flySuns[i].t += dt / 0.55f;
+        if (g.flySuns[i].t >= 1.0f) g.flySuns.erase(g.flySuns.begin() + i);
+        else ++i;
+    }
     if (g.shake > 0.0f) g.shake = std::max(0.0f, g.shake - dt * 2.0f);
 
     g.sunTimer -= dt;
@@ -427,10 +461,21 @@ void softSphere(Canvas& canvas, float cx, float cy, float r, const Color& base, 
     }
 }
 
-// 萌眼：大黑瞳 + 大白高光 + 小白高光
-void cuteEyes(Canvas& canvas, float cx, float cy, float gap, float r) {
+// 眨眼：每 period 秒眨一次，闭眼只持续 0.11 秒。
+// phase 让不同个体的节奏错开，不然一片植物会同时眨眼。
+bool blinking(float t, float phase, float period = 3.6f) {
+    const float x = std::fmod(t + phase, period);
+    return x < 0.11f;
+}
+
+// 萌眼：大黑瞳 + 大白高光 + 小白高光；闭眼时画成一条扁椭圆
+void cuteEyes(Canvas& canvas, float cx, float cy, float gap, float r, bool blink) {
     for (int s = -1; s <= 1; s += 2) {
         const float ex = cx + s * gap;
+        if (blink) {
+            canvas.ellipse(ex, cy, r * 2.1f, r * 0.8f, Style().fill(rgb(48, 38, 34)));
+            continue;
+        }
         canvas.circle(ex, cy, r, Style().fill(rgb(48, 38, 34)));
         canvas.circle(ex - r * 0.30f, cy - r * 0.35f, r * 0.42f, Style().fill(rgb(255, 255, 255)));
         canvas.circle(ex + r * 0.28f, cy + r * 0.28f, r * 0.20f, Style().fill(rgb(255, 255, 255, 210)));
@@ -499,7 +544,7 @@ void drawSunflower(Canvas& canvas, float cx, float cy, float t) {
     canvas.ellipse(cx - 4.0f, fy - 6.0f, 16.0f, 11.0f, Style().fill(lift(face, 0.20f)));
 
     // 五官：眼距拉开、眼睛大，这是萌感的主要来源
-    cuteEyes(canvas, cx, fy - 2.0f, 6.2f, 3.9f);
+    cuteEyes(canvas, cx, fy - 2.0f, 6.2f, 3.9f, blinking(t, cx * 0.013f));
     blush(canvas, cx, fy + 4.5f, 10.5f, 5.0f, 3.2f);
     smile(canvas, cx, fy + 7.0f, 4.5f, 1.6f);
 }
@@ -536,7 +581,7 @@ void drawPeashooter(Canvas& canvas, float cx, float cy, float t, float recoil) {
     softSphere(canvas, cx, hy, headR, body, edge);
 
     // 五官
-    cuteEyes(canvas, cx + 1.0f, hy - 3.0f, 6.6f, 4.4f);
+    cuteEyes(canvas, cx + 1.0f, hy - 3.0f, 6.6f, 4.4f, blinking(t, cx * 0.017f));
     blush(canvas, cx, hy + 5.0f, 12.0f, 5.2f, 3.0f);
 
     // 投射：开火时炮口有一下亮光
@@ -546,7 +591,7 @@ void drawPeashooter(Canvas& canvas, float cx, float cy, float t, float recoil) {
 }
 
 // 坚果墙（萌版）：奶油色、大眼、腮红；受伤后裂开
-void drawWallnut(Canvas& canvas, float cx, float cy, float hpRatio) {
+void drawWallnut(Canvas& canvas, float cx, float cy, float hpRatio, float t) {
     const Color body = rgb(234, 190, 132);
     const Color edge = rgb(168, 116, 66);
 
@@ -571,13 +616,13 @@ void drawWallnut(Canvas& canvas, float cx, float cy, float hpRatio) {
     }
 
     // 五官
-    cuteEyes(canvas, cx, cy - 4.0f, 7.0f, 4.6f);
+    cuteEyes(canvas, cx, cy - 2.0f, 7.0f, 4.6f, blinking(t, cx * 0.011f));
     blush(canvas, cx, cy + 4.0f, 12.5f, 5.4f, 3.2f);
     smile(canvas, cx, cy + 8.0f, 5.0f, 1.8f);
 }
 
 // 僵尸（萌版）：大头、小身体、短粗四肢、呆毛。不吓人，但一眼是僵尸。
-void drawZombie(Canvas& canvas, const Zombie& z) {
+void drawZombie(Canvas& canvas, const Zombie& z, float cy) {
     const Color skin   = rgb(178, 208, 168);
     const Color skinD  = rgb(132, 168, 124);
     const Color shirt  = rgb(120, 132, 168);
@@ -586,7 +631,6 @@ void drawZombie(Canvas& canvas, const Zombie& z) {
     const Color hair   = rgb(96, 82, 68);
 
     const float cx = z.x;
-    const float cy = cellCY(z.row);
 
     // 行走相位
     const float ph = z.phase * 5.0f;
@@ -621,9 +665,9 @@ void drawZombie(Canvas& canvas, const Zombie& z) {
     // 短手：前伸，圆头
     for (int i = 0; i < 2; ++i) {
         const float sy2 = bodyTop + 6.0f + i * 8.0f;
-        const float ex = cx + 20.0f;
-        canvas.line(cx + 9.0f, sy2, ex, sy2 - 2.0f, Style().stroke(skin).width(6.5f));
-        canvas.circle(ex + 3.5f, sy2 - 2.0f, 4.6f,
+        const float ex = cx - 20.0f;   // 僵尸往左走，手臂朝左前伸
+        canvas.line(cx - 9.0f, sy2, ex, sy2 - 2.0f, Style().stroke(skin).width(6.5f));
+        canvas.circle(ex - 3.5f, sy2 - 2.0f, 4.6f,
                       Style().fill(lift(skin, 0.10f)).stroke(skinD).width(1.2f));
     }
 
@@ -638,7 +682,7 @@ void drawZombie(Canvas& canvas, const Zombie& z) {
     }
 
     // 五官：大眼 + 腮红 + 小嘴（露出一颗牙）
-    cuteEyes(canvas, cx, headY - 1.0f, 6.0f, 4.2f);
+    cuteEyes(canvas, cx, headY - 1.0f, 6.0f, 4.2f, blinking(z.phase * 6.0f, cx * 0.019f));
     blush(canvas, cx, headY + 5.5f, 9.5f, 4.6f, 2.8f);
     canvas.rect(cx, headY + 9.0f, 9.0f, 4.0f, 0.0f,
                 Style().fill(rgb(58, 42, 40)).radius(2.0f));
@@ -662,13 +706,29 @@ void drawSunToken(Canvas& canvas, float x, float y, float t) {
     canvas.circle(x - r * 0.3f, y - r * 0.34f, r * 0.30f, Style().fill(rgb(255, 255, 250)));
 }
 
-void drawLawn(Canvas& canvas) {
+// 草地：两层绿 + 每格几片草叶。
+// 草叶的位置用「格子坐标」散列出来，而不是随机数 —— 否则每帧都在跳，像电视雪花。
+// 草叶还有一点随风摆动，是整块画面里最便宜的生气。
+void drawLawn(Canvas& canvas, float t) {
     for (int r = 0; r < ROWS; ++r) {
         for (int c = 0; c < COLS; ++c) {
-            // 深浅相间，一眼看出格子边界；不用描边，省得画面碎
-            uint32_t fill = ((r + c) & 1) ? pal::surface : pal::line;
-            canvas.rect((float)(LAWN_X + c * CELL), (float)(LAWN_Y + r * CELL),
-                        (float)CELL, (float)CELL, Style().fill(fill));
+            const float x0 = (float)(LAWN_X + c * CELL);
+            const float y0 = (float)(LAWN_Y + r * CELL);
+            const bool alt = ((r + c) & 1) != 0;
+            canvas.rect(x0, y0, (float)CELL, (float)CELL,
+                        Style().fill(alt ? rgb(62, 104, 54) : rgb(54, 94, 48)));
+
+            unsigned h = (unsigned)(r * 73856093) ^ (unsigned)(c * 19349663);
+            for (int i = 0; i < 9; ++i) {
+                h = h * 1664525u + 1013904223u;
+                const float bx = x0 + 5.0f + (float)((h >> 8) % (unsigned)(CELL - 10));
+                h = h * 1664525u + 1013904223u;
+                const float by = y0 + 7.0f + (float)((h >> 8) % (unsigned)(CELL - 12));
+                const float len = 3.0f + (float)((h >> 16) % 3u);
+                const float sway = std::sin(t * 1.25f + bx * 0.05f + by * 0.031f) * 1.3f;
+                canvas.line(bx, by, bx + sway, by - len,
+                            Style().stroke(alt ? rgb(80, 128, 64) : rgb(72, 118, 58)).width(1.7f));
+            }
         }
     }
 }
@@ -735,7 +795,7 @@ void draw(Canvas& canvas, const Game& g, float t) {
                   ZOMBIE_WAVES * ZOMBIE_PER_WAVE);
     canvas.text(586, 20, waveText, 15, pal::dim);
 
-    drawLawn(canvas);
+    drawLawn(canvas, t);
     drawCards(canvas, g);
 
     // 植物：按格子顺序画，后面的自然压住前面的
@@ -745,16 +805,27 @@ void draw(Canvas& canvas, const Game& g, float t) {
             const Plant& p = g.grid[r][c];
             const float cx = cellCX(c), cy = cellCY(r);
 
+            // 种植动画：0.35 秒内从土里升起，带一圈扩散的土花
+            const float born = (p.born < 0.35f) ? p.born / 0.35f : 1.0f;
+            const float ease = 1.0f - (1.0f - born) * (1.0f - born);
+            const float rise = (1.0f - ease) * 16.0f;
+            if (born < 1.0f) {
+                const float k = 1.0f - born;
+                canvas.ellipse(cx, cy + 22.0f, 30.0f + k * 26.0f, 9.0f + k * 7.0f,
+                               Style().fill(rgb(120, 96, 60, (int)(120 * k))));
+            }
+            const float py = cy + rise;
+
             if (p.type == PlantType::Sunflower) {
-                drawSunflower(canvas, cx, cy, t);
+                drawSunflower(canvas, cx, py, t);
             } else if (p.type == PlantType::Peashooter) {
                 // 开火后 0.15 秒内算后坐
                 const float recoil = (p.timer > SHOOT_EVERY - 0.15f) ? 1.0f
                                    : (p.timer > SHOOT_EVERY - 0.30f) ? 0.5f : 0.0f;
-                drawPeashooter(canvas, cx, cy, t, recoil);
+                drawPeashooter(canvas, cx, py, t, recoil);
             } else {
                 const float ratio = p.hp / (float)PLANTS[(int)p.type].hp;
-                drawWallnut(canvas, cx, cy, ratio);
+                drawWallnut(canvas, cx, py, ratio, t);
             }
 
             if (p.hp < (float)PLANTS[(int)p.type].hp) {
@@ -772,7 +843,36 @@ void draw(Canvas& canvas, const Game& g, float t) {
         canvas.circle(p.x - 1.5f, py - 2.0f, 2.5f, Style().fill(rgb(210, 245, 190, 255)));
     }
 
-    for (const Zombie& z : g.zombies) drawZombie(canvas, z);
+    // 僵尸：受击闪白；死亡时整体下沉并淡出
+    for (const Zombie& z : g.zombies) {
+        const float zy = cellCY(z.row);
+        if (z.dying > 0.0f) {
+            // 画到临时画布再按 alpha 混合，才有真正的整体淡出
+            const float k = 1.0f - z.dying / 0.45f;
+            static Canvas tmp(80, 110, rgb(0, 0, 0, 0));
+            tmp.clear(rgb(0, 0, 0, 0));
+            // 关键：临时画布以 (40,55) 为中心，坐标也要搬过去，否则画在画布外
+            Zombie zz = z; zz.dying = 0.0f; zz.flash = 0.0f; zz.x = 40.0f;
+            drawZombie(tmp, zz, 55.0f + k * 12.0f);
+            canvas.blend(tmp, (int)(z.x - 40.0f), (int)(zy - 55.0f), (int)(255.0f * (1.0f - k)));
+        } else {
+            drawZombie(canvas, z, zy);
+            if (z.flash > 0.0f) {
+                const int a = (int)(z.flash / 0.12f * 140.0f);
+                canvas.circle(z.x, zy - 20.0f, 22.0f, Style().fill(rgb(255, 255, 255, a)));
+            }
+        }
+    }
+
+    // 收集特效：阳光飞向顶部计数，边飞边缩小
+    for (const FlySun& f : g.flySuns) {
+        const float k = f.t;
+        const float fx = f.x + (430.0f - f.x) * k;
+        const float fy = f.y + (27.0f - f.y) * k;
+        const float s = 1.0f - 0.55f * k;
+        canvas.circle(fx, fy, 14.0f * s, Style().fill(rgb(255, 226, 132, (int)(220 * (1.0f - k * 0.5f)))));
+        canvas.circle(fx - 2.0f * s, fy - 2.0f * s, 7.0f * s, Style().fill(rgb(255, 250, 210)));
+    }
 
     for (const Sun& s : g.suns) drawSunToken(canvas, s.x, s.y, t);
 
