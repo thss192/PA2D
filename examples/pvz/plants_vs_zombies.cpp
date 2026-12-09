@@ -1106,6 +1106,137 @@ void drawHelp(Canvas& canvas) {
 
 // 游戏中顶部的纸质种子卡槽
 // 顶部：天空 + 白栅栏（原版草坪上方那道）
+// ==================== 静态背景（烘一次，每帧只 blit） ====================
+//
+// 原版的草地是「画出来的」：密到发毛的草叶、深浅斑块、零星小花。
+// 每帧重画几千笔显然不划算 —— 但背景本来就不动。
+//
+// 所以：启动时把天空、栅栏、泥土、砖路、草地全画进一张 Canvas，
+// 之后每帧只做一次 blit（一次整块拷贝）。这样背景可以画得多细都行，
+// 运行时成本和一张图一样。
+
+// 一小片草：几根长短不一的草叶，方向略有偏差
+void tuft(Canvas& canvas, float x, float y, uint32_t seed, int blades, const Color& c) {
+    unsigned h = seed;
+    for (int i = 0; i < blades; ++i) {
+        h = h * 1664525u + 1013904223u;
+        const float bx = x + (float)((h >> 8) % 22u) - 11.0f;
+        h = h * 1664525u + 1013904223u;
+        const float by = y + (float)((h >> 8) % 14u) - 7.0f;
+        h = h * 1664525u + 1013904223u;
+        const float len = 4.0f + (float)((h >> 8) % 5u);
+        const float lean = (float)((h >> 16) % 7u) - 3.0f;
+        canvas.line(bx, by, bx + lean * 0.6f, by - len, Style().stroke(c).width(1.4f));
+    }
+}
+
+// 把整个不动的场景画进 bg
+void buildBackground(Canvas& bg) {
+    // ---- 天空 ----
+    bg.clear(rgb(146, 202, 238));
+    bg.rect(0, 0, (float)W, 40.0f, Style().fill(rgb(132, 192, 234)));
+
+    // ---- 白栅栏 ----
+    for (int i = 0; i < 28; ++i) {
+        const float x = 2.0f + i * 29.5f;
+        bg.polygon({ Point(x, 96.0f), Point(x, 32.0f), Point(x + 9.0f, 22.0f),
+                     Point(x + 17.0f, 32.0f), Point(x + 17.0f, 96.0f) },
+                   Style().fill(rgb(242, 240, 230)));
+        // 每块板的右侧暗边 + 板后阴影
+        bg.line(x + 17.0f, 96.0f, x + 17.0f, 22.0f, Style().stroke(rgb(200, 198, 186)).width(1.6f));
+        bg.rect(x + 20.0f, 58.0f, 5.0f, 78.0f, 0.0f, Style().fill(rgb(150, 200, 232)));
+    }
+    bg.rect(W / 2.0f, 54.0f, (float)W, 11.0f, 0.0f, Style().fill(rgb(230, 228, 216)));
+    bg.rect(W / 2.0f, 80.0f, (float)W, 9.0f, 0.0f, Style().fill(rgb(214, 212, 200)));
+    bg.rect(W / 2.0f, 89.0f, (float)W, 6.0f, 0.0f, Style().fill(rgb(196, 194, 182)));
+
+    // ---- 泥土（整宽）----
+    bg.rect(W / 2.0f, (96.0f + 470.0f) / 2, (float)W, 374.0f, 0.0f, Style().fill(rgb(160, 120, 78)));
+    // 泥土的斑块与颗粒：深浅两种，撒一圈
+    for (int i = 0; i < 260; ++i) {
+        unsigned h = (unsigned)(i * 2654435761u);
+        const float sx = (float)((h >> 5) % (unsigned)W);
+        const float sy = 96.0f + (float)((h >> 15) % 372u);
+        const bool inLawn = (sx > 92.0f && sx < 748.0f && sy > 92.0f && sy < 460.0f);
+        if (inLawn) continue;
+        const int v = (int)((h >> 24) % 26u);
+        bg.ellipse(sx, sy, 5.0f + (float)((h >> 10) % 5u), 3.0f, 0.0f,
+                   Style().fill(rgb((uint8_t)(150 + v), (uint8_t)(112 + v), (uint8_t)(72 + v))));
+    }
+
+    // ---- 草坪：底 + 斑块 + 密草 + 小花 ----
+    for (int r = 0; r < ROWS; ++r) {
+        for (int c = 0; c < COLS; ++c) {
+            const float x0 = (float)(LAWN_X + c * CELL);
+            const float y0 = (float)(LAWN_Y + r * CELL);
+            const bool alt = ((r + c) & 1) != 0;
+            bg.rect(x0, y0, (float)CELL, (float)CELL,
+                    Style().fill(alt ? rgb(88, 140, 64) : rgb(78, 128, 58)));
+
+            // 深浅斑块，打散格子的整齐感
+            unsigned h = (unsigned)(r * 73856093) ^ (unsigned)(c * 19349663);
+            for (int i = 0; i < 7; ++i) {
+                h = h * 1664525u + 1013904223u;
+                const float px = x0 + (float)((h >> 8) % (unsigned)CELL);
+                h = h * 1664525u + 1013904223u;
+                const float py = y0 + (float)((h >> 8) % (unsigned)CELL);
+                const bool lighter = ((h >> 20) & 1u) != 0;
+                bg.ellipse(px, py, 20.0f + (float)((h >> 12) % 14u), 12.0f + (float)((h >> 16) % 8u),
+                           (float)((h >> 4) % 7u) * 0.12f,
+                           Style().fill(lighter ? rgb(100, 156, 72, 66) : rgb(60, 108, 46, 58)));
+            }
+            // 密草：每格 5 丛
+            for (int i = 0; i < 5; ++i) {
+                h = h * 1664525u + 1013904223u;
+                const float tx = x0 + (float)((h >> 8) % (unsigned)CELL);
+                h = h * 1664525u + 1013904223u;
+                const float ty = y0 + (float)((h >> 8) % (unsigned)CELL);
+                tuft(bg, tx, ty, h, 8, alt ? rgb(104, 158, 74) : rgb(96, 148, 68));
+                tuft(bg, tx + 2.0f, ty + 1.0f, h ^ 0x9E3779B9u, 4,
+                     alt ? rgb(70, 120, 52) : rgb(64, 112, 48));
+            }
+            // 零星小花
+            h = h * 1664525u + 1013904223u;
+            if (((h >> 20) % 5u) == 0u) {
+                const float fx = x0 + 10.0f + (float)((h >> 8) % (unsigned)(CELL - 20));
+                const float fy = y0 + 10.0f + (float)((h >> 14) % (unsigned)(CELL - 20));
+                bg.circle(fx, fy, 1.6f, Style().fill(rgb(246, 246, 220)));
+                bg.circle(fx + 0.6f, fy - 0.5f, 0.9f, Style().fill(rgb(255, 238, 140)));
+            }
+        }
+    }
+    // 草坪外沿的暗边：让草坪「陷」进土里
+    bg.rect((float)LAWN_X + LAWN_W / 2, (float)LAWN_Y - 2.0f, (float)LAWN_W, 4.0f,
+            0.0f, Style().fill(rgb(122, 90, 58)));
+    bg.rect((float)LAWN_X + LAWN_W / 2, (float)(LAWN_Y + LAWN_H) + 2.0f, (float)LAWN_W, 5.0f,
+            0.0f, Style().fill(rgb(110, 82, 52)));
+    bg.rect((float)LAWN_X - 2.0f, (float)LAWN_Y + LAWN_H / 2, 4.0f, (float)LAWN_H,
+            0.0f, Style().fill(rgb(122, 90, 58)));
+
+    // ---- 底部砖路 ----
+    const float brickTop = 478.0f, brickH = 44.0f;
+    bg.rect(W / 2.0f, brickTop + brickH / 2, (float)W, brickH, 0.0f, Style().fill(rgb(190, 158, 116)));
+    for (int row = 0; row < 2; ++row) {
+        const float y = brickTop + 11.0f + row * 22.0f;
+        const float off = (row % 2) ? 16.0f : 0.0f;
+        for (int i = 0; i < 26; ++i) {
+            const float x = i * 32.0f + off;
+            bg.rect(x + 15.0f, y, 30.0f, 20.0f, 0.0f,
+                    Style().fill(rgb(200, 168, 126)).stroke(rgb(166, 134, 96)).width(1.5f));
+        }
+    }
+    bg.rect(W / 2.0f, brickTop + brickH + 2.0f, (float)W, 5.0f, 0.0f, Style().fill(rgb(150, 118, 82)));
+
+    // ---- 最下方草坡 ----
+    bg.rect(W / 2.0f, 560.0f, (float)W, 90.0f, 0.0f, Style().fill(rgb(96, 164, 68)));
+    for (int i = 0; i < 40; ++i) {
+        unsigned h = (unsigned)(i * 2246822519u);
+        const float tx = (float)((h >> 6) % (unsigned)W);
+        const float ty = 528.0f + (float)((h >> 16) % 64u);
+        tuft(bg, tx, ty, h, 7, rgb(112, 182, 80));
+    }
+}
+
 void drawTopFence(Canvas& canvas) {
     canvas.rect(0, 0, (float)W, 92.0f, Style().fill(rgb(148, 204, 238)));
     // 栅栏板：一块块竖着的白板，顶部切角
@@ -1272,10 +1403,15 @@ void draw(Canvas& canvas, const Game& g, float t) {
 
     canvas.clear(rgb(26, 30, 46));
 
-    // 经典版布局：天空+栅栏 → 泥地 → 草坪 → 砖路 → 木框卡槽 → 菜单 → 关卡条
-    drawTopFence(canvas);
-    drawLawnGround(canvas);
-    drawLawn(canvas, t);
+    // 静态背景烘一次，之后每帧只 blit —— 草地可以画到几千笔而不影响帧率
+    static Canvas bgCanvas(W, H, rgb(0, 0, 0));
+    static bool bgBuilt = false;
+    if (!bgBuilt) {
+
+        buildBackground(bgCanvas);
+        bgBuilt = true;
+    }
+    canvas.blit(bgCanvas, 0, 0);
     drawSeedTray(canvas, g);
     drawCards(canvas, g);
     drawMenuButton(canvas);
