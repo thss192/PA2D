@@ -141,7 +141,7 @@ int main() {
     id: 'game',
     name: 'Prism Breaker · 打砖块',
     assets: [],
-    codeUrl: '../assets/game-src.txt',
+    codeUrl: '../assets/src/breakout.txt',
     code: ''
   }
 ];

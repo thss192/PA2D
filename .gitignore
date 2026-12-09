@@ -10,7 +10,6 @@ dev/website/.secrets/
 dev/website/server/pa2d/
 dev/website/server/simde/
 dev/website/server/__pycache__/
-dev/website/site/assets/downloads/pa2d.h
 
 dist/
 
