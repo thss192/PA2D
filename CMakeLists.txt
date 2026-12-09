@@ -1,13 +1,26 @@
 cmake_minimum_required(VERSION 3.20)
 
+# 这个仓库既能独立构建，也能被别人的工程用 add_subdirectory / FetchContent 直接拉进去。
+# 两种情况下的默认行为不同：作为子项目时不应该往用户的构建目录里塞产物，
+# 也不应该顺手把 18 个示例和测试全编一遍。
+if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
+    set(PA2D_IS_TOP_LEVEL ON)
+else()
+    set(PA2D_IS_TOP_LEVEL OFF)
+endif()
+
 project(PASDK VERSION 1.0.0 LANGUAGES CXX)
 
 # 版本号同时用于安装包（pa2dConfigVersion.cmake）
 set(PASDK_VERSION ${PROJECT_VERSION})
 
-set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/lib)    # 静态库.lib
-set(CMAKE_LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)    # 动态库.dll
-set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)    # 可执行文件.exe
+# 输出目录只在独立构建时重定向；被当子项目时用默认位置，
+# 免得把 lib/ bin/ 写进用户的构建目录。
+if(PA2D_IS_TOP_LEVEL)
+    set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/lib)    # 静态库.lib
+    set(CMAKE_LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)    # 动态库.dll
+    set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)    # 可执行文件.exe
+endif()
 
 # 统一 C++ 标准。此前没有声明，导致 MSVC 按默认的 C++14 编译，
 # 而 GCC 新版默认就是 C++17 —— 于是 std::clamp 这类 C++17 设施
@@ -64,10 +77,15 @@ endif()
 
 # 只想要库的人可以关掉其余部分，构建时间和产物都会少很多：
 #     cmake -S . -B build -DPA2D_BUILD_EXAMPLES=OFF -DPA2D_BUILD_TESTS=OFF
-option(PA2D_BUILD_EXAMPLES   "构建 examples/ 里的示例程序"        ON)
-option(PA2D_BUILD_TESTS      "构建 dev/tests 里的测试与诊断台"     ON)
-option(PA2D_BUILD_TOOLS      "构建 dev/tools 里的开发工具"         ON)
-option(PA2D_BUILD_EXTENSIONS "构建 extensions/ 里的扩展"           ON)
+if(PA2D_IS_TOP_LEVEL)
+    set(_pa2d_opt_default ON)     # 独立构建：示例与测试都编
+else()
+    set(_pa2d_opt_default OFF)    # 作为子项目：只要库
+endif()
+option(PA2D_BUILD_EXAMPLES   "构建 examples/ 里的示例程序"        ${_pa2d_opt_default})
+option(PA2D_BUILD_TESTS      "构建 dev/tests 里的测试与诊断台"     ${_pa2d_opt_default})
+option(PA2D_BUILD_TOOLS      "构建 dev/tools 里的开发工具"         ${_pa2d_opt_default})
+option(PA2D_BUILD_EXTENSIONS "构建 extensions/ 里的扩展"           ${_pa2d_opt_default})
 
 # 库本体始终构建
 add_subdirectory ("pa2d")
