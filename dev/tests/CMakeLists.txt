@@ -37,3 +37,8 @@ target_link_libraries(blend_probe PRIVATE pa2d)
 # 功能展示板：每个绘图函数各画一格，兼作可视化回归
 add_executable(showcase "showcase.cpp")
 target_link_libraries(showcase PRIVATE pa2d)
+
+# 像素内存序自检：同一份代码在 BGRA / RGBA 两种模式下都必须给出相同的颜色语义。
+# 默认构建只覆盖 BGRA；RGBA 模式可手动配置 -DPA2D_PIXEL_RGBA=1 再跑一次。
+add_executable(color_order "color_order.cpp")
+target_link_libraries(color_order PRIVATE pa2d)

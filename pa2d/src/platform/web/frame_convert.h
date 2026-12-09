@@ -8,6 +8,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <cstring>
 
 #if defined(__wasm_simd128__)
 #include <wasm_simd128.h>
@@ -19,6 +20,11 @@ namespace web {
 // 一个像素在内存里是 { b, g, r, a }，而 ImageData 要求 { r, g, b, a }。
 // 所以只需在每个 4 字节组内交换第 0 和第 2 个字节。
 inline void bgraToRgba(const uint32_t* src, uint8_t* dst, std::size_t pixelCount) {
+#ifdef PA2D_PIXEL_RGBA
+    // 画布内存序已经是 RGBA（见 pa2d.h），不需要交换通道
+    std::memcpy(dst, src, pixelCount * 4);
+    return;
+#endif
     std::size_t i = 0;
 
 #if defined(__wasm_simd128__)

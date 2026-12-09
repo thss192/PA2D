@@ -32,14 +32,41 @@ namespace pa2d {
         AVX2_Verifier();
     }AVX2_CHECK_INSTANCE;
     // ==================== Color(ARGB) ====================
+    // !!! 必须与 pa2d/include/color.h 里的定义保持一致 !!!
+    // 本文件对外安装、要求自包含，所以结构体在这里另写了一份；
+    // 库内部编译走 color.h。两份不一致会直接导致颜色错乱。
+    // 像素的内存字节序（注意：不是数值格式，数值始终是 0xAARRGGBB）：
+    //
+    //   默认      BGRA  —— 对齐 Win32 的 DIB / GDI
+    //   Web      RGBA  —— 浏览器的 ImageData 就是 RGBA
+    //
+    // Web 端没有 Win32 的约束，而每次上屏都要做一次 BGRA→RGBA 的通道交换
+    // （800x600 实测 0.22 ms/帧，占一帧 7%）。直接在内存里就用 RGBA，
+    // 这次交换就不存在了。
+    //
+    // 想在其它平台强制某种序，定义 PA2D_PIXEL_BGRA 或 PA2D_PIXEL_RGBA 即可。
+#if defined(__EMSCRIPTEN__) && !defined(PA2D_PIXEL_BGRA)
+#define PA2D_PIXEL_RGBA 1
+#endif
     struct Color {
         union { 
             uint32_t data, argb;
+#ifdef PA2D_PIXEL_RGBA
+            struct { uint8_t r, g, b, a; };
+#else
             struct { uint8_t b, g, r, a; };
+#endif
             struct { uint32_t rgb : 24, _ : 8; };
         };
         Color() :data(0) {}
+#ifdef PA2D_PIXEL_RGBA
+        // 公示的数值格式始终是 0xAARRGGBB，但 RGBA 内存序要求字节是 R,G,B,A，
+        // 所以存之前把 R 和 B 对调。这样 0xFFFF0000 在任何平台都表示红色。
+        Color(uint32_t argb) : data(
+            (argb & 0xFF00FF00u) | ((argb & 0x00FF0000u) >> 16) | ((argb & 0x000000FFu) << 16)) {}
+#else
         Color(uint32_t argb) :data(argb) {}
+#endif
         Color(uint8_t a, uint8_t r, uint8_t g, uint8_t b) :a(a), r(r), g(g), b(b) {}
         Color(uint8_t r, uint8_t g, uint8_t b) : a(255), r(r), g(g), b(b) {}
         Color(uint8_t alpha, const Color& base) : data(((uint32_t)alpha << 24) | (base.data & 0x00FFFFFF)) {}

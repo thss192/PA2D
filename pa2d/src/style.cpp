@@ -95,6 +95,7 @@ namespace pa2d {
             int r = std::min(std::max(std::stoi(s.substr(0, pos1)), 0), 255);
             int g = std::min(std::max(std::stoi(s.substr(pos1 + 1, pos2 - pos1 - 1)), 0), 255);
             int b = std::min(std::max(std::stoi(s.substr(pos2 + 1)), 0), 255);
+            // 只拼 0xAARRGGBB 数值；到内存字节序的转换由 Color(uint32_t) 统一做
             return (255u << 24) | (r << 16) | (g << 8) | b;
         }
         else {

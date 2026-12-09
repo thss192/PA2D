@@ -111,6 +111,15 @@ namespace pa2d {
         const int h = pImpl_->height;
         if (w <= 0 || h <= 0) return;
 
+#ifdef PA2D_PIXEL_RGBA
+        // 画布内存序本来就是 RGBA（见 pa2d.h 里的说明），
+        // 尺寸也对得上时直接交出去，省掉整趟通道交换。
+        if (src.width == w && src.height == h) {
+            web::present(reinterpret_cast<const uint8_t*>(src.color), w, h);
+            return;
+        }
+#endif
+
         pImpl_->rgba.resize((size_t)w * (size_t)h * 4);
 
         if (src.width == w && src.height == h) {
@@ -130,12 +139,13 @@ namespace pa2d {
                 for (int x = 0; x < src.width; ++x) {
                     const int tx = ox + x;
                     if (tx < 0 || tx >= w) continue;
-                    const uint32_t v = src.color[(size_t)y * src.width + x].data;
+                    // 用具名字段而不是移位，这样与像素内存序无关
+                    const Color c = src.color[(size_t)y * src.width + x];
                     uint8_t* p = pImpl_->rgba.data() + ((size_t)ty * w + tx) * 4;
-                    p[0] = (uint8_t)(v >> 16);
-                    p[1] = (uint8_t)(v >> 8);
-                    p[2] = (uint8_t)(v);
-                    p[3] = (uint8_t)(v >> 24);
+                    p[0] = c.r;
+                    p[1] = c.g;
+                    p[2] = c.b;
+                    p[3] = c.a;
                 }
             }
         }

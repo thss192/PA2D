@@ -4,7 +4,7 @@
 // 构建：powershell -File web\wasm\build.ps1 -Test bench_split
 // wasm 侧用构造期自动运行（build.ps1 带 -sINVOKE_RUN=0，main 不会被调用）。
 #include <pa2d.h>
-#include "../platform/frame_convert.h"
+#include "frame_convert.h"   // 靠 -I pa2d/src/platform/web 解析
 #include <chrono>
 #include <cstdio>
 #include <cstring>
@@ -48,10 +48,15 @@ static bool checkConvert() {
     pa2d::web::bgraToRgba(src.data(), fast.data(), N);
     for (std::size_t i = 0; i < N; ++i) {
         const uint32_t v = src[i];
+#ifdef PA2D_PIXEL_RGBA
+        // 画布内存序就是 RGBA，转换退化为直通
+        std::memcpy(&slow[i * 4], &v, 4);
+#else
         slow[i * 4 + 0] = (uint8_t)(v >> 16);
         slow[i * 4 + 1] = (uint8_t)(v >> 8);
         slow[i * 4 + 2] = (uint8_t)(v);
         slow[i * 4 + 3] = (uint8_t)(v >> 24);
+#endif
     }
     return std::memcmp(fast.data(), slow.data(), N * 4) == 0;
 }
@@ -68,7 +73,7 @@ static void runAll() {
     for (int f = 0; f < FRAMES; ++f) drawScene(canvas, sprite);
     const double raster = msSince(t0) / FRAMES;
 
-    // ---- 2) 通道转换（presentBuffer 做的事：BGRA -> RGBA，逐像素 4 次移位）----
+    // ---- 2) 通道转换（上屏前把画布格式转成 ImageData 要的 RGBA）----
     std::vector<uint8_t> rgba((size_t)W * H * 4);
     const Buffer& buf = canvas.getBuffer();
     t0 = Clock::now();

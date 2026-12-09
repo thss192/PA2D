@@ -20,94 +20,16 @@ const SAB_SIZE = OFF_PIXELS + MAX_W * MAX_H * 4;
 
 // ---------------------------------------------------------------- 上屏
 //
-// 光栅始终在 CPU（wasm）里算，这里只决定「算好的像素怎么送到屏幕」。
+// 光栅始终在 CPU（wasm）里算，这里只负责把算好的像素送到 <canvas>。
 //
-//   WebGL 出口：texSubImage2D 上传纹理 + 一个全屏四边形。
-//               直接把 SharedArrayBuffer 上的视图交给 GL，不用先拷一份
-//               （ImageData 不能建在 SharedArrayBuffer 上，2D 出口必须拷）。
-//   2D 出口：  putImageData，行为与改造前完全一致，也是回落路径。
+// 为什么必须先拷一份：ImageData 不允许建在 SharedArrayBuffer 上，
+// 而帧是在 worker 里写进共享内存的。这条规则集中在这里，
+// 两处 launch 都只调 present()。
 //
-// 注意这**不是** GPU 渲染，GPU 一个像素都不参与计算，只是更快地把成品贴到屏幕上。
-// 关掉 WebGL 对比：在页面 URL 后面加 ?nogl=1，或提前设置 window.__pa2dNoGL = true。
-function makeGLPresenter(gl, canvas) {
-  const VERT = [
-    'attribute vec2 aPos;',
-    'varying vec2 vUv;',
-    'void main() {',
-    '  vUv = vec2((aPos.x + 1.0) * 0.5, 1.0 - (aPos.y + 1.0) * 0.5);',
-    '  gl_Position = vec4(aPos, 0.0, 1.0);',
-    '}',
-  ].join('\n');
-  const FRAG = [
-    'precision mediump float;',
-    'uniform sampler2D uTex;',
-    'varying vec2 vUv;',
-    'void main() { gl_FragColor = texture2D(uTex, vUv); }',
-  ].join('\n');
-
-  const compile = (type, src) => {
-    const s = gl.createShader(type);
-    gl.shaderSource(s, src);
-    gl.compileShader(s);
-    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
-      console.warn('WebGL 着色器编译失败：', gl.getShaderInfoLog(s));
-      return null;
-    }
-    return s;
-  };
-
-  const vs = compile(gl.VERTEX_SHADER, VERT);
-  const fs = compile(gl.FRAGMENT_SHADER, FRAG);
-  if (!vs || !fs) return null;
-
-  const prog = gl.createProgram();
-  gl.attachShader(prog, vs);
-  gl.attachShader(prog, fs);
-  gl.linkProgram(prog);
-  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
-    console.warn('WebGL 程序链接失败：', gl.getProgramInfoLog(prog));
-    return null;
-  }
-  gl.useProgram(prog);
-
-  // 覆盖整个裁剪空间的四边形
-  const quad = gl.createBuffer();
-  gl.bindBuffer(gl.ARRAY_BUFFER, quad);
-  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
-  const aPos = gl.getAttribLocation(prog, 'aPos');
-  gl.enableVertexAttribArray(aPos);
-  gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
-
-  const tex = gl.createTexture();
-  gl.bindTexture(gl.TEXTURE_2D, tex);
-  // 1:1 上屏时用 NEAREST，保证像素与 CPU 算出来的逐字节一致（不做插值）
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-  gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
-
-  let tw = 0, th = 0;
-  return {
-    kind: 'webgl',
-    present(bytes, w, h) {
-      if (canvas.width !== w || canvas.height !== h) {
-        canvas.width = w;
-        canvas.height = h;
-      }
-      gl.bindTexture(gl.TEXTURE_2D, tex);
-      if (w !== tw || h !== th) {
-        tw = w; th = h;
-        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, bytes);
-      } else {
-        gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, bytes);
-      }
-      gl.viewport(0, 0, w, h);
-      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-    },
-  };
-}
-
+// 试过用 WebGL 当出口（texSubImage2D + 全屏四边形），实测更慢：
+// 800x600 下 present 调用 0.61ms vs 2D 的 0.37ms。原因是 texSubImage2D
+// 同样会把像素同步拷进驱动内存，而 putImageData 写的是 canvas 后备存储，
+// 浏览器可以直接共享给合成器。所以这里只有 2D 一条路。
 function make2DPresenter(canvas) {
   const ctx = canvas.getContext('2d', { alpha: false });
   let copyBuf = null;
@@ -133,31 +55,13 @@ function make2DPresenter(canvas) {
   };
 }
 
-// 默认走 2D 出口。
-// 实测（_presenter-bench.html，Intel UHD / ANGLE D3D11）：
-//     800x600   present 调用  2D 0.37ms  vs  WebGL 0.61ms
-//     1920x1080 present 调用  2D 2.52ms  vs  WebGL 3.20ms
-//   WebGL 反而更贵：texSubImage2D 会把像素同步拷进驱动内存，
-//   而 putImageData 写的是 canvas 后备存储，浏览器可以直接共享给合成器。
-// 所以 WebGL 出口默认关闭；要复核就加 ?gl=1 或设 window.__pa2dGL = true。
+// 上屏出口。
+//
+// ImageData 只能建在非共享内存上，所以共享内存来的帧必须先拷一份；
+// 这段逻辑集中在这里，两处 launch 都只调 present()。
 function createPresenter(canvas) {
-  const optIn = typeof window !== 'undefined'
-    && (window.__pa2dGL === true || /[?&]gl=1\b/.test(window.location.search));
-  if (optIn) {
-    try {
-      const opts = { alpha: false, antialias: false, depth: false, stencil: false, preserveDrawingBuffer: false };
-      const gl = canvas.getContext('webgl2', opts) || canvas.getContext('webgl', opts);
-      if (gl) {
-        const p = makeGLPresenter(gl, canvas);
-        if (p) return p;
-      }
-    } catch (e) {
-      console.warn('WebGL 上屏不可用，回落 2D：', e);
-    }
-  }
   return make2DPresenter(canvas);
 }
-
 export async function startPlayground({ canvas, status, closeBtn, jsUrl, wasmUrl, assets, onLog, onFps }) {
     // 右键在画布上不要弹浏览器菜单 —— 扫雷这类游戏要用右键插旗
     canvas.addEventListener('contextmenu', (e) => e.preventDefault());
@@ -200,7 +104,7 @@ export async function startPlayground({ canvas, status, closeBtn, jsUrl, wasmUrl
       const h = Atomics.load(ctrl, 2);
       const bytes = w * h * 4;
       if (w > 0 && h > 0 && bytes <= frame.length) {
-        // 直接把这帧交给上屏（WebGL 出口不拷贝，2D 出口内部才拷）
+        // 这帧交给上屏；SAB 来的数据会在 present 内部拷一份
         presenter.present(frame.subarray(0, bytes), w, h);
         painted = seq;
         Atomics.store(ctrl, 4, seq);

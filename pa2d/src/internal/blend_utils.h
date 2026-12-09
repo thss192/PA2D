@@ -59,9 +59,15 @@ namespace pa2d {
             using namespace simd; // 使用命名空间中的常量
 
             // 1. 解包目标
+#ifdef PA2D_PIXEL_RGBA
+            __m256i r_i = _mm256_and_si256(dest, MASK_BLUE);
+            __m256i g_i = _mm256_and_si256(_mm256_srli_epi32(dest, 8), MASK_BLUE);
+            __m256i b_i = _mm256_and_si256(_mm256_srli_epi32(dest, 16), MASK_BLUE);
+#else
             __m256i b_i = _mm256_and_si256(dest, MASK_BLUE);
             __m256i g_i = _mm256_and_si256(_mm256_srli_epi32(dest, 8), MASK_BLUE);
             __m256i r_i = _mm256_and_si256(_mm256_srli_epi32(dest, 16), MASK_BLUE);
+#endif
             __m256i a_i = _mm256_srli_epi32(dest, 24);
 
             __m256 fb = _mm256_mul_ps(_mm256_cvtepi32_ps(b_i), _255_RECIP_256);
@@ -95,10 +101,17 @@ namespace pa2d {
             __m256i ai = _mm256_cvtps_epi32(_mm256_mul_ps(_mm256_min_ps(_mm256_max_ps(blendedA, ZERO_256), ONE_256), _255_256));
 
             // 4. 打包
+#ifdef PA2D_PIXEL_RGBA
+            return _mm256_or_si256(
+                _mm256_or_si256(_mm256_slli_epi32(ai, 24), _mm256_slli_epi32(bi, 16)),
+                _mm256_or_si256(_mm256_slli_epi32(gi, 8), ri)
+            );
+#else
             return _mm256_or_si256(
                 _mm256_or_si256(_mm256_slli_epi32(ai, 24), _mm256_slli_epi32(ri, 16)),
                 _mm256_or_si256(_mm256_slli_epi32(gi, 8), bi)
             );
+#endif
         }
 
         inline __m128i blend_pixels_sse(
@@ -111,9 +124,15 @@ namespace pa2d {
             using namespace simd; // 使用命名空间中的常量
 
             // 1. 解包
+#ifdef PA2D_PIXEL_RGBA
+            __m128i r_i = _mm_and_si128(dest, MASK_BLUE_128);
+            __m128i g_i = _mm_and_si128(_mm_srli_epi32(dest, 8), MASK_BLUE_128);
+            __m128i b_i = _mm_and_si128(_mm_srli_epi32(dest, 16), MASK_BLUE_128);
+#else
             __m128i b_i = _mm_and_si128(dest, MASK_BLUE_128);
             __m128i g_i = _mm_and_si128(_mm_srli_epi32(dest, 8), MASK_BLUE_128);
             __m128i r_i = _mm_and_si128(_mm_srli_epi32(dest, 16), MASK_BLUE_128);
+#endif
             __m128i a_i = _mm_srli_epi32(dest, 24);
 
             __m128 fb = _mm_mul_ps(_mm_cvtepi32_ps(b_i), _255_RECIP_128);
@@ -142,10 +161,17 @@ namespace pa2d {
             __m128i ai = _mm_cvtps_epi32(_mm_mul_ps(_mm_min_ps(_mm_max_ps(blendedA, ZERO_128), ONE_128), _255_128));
 
             // 4. 打包
+#ifdef PA2D_PIXEL_RGBA
+            return _mm_or_si128(
+                _mm_or_si128(_mm_slli_epi32(ai, 24), _mm_slli_epi32(bi, 16)),
+                _mm_or_si128(_mm_slli_epi32(gi, 8), ri)
+            );
+#else
             return _mm_or_si128(
                 _mm_or_si128(_mm_slli_epi32(ai, 24), _mm_slli_epi32(ri, 16)),
                 _mm_or_si128(_mm_slli_epi32(gi, 8), bi)
             );
+#endif
         }
 
         // ============================================================================
