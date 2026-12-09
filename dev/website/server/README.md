@@ -3,7 +3,7 @@
 这个目录是 **服务器上 `/opt/pa2d-web2/` 的完整内容**，也是它在仓库里的唯一来源。
 
 ```
-web/server/
+dev/website/server/
     server.py               ← 编译服务本体（HTTP :8199）
     build_core.sh           ← 构建三个静态库变体（参数：simd | scalar | legacy）
     build_user.sh           ← 编译用户提交的代码
@@ -22,7 +22,7 @@ web/server/
 
 ```bash
 # 1. 同步（仓库根目录执行，或直接用 dev/tools/sync-web.ps1 -Only upload）
-rsync -az web/server/  root@<server>:/opt/pa2d-web2/
+rsync -az dev/website/server/  root@<server>:/opt/pa2d-web2/
 rsync -az pa2d/        root@<server>:/opt/pa2d-web2/pa2d/
 rsync -az compat/      root@<server>:/opt/pa2d-web2/compat/
 

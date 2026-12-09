@@ -42,15 +42,15 @@ $ErrorActionPreference = 'Stop'
 # ---------------------------------------------------------------- 路径
 $here = $PSScriptRoot                        # <repo>/dev/tools
 $repo = Split-Path (Split-Path $here -Parent) -Parent
-$web = Join-Path $repo 'web'
-$buildScript = Join-Path $web 'wasm\build.ps1'
-$siteDir = Join-Path $web 'site'
+$website = Join-Path $repo 'dev\website'
+$buildScript = Join-Path $repo 'dev\wasm\build.ps1'
+$siteDir = Join-Path $website 'site'
 $assetDir = Join-Path $siteDir 'assets\build'
 
 # ---------------------------------------------------------------- 演示清单
 # 站点上实际部署的演示；后缀由站点按浏览器能力选择（见 web/UPDATE.md）
 # 站点的演示就是 examples/ 下这批统一风格的小游戏。
-# build.ps1 会先在 web/wasm/test/ 找，找不到就去 examples/ 找。
+# build.ps1 会先在 dev/wasm/test/ 找，找不到就去 examples/ 找。
 $demos = @(
     'snake', 'life', 'flappy', '2048', 'pong', 'minesweeper',
     'tictactoe', 'tetris', 'breakout', 'space', 'puzzle15', 'memory',
@@ -83,8 +83,8 @@ function Get-CoreNewest {
     $files = foreach ($p in @(
             (Join-Path $repo 'pa2d\src'),
             (Join-Path $repo 'pa2d\include'),
-            (Join-Path $web 'wasm\platform'),
-            (Join-Path $web 'wasm\test'))) {
+            (Join-Path $repo 'dev\wasm\test'),
+            (Join-Path $repo 'examples'))) {
         if (Test-Path $p) { Get-ChildItem $p -Recurse -File -Include '*.cpp', '*.h' }
     }
     if (-not $files) { return $null }
@@ -235,7 +235,7 @@ function Invoke-Upload {
         @{ Desc = '头文件';    Local = "$repo/pa2d/include"; Remote = "$RemoteCore/pa2d/include";  Swapped = $false },
         # [dsh] 平台层已迁入 pa2d/src/platform/web，随「核心源码」一起上传
         @{ Desc = 'SIMD 垫片'; Local = "$repo/compat";       Remote = "$RemoteCore/compat";        Swapped = $false }
-        @{ Desc = '服务端脚本'; Local = "$web/server";      Remote = "$RemoteCore";               Swapped = $false },
+        @{ Desc = '服务端脚本'; Local = "$website/server";      Remote = "$RemoteCore";               Swapped = $false },
         @{ Desc = '示例配色头'; Local = "$repo/examples/palette.h"; Remote = "$RemoteCore/pa2d/include"; Swapped = $false; IsFile = $true }
     )
 

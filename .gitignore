@@ -3,25 +3,25 @@ out/
 CMakePresets.json
 *.vscode
 
-# ---- Web 移植（web/）----
-web/build/
-web/node_modules/
-web/.secrets/
-web/server/pa2d/
-web/server/simde/
-web/server/__pycache__/
-web/site/assets/downloads/pa2d.h
+# ---- 网站与 wasm 交付（dev/website、dev/wasm）----
+dev/build/
+dev/website/node_modules/
+dev/website/.secrets/
+dev/website/server/pa2d/
+dev/website/server/simde/
+dev/website/server/__pycache__/
+dev/website/site/assets/downloads/pa2d.h
 
 dist/
 
 dev/installer/installer/
 # ---- 站点构建产物与部署包（不该进仓库）----
-# web/site/assets/build 里的 .js/.wasm 是编译输出，由 web/wasm/build.ps1 生成后
+# dev/website/site/assets/build 里的 .js/.wasm 是编译输出，由 dev/wasm/build.ps1 生成后
 # 再拷到站点；服务器不是 git 检出，所以移除跟踪不影响部署。
-web/site/assets/build/
-web/deploy*.tar.gz
+dev/website/site/assets/build/
+dev/website/deploy*.tar.gz
 # 临时调试页与一次性脚本
-web/site/_*-test.html
-web/tools/patch-*.js
-web/tools/shot-*.js
-web/tools/tune-*.js
+dev/website/site/_*-test.html
+dev/website/tools/patch-*.js
+dev/website/tools/shot-*.js
+dev/website/tools/tune-*.js

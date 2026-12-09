@@ -47,7 +47,7 @@ macOS 复用 Linux 的文字/图片/版本实现（posix），但主循环换成
 | --- | --- | --- |
 | x86_64（Windows / Linux / Intel Mac） | 原生 AVX2 | 运行时要求 CPU 支持 AVX2（Intel Haswell 2013+ / AMD Excavator 2015+），不支持则启动即报错退出 |
 | ARM（Apple Silicon 等） | SIMDe 把 256 位运算映射到 NEON | 需 `-DPA2D_SIMDE_DIR=<simde 仓库>` |
-| WebAssembly | SIMDe → 128 位 wasm SIMD | 由 `web/wasm/build.ps1` 处理 |
+| WebAssembly | SIMDe → 128 位 wasm SIMD | 由 `dev/wasm/build.ps1` 处理 |
 
 `compat/` 下的 `immintrin.h` / `emmintrin.h` / `xmmintrin.h` 是这套路由的入口：
 构建系统把该目录放到 include 路径前，并定义 `PA2D_USE_SIMDE`。
@@ -87,7 +87,7 @@ Apple Silicon 必须带 `-DPA2D_SIMDE_DIR`；Intel Mac 可以不传（走原生 
 
 ### WebAssembly
 
-见 [web/README.md](../web/README.md) 与 `web/wasm/build.ps1`。
+见 [dev/website/README.md](../dev/website/README.md) 与 `dev/wasm/build.ps1`。
 
 ## 五、在无窗口平台上出图
 

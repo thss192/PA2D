@@ -99,7 +99,7 @@ target_link_libraries(your_target PRIVATE pa2d::pa2d)
 GCC / Clang（如 MinGW-w64）现已可直接编译核心库，CMake 会自动补上 `-mavx2 -mfma` 以及所需系统库（`gdiplus`、`ole32`、`windowscodecs`、`shell32` 等）。若手动调用编译器，需要自行添加这两个编译选项并链接上述库。
 
 **在浏览器里直接运行**：
-绘图核心已通过 Emscripten + SIMDe 编译为 WebAssembly。官网 <https://prismarch.cn/new/> 上可以直接玩到上面那 18 个游戏（同一份源码编译而来），也可以在 [Playground](https://prismarch.cn/new/playground/) 里在线写代码、编译、运行。移植层源码在 [`web/`](./web)，平台能力差异（窗口、文件、菜单等在 Web 端的行为）见 [`web/PORTING.md`](./web/PORTING.md)。
+绘图核心已通过 Emscripten + SIMDe 编译为 WebAssembly。官网 <https://prismarch.cn/new/> 上可以直接玩到上面那 18 个游戏（同一份源码编译而来），也可以在 [Playground](https://prismarch.cn/new/playground/) 里在线写代码、编译、运行。移植层源码在 [`dev/website/`](./web)，平台能力差异（窗口、文件、菜单等在 Web 端的行为）见 [`web/PORTING.md`](./web/PORTING.md)。
 
 ## 贡献者
 
@@ -210,7 +210,7 @@ target_link_libraries(your_target PRIVATE pa2d::pa2d)
 GCC / Clang (e.g. MinGW-w64) can now build the core library directly; CMake adds `-mavx2 -mfma` and the required system libraries (`gdiplus`, `ole32`, `windowscodecs`, `shell32`, ...) automatically. If you invoke the compiler manually, add those options and link those libraries yourself.
 
 **Run it in the browser**:
-The rendering core is compiled to WebAssembly via Emscripten + SIMDe. The same 18 games listed above are playable at <https://prismarch.cn/new/>, and you can write, compile and run code online in the [Playground](https://prismarch.cn/new/playground/). Porting sources live in [`web/`](./web); platform differences (window, files, menus) are documented in [`web/PORTING.md`](./web/PORTING.md).
+The rendering core is compiled to WebAssembly via Emscripten + SIMDe. The same 18 games listed above are playable at <https://prismarch.cn/new/>, and you can write, compile and run code online in the [Playground](https://prismarch.cn/new/playground/). Porting sources live in [`dev/website/`](./web); platform differences (window, files, menus) are documented in [`web/PORTING.md`](./web/PORTING.md).
 
 ## Contributors
 

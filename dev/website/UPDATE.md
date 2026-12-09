@@ -16,12 +16,12 @@ powershell -ExecutionPolicy Bypass -File dev/tools/sync-web.ps1 -Only all     # 
 ## 一、三层结构
 
 ```
-静态站  web/site/          ──►  prismarch.cn/new/   （服务器 /home/prismarch/new/）
+静态站  dev/website/site/          ──►  prismarch.cn/new/   （服务器 /home/prismarch/new/）
   assets/runtime/               wasm 宿主：worker.js / main.js
   assets/build/                 预编译演示：demo / tour / game / image
   assets/playground.js          页面逻辑
 
-编译服务  web/server/      ──►  服务器 /opt/pa2d-web2/  （端口 8199）
+编译服务  dev/website/server/      ──►  服务器 /opt/pa2d-web2/  （端口 8199）
   浏览器 POST 源码 → em++ → 返回 wasm
   编译时链接预编译好的 libpa2d*.a
 
@@ -40,7 +40,7 @@ nginx 把 `/new/api/` 反代到 `127.0.0.1:8199`，`/new/` 直接取静态文件
 
 ### 路径 A：预编译演示（占大头）
 
-`web/wasm/build.ps1` 把核心**直接编进每个 demo 的 wasm**：
+`dev/wasm/build.ps1` 把核心**直接编进每个 demo 的 wasm**：
 
 ```
 pa2d/src/buffer.cpp
@@ -49,9 +49,9 @@ pa2d/src/draw/*.cpp          ← 改这里最常触发重建
 pa2d/src/geometry/*.cpp
 pa2d/src/internal/blend_utils.cpp
 + pa2d/src/platform/web/*.cpp ← Web 平台层（与 win32/posix/cocoa 平级）
-+ web/wasm/test/<demo>.cpp   ← 演示本身的代码
++ dev/wasm/test/<demo>.cpp   ← 演示本身的代码
                 ↓ em++
-web/site/assets/build/<demo><后缀>.js + .wasm
+dev/website/site/assets/build/<demo><后缀>.js + .wasm
 ```
 
 每个 demo 都**静态包含一份完整核心**，所以核心一改，所有 demo 都要重编。
@@ -108,8 +108,8 @@ return `../assets/build/${id}${suffix}.${ext}`;
 | 模式 | 动作 |
 |---|---|
 | `check`（默认） | 比较产物时间与最新核心源码；列出过期/缺失/孤儿产物 |
-| `build` | 4 个 demo × 3 变体，逐个调 `web/wasm/build.ps1` |
-| `upload` | rsync 站点 `web/site/` → `/home/prismarch/new/`；<br>rsync 核心源码 + 平台层 + compat → `/opt/pa2d-web/` |
+| `build` | 4 个 demo × 3 变体，逐个调 `dev/wasm/build.ps1` |
+| `upload` | rsync 站点 `dev/website/site/` → `/home/prismarch/new/`；<br>rsync 核心源码 + 平台层 + compat → `/opt/pa2d-web/` |
 | `libs` | ssh 执行三次 `build_core.sh`，重启 `pa2d-compile` |
 | `all` | build → upload → libs → check |
 
@@ -124,7 +124,7 @@ return `../assets/build/${id}${suffix}.${ext}`;
 
 `check` 只能手动跑。核心修改提交后，没人会记得去重建 Web 产物。
 可以考虑在 CI 里加一步，但 CI 跑在干净环境里，产物不入库
-（`web/site/assets/build/` 在 `.gitignore` 里），所以只能做"能否编译"的验证，
+（`dev/website/site/assets/build/` 在 `.gitignore` 里），所以只能做"能否编译"的验证，
 做不了"产物是否最新"的检查。
 
 **② 孤儿产物（已解决）**
@@ -133,8 +133,8 @@ return `../assets/build/${id}${suffix}.${ext}`;
 是首页还是万花筒那版留下的产物。现已补齐：
 
 ```
-web/wasm/test/kaleidoscope.cpp   万花筒：镜像花形 + 键盘调参 + 三种混合模式
-web/wasm/test/game-loop.cpp      Loop API 冒烟：连续出帧
+dev/wasm/test/kaleidoscope.cpp   万花筒：镜像花形 + 键盘调参 + 三种混合模式
+dev/wasm/test/game-loop.cpp      Loop API 冒烟：连续出帧
 ```
 
 两者只出默认（simd）变体（页面直接引用 base 名，没有后缀切换），
@@ -147,8 +147,8 @@ web/wasm/test/game-loop.cpp      Loop API 冒烟：连续出帧
 **③ 站点产物不在版本控制里**
 
 ```gitignore
-web/site/assets/build/     # .js/.wasm 是编译输出
-web/server/                # 服务端脚本（唯一来源）
+dev/website/site/assets/build/     # .js/.wasm 是编译输出
+dev/website/server/                # 服务端脚本（唯一来源）
 ```
 
 所以产物只有本机和服务器两份，没有历史，出问题只能重编。
@@ -164,7 +164,7 @@ Windows 默认 `RemoteSigned`，直接运行 `.ps1` 会被拒。
 
 ```powershell
 # 1. 重建四个 demo 的三个变体
-cd web/wasm
+cd dev/wasm
 foreach ($d in 'demo','tour','game','image') {
     .\build.ps1 -Test $d -Out "..\site\assets\build\$d.js"
     .\build.ps1 -Test $d -Out "..\site\assets\build\$d-scalar.js" -Scalar
@@ -218,7 +218,7 @@ for i in 1 2 3; do st=$(systemctl is-active x); done
 
 **④ 平台层的 include 不要依赖目录层级（现已被架构收敛根治）**
 
-原来 `web/wasm/platform/text_web.cpp` 用的是 `#include "../../../pa2d/include/draw_text.h"`，
+原来 `pa2d/src/platform/web/text_web.cpp` 用的是 `#include "../../../pa2d/include/draw_text.h"`，
 只在仓库布局下成立；服务器把平台层放在别的路径，相对层级就断了，编译直接失败。
 
 当时改成 `#include "draw_text.h"`，靠 `-I pa2d/include` 解析 —— 这一条现在仍然有效，
