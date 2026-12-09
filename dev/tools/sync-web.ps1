@@ -54,7 +54,7 @@ $assetDir = Join-Path $siteDir 'assets\build'
 $demos = @(
     'snake', 'life', 'flappy', '2048', 'pong', 'minesweeper',
     'tictactoe', 'tetris', 'breakout', 'space', 'puzzle15', 'memory',
-    'gomoku', 'maze', 'landing', 'sudoku', 'jump', 'tower'
+    'gomoku', 'maze', 'landing', 'sudoku', 'jump', 'tower', 'pvz'
 )
 $variants = @(
     @{ Name = 'simd';   Suffix = '';        Switch = '' },
@@ -83,12 +83,22 @@ function Get-CoreNewest {
     $files = foreach ($p in @(
             (Join-Path $repo 'pa2d\src'),
             (Join-Path $repo 'pa2d\include'),
-            (Join-Path $repo 'dev\wasm\test'),
-            (Join-Path $repo 'examples'))) {
+            (Join-Path $repo 'dev\wasm\test'))) {
+            # 不包含 examples/：每个演示的源码在下面按名字单独算，
+            # 否则新增一个示例会把所有老产物判成过期。
         if (Test-Path $p) { Get-ChildItem $p -Recurse -File -Include '*.cpp', '*.h' }
     }
     if (-not $files) { return $null }
     return ($files | Sort-Object LastWriteTime -Descending | Select-Object -First 1)
+}
+
+# 某个演示自己的源码路径（examples 已按目录分组）
+function Get-DemoSource([string]$name) {
+    foreach ($sub in @("games", "basics", "pvz", "")) {
+        $p = if ($sub) { Join-Path $repo "examples\$sub\$name.cpp" } else { Join-Path $repo "examples\$name.cpp" }
+        if (Test-Path $p) { return (Get-Item $p) }
+    }
+    return $null
 }
 
 # ================================================================ links
@@ -185,13 +195,24 @@ function Invoke-Check {
     foreach ($d in $demos) { foreach ($v in $variants) { $expected += "$d$($v.Suffix)" } }
     $expected += $extraDemos
 
+    # 每个演示只看它自己相关的源码：核心 + 它自己的 .cpp + palette.h。
+    # 否则新增一个示例就会把所有老产物判成「过期」，被迫全量重编。
+    $coreNewest = Get-CoreNewest
+    $palette = Get-Item (Join-Path $repo "examples\palette.h") -ErrorAction SilentlyContinue
+
     foreach ($base in $expected) {
+        $demoName = $base -replace '-(scalar|legacy)$', ''
+        $demoSrc = Get-DemoSource $demoName
+        $demoNewest = $coreNewest
+        foreach ($cand in @($demoSrc, $palette)) {
+            if ($cand -and $cand.LastWriteTime -gt $demoNewest.LastWriteTime) { $demoNewest = $cand }
+        }
         foreach ($ext in @('js', 'wasm')) {
             $f = Join-Path $assetDir "$base.$ext"
             if (-not (Test-Path $f)) {
                 Write-Err2 ("缺少产物：{0}" -f "$base.$ext"); $missing++
             }
-            elseif ((Get-Item $f).LastWriteTime -lt $newest.LastWriteTime) {
+            elseif ((Get-Item $f).LastWriteTime -lt $demoNewest.LastWriteTime) {
                 Write-Warn2 ("过期：{0}  ({1:MM-dd HH:mm} < 源码)" -f "$base.$ext", (Get-Item $f).LastWriteTime)
                 $stale++
             }
