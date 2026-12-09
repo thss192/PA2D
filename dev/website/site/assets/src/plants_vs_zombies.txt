@@ -35,14 +35,14 @@ const int W = 800, H = 600;
 const int ROWS = 5, COLS = 9;
 const int CELL = 72;
 const int LAWN_X = 96;                       // 左边留出「房子」那一侧
-const int LAWN_Y = 84;                       // 顶栏下面
+const int LAWN_Y = 96;                       // 卡槽下面
 const int LAWN_W = COLS * CELL;              // 648
 const int LAWN_H = ROWS * CELL;              // 360
 
-// 顶部卡片栏
-const int CARD_Y = LAWN_Y + LAWN_H + 16;     // 460
-const int CARD_W = 76, CARD_H = 96;
-const int CARD_X0 = LAWN_X;
+const int CARD_Y = 6;                        // 卡槽里
+const int CARD_W = 62, CARD_H = 74;
+const int CARD_X0 = 210;                     // 让开左边的阳光计数
+const int HINT_Y = LAWN_Y + LAWN_H + 26;     // 草坪下面的提示行
 
 // 阳光：既是资源也是可点击的东西
 const int SUN_VALUE = 25;
@@ -120,6 +120,9 @@ struct FlySun {
     float t;           // 0 → 1 的进度
 };
 
+// 三个界面：主菜单 / 说明 / 游戏中
+enum class Screen { Menu, Help, Playing };
+
 struct Game {
     Plant grid[ROWS][COLS];      // 空格子用 type 无效值表示
     bool occupied[ROWS][COLS] = {};
@@ -136,6 +139,8 @@ struct Game {
     float sunTimer = 3.0f;
     int spawned = 0;             // 已出怪数量（用于判断波次结束）
     int killed = 0;
+    Screen screen = Screen::Menu;   // 启动先进主菜单
+    int menuHover = -1;
     bool lost = false;
     bool won = false;
     float shake = 0;             // 僵尸进屋时的抖动反馈
@@ -357,7 +362,7 @@ void handleClick(Game& g, int mx, int my) {
     // 3) 点卡片栏：选中
     if (my >= CARD_Y && my < CARD_Y + CARD_H) {
         for (int i = 0; i < (int)PlantType::COUNT; ++i) {
-            float x = (float)(CARD_X0 + i * (CARD_W + 12));
+            float x = (float)(CARD_X0 + i * (CARD_W + 8));
             if (mx >= x && mx < x + CARD_W) {
                 const PlantInfo& info = PLANTS[i];
                 if (g.sun >= info.cost && g.cardCd[i] <= 0.0f) g.selected = i;
@@ -368,6 +373,41 @@ void handleClick(Game& g, int mx, int my) {
 }
 
 void update(Game& g, float dt, const Input& in) {
+    // ---- 主菜单：点墓碑 ----
+    if (g.screen == Screen::Menu) {
+        const int mx = in.mouseX(), my = in.mouseY();
+        g.menuHover = -1;
+        for (int i = 0; i < 3; ++i) {
+            const float bx = 190.0f + i * 210.0f, by = 470.0f;
+            if (mx > bx - 70.0f && mx < bx + 70.0f && my > by - 80.0f && my < by + 80.0f)
+                g.menuHover = i;
+        }
+        static bool lastMenuClick = false;
+        const bool down = in.mouseDown(0);
+        if (down && !lastMenuClick && g.menuHover >= 0) {
+            if (g.menuHover == 1) {
+                g.screen = Screen::Help;
+            } else {
+                g.reset();
+                g.screen = Screen::Playing;
+            }
+        }
+        lastMenuClick = down;
+        return;
+    }
+
+    // ---- 说明页：点一下或按 Esc 返回 ----
+    if (g.screen == Screen::Help) {
+        static bool lastHelpClick = false;
+        const bool down2 = in.mouseDown(0);
+        if ((down2 && !lastHelpClick) || in.keyPressed(0x1B)) g.screen = Screen::Menu;
+        lastHelpClick = down2;
+        return;
+    }
+
+    // ---- 游戏中：Esc / 右键回主菜单 ----
+    if (in.keyPressed(0x1B) || in.mouseDown(1)) { g.screen = Screen::Menu; return; }
+
     if (g.lost || g.won) return;
 
     for (int i = 0; i < (int)PlantType::COUNT; ++i)
@@ -733,10 +773,186 @@ void drawLawn(Canvas& canvas, float t) {
     }
 }
 
+// ==================== 4.5 经典版界面 ====================
+//
+// 参照原版的构图：
+//     主菜单   —— 墓地 + 三块墓碑当按钮，月亮、雾
+//     游戏中   —— 顶部是纸质种子卡槽，左边是房子，右边草坪边上立几块墓碑
+//
+// 全部用绘图原语画，和游戏里的美术是同一套语言。
+
+// 墓碑：上半圆 + 下半方，石材有层次，底部一点青苔
+void drawTombstone(Canvas& canvas, float cx, float cy, float w, float h, bool lit) {
+    const Color stone  = lit ? rgb(150, 156, 168) : rgb(112, 118, 132);
+    const Color stoneD = rgb(74, 78, 92);
+    const Color stoneL = lit ? rgb(186, 192, 204) : rgb(142, 148, 162);
+
+    const float halfW = w / 2.0f;
+    const float top = cy - h / 2.0f;
+    const float bottom = cy + h / 2.0f;
+
+    // 影子
+    canvas.ellipse(cx, bottom + 4.0f, halfW * 1.25f, 8.0f, Style().fill(rgb(0, 0, 0, 60)));
+
+    // 碑身：底下方形 + 顶上圆形
+    canvas.rect(cx, (top + halfW + bottom) / 2.0f, w, bottom - (top + halfW),
+                0.0f, Style().fill(stone));
+    canvas.circle(cx, top + halfW, halfW, Style().fill(stone));
+
+    // 左上高光
+    canvas.ellipse(cx - halfW * 0.42f, cy - h * 0.18f, w * 0.16f, h * 0.20f,
+                   Style().fill(lift(stone, 0.12f)));
+    // 描边：用两段圆角矩形叠出轮廓感（库没有描边椭圆的组合）
+    canvas.rect(cx, (top + halfW + bottom) / 2.0f, w, bottom - (top + halfW),
+                0.0f, Style().stroke(stoneD).width(2.0f));
+    canvas.circle(cx, top + halfW, halfW, Style().stroke(stoneD).width(2.0f));
+
+    // 底部青苔
+    canvas.ellipse(cx, bottom - 6.0f, halfW * 0.95f, 6.0f, Style().fill(rgb(78, 108, 64, 180)));
+
+    // 裂纹
+    canvas.line(cx + halfW * 0.45f, top + halfW * 1.4f, cx + halfW * 0.28f, cy + h * 0.16f,
+                Style().stroke(stoneD).width(1.6f));
+    canvas.line(cx - halfW * 0.55f, cy + h * 0.06f, cx - halfW * 0.30f, bottom - 10.0f,
+                Style().stroke(stoneD).width(1.4f));
+
+    (void)stoneL;
+}
+
+// 主菜单：夜空 + 月亮 + 墓地剪影 + 三块墓碑
+void drawMenu(Canvas& canvas, int hovered, float t) {
+    // 夜空
+    canvas.rect(0, 0, (float)W, (float)H, Style().fill(rgb(26, 30, 46)));
+    for (int i = 0; i < 18; ++i) {
+        const unsigned h = (unsigned)(i * 2654435761u);
+        const float sx = (float)((h >> 4) % (unsigned)W);
+        const float sy = (float)((h >> 14) % 240u);
+        const float a = 90.0f + 120.0f * (0.5f + 0.5f * std::sin(t * 1.5f + i));
+        canvas.circle(sx, sy, 1.4f, Style().fill(rgb(255, 255, 240, (int)a)));
+    }
+    // 月亮
+    canvas.circle(660.0f, 96.0f, 46.0f, Style().fill(rgb(240, 240, 214, 40)));
+    canvas.circle(660.0f, 96.0f, 34.0f, Style().fill(rgb(244, 244, 220)));
+    canvas.circle(648.0f, 86.0f, 9.0f, Style().fill(rgb(226, 226, 200)));
+    canvas.circle(672.0f, 104.0f, 6.0f, Style().fill(rgb(226, 226, 200)));
+
+    // 地平线
+    canvas.rect(0, 344.0f, (float)W, 40.0f, Style().fill(rgb(34, 38, 56)));
+    canvas.rect(0, 380.0f, (float)W, (float)H - 380.0f, Style().fill(rgb(28, 32, 48)));
+
+    // 远处墓碑剪影
+    for (int i = 0; i < 7; ++i) {
+        const float bx = 60.0f + i * 108.0f;
+        const float bw = 34.0f + (float)((i * 7) % 14);
+        const float bh = 52.0f + (float)((i * 11) % 22);
+        drawTombstone(canvas, bx, 344.0f - bh / 2.0f, bw, bh * 2.0f, false);
+    }
+
+    // 标题
+    canvas.textCentered(W / 2, 96, "植物大战僵尸", 62, rgb(210, 232, 170), FontStyle::Bold);
+    canvas.textCentered(W / 2, 148, "PA2D · 经典版", 18, rgb(140, 156, 130));
+
+    // 三块可点的墓碑
+    const char* labels[3] = { "开始游戏", "玩法说明", "重来一局" };
+    for (int i = 0; i < 3; ++i) {
+        const float bx = 190.0f + i * 210.0f;
+        const float by = 470.0f;
+        drawTombstone(canvas, bx, by, 132.0f, 150.0f, hovered == i);
+        canvas.textCentered((int)bx, (int)(by - 6.0f), labels[i], 20,
+                            hovered == i ? rgb(60, 66, 78) : rgb(48, 52, 62), FontStyle::Bold);
+    }
+
+    canvas.textCentered(W / 2, H - 26, "点墓碑开始 · 游戏中按 R 重来", 15, rgb(120, 134, 120));
+}
+
+// 说明页
+void drawHelp(Canvas& canvas) {
+    canvas.rect(0, 0, (float)W, (float)H, Style().fill(rgb(26, 30, 46)));
+    canvas.textCentered(W / 2, 70, "玩法说明", 40, rgb(210, 232, 170), FontStyle::Bold);
+
+    const char* lines[] = {
+        "1. 点顶部的种子卡片选中植物",
+        "2. 点草坪上的格子把它种下去",
+        "3. 天上会掉阳光，点一下收进钱包",
+        "4. 向日葵产阳光，豌豆射手打僵尸，坚果墙挡路",
+        "5. 撑过三波僵尸就赢了；有僵尸走进屋就输",
+        "",
+        "快捷键：R 重来   Esc / 右键 回主菜单",
+    };
+    for (int i = 0; i < (int)(sizeof(lines) / sizeof(lines[0])); ++i) {
+        canvas.textCentered(W / 2, 160 + i * 38, lines[i], 19, rgb(196, 206, 190));
+    }
+    canvas.textCentered(W / 2, H - 60, "按任意键返回", 16, rgb(130, 146, 130));
+}
+
+// 游戏中顶部的纸质种子卡槽
+void drawSeedTray(Canvas& canvas, const Game& g) {
+    // 木质底条
+    canvas.rect(0, 0, (float)W, (float)pal::headerHeight + 8.0f,
+                Style().fill(rgb(58, 44, 32)));
+    canvas.rect(0, (float)pal::headerHeight + 6.0f, (float)W, 3.0f,
+                Style().fill(rgb(40, 30, 22)));
+
+    // 阳光计数：木框 + 太阳 + 数字
+    canvas.rect(96.0f, 40.0f, 96.0f, 40.0f, 0.0f,
+                Style().fill(rgb(74, 56, 40)).stroke(rgb(38, 28, 20)).width(2.0f).radius(8.0f));
+    canvas.circle(122.0f, 40.0f, 12.0f, Style().fill(rgb(255, 214, 96)));
+    canvas.circle(122.0f, 40.0f, 7.0f, Style().fill(rgb(255, 240, 170)));
+    char sunText[32];
+    std::snprintf(sunText, sizeof(sunText), "%d", g.sun);
+    canvas.text(140, 28, sunText, 22, rgb(255, 236, 180), FontStyle::Bold);
+
+    // 右边的进度
+    char waveText[64];
+    std::snprintf(waveText, sizeof(waveText), "已消灭 %d / %d", g.killed,
+                  ZOMBIE_WAVES * ZOMBIE_PER_WAVE);
+    canvas.text(620, 34, waveText, 15, rgb(198, 186, 164));
+}
+
+// 左边的房子：屋顶、墙、门廊
+// 左边的房子：木板墙 + 屋檐 + 窗 + 门
+void drawHouse(Canvas& canvas) {
+    const float hx = 96.0f;          // 草坪左边界
+
+    // 墙：木板底
+    canvas.rect(0.0f, 96.0f, hx, 364.0f, 0.0f, Style().fill(rgb(104, 78, 58)));
+    // 木板缝：几条横线，比纯色块有质感
+    for (int i = 0; i < 9; ++i) {
+        const float y = 108.0f + i * 40.0f;
+        canvas.line(0.0f, y, hx, y, Style().stroke(rgb(84, 62, 46)).width(2.0f));
+    }
+    // 屋檐：一条从左上到右上的斜坡，盖住墙顶
+    canvas.polygon({ Point(0.0f, 96.0f), Point(hx + 16.0f, 62.0f), Point(hx + 16.0f, 96.0f) },
+                   Style().fill(rgb(64, 46, 36)));
+    canvas.rect(hx * 0.5f, 96.0f, hx + 16.0f, 8.0f, 0.0f, Style().fill(rgb(48, 34, 26)));
+
+    // 窗：暖光
+    canvas.rect(34.0f, 190.0f, 40.0f, 46.0f, 0.0f,
+                Style().fill(rgb(255, 224, 150, 230)).stroke(rgb(58, 40, 30)).width(3.0f).radius(4.0f));
+    canvas.line(54.0f, 190.0f, 54.0f, 236.0f, Style().stroke(rgb(58, 40, 30)).width(2.0f));
+    canvas.line(34.0f, 213.0f, 74.0f, 213.0f, Style().stroke(rgb(58, 40, 30)).width(2.0f));
+
+    // 门
+    canvas.rect(hx - 26.0f, 372.0f, 44.0f, 88.0f, 0.0f,
+                Style().fill(rgb(58, 40, 30)).radius(6.0f));
+    canvas.circle(hx - 8.0f, 416.0f, 3.0f, Style().fill(rgb(210, 180, 110)));
+    // 台阶
+    canvas.rect(hx - 34.0f, 460.0f, 56.0f, 9.0f, 0.0f, Style().fill(rgb(126, 102, 78)));
+    canvas.rect(hx - 40.0f, 469.0f, 68.0f, 7.0f, 0.0f, Style().fill(rgb(104, 84, 64)));
+}
+
+void drawLawnTombstones(Canvas& canvas) {
+    for (int i = 0; i < 3; ++i) {
+        const float bx = (float)(LAWN_X + LAWN_W) + 26.0f;
+        const float by = (float)(LAWN_Y + 60 + i * 118);
+        drawTombstone(canvas, bx, by, 34.0f, 54.0f, false);
+    }
+}
+
 void drawCards(Canvas& canvas, const Game& g) {
     for (int i = 0; i < (int)PlantType::COUNT; ++i) {
         const PlantInfo& info = PLANTS[i];
-        const float x = (float)(CARD_X0 + i * (CARD_W + 12));
+        const float x = (float)(CARD_X0 + i * (CARD_W + 8));
 
         const bool affordable = g.sun >= info.cost;
         const bool ready = g.cardCd[i] <= 0.0f;
@@ -748,7 +964,7 @@ void drawCards(Canvas& canvas, const Game& g) {
         canvas.rect(x, (float)CARD_Y, (float)CARD_W, (float)CARD_H, card);
 
         // 卡片里也画同一个小图标 —— 用同一套绘制函数，风格自然一致
-        const float ix = x + CARD_W / 2, iy = CARD_Y + 34.0f;
+        const float ix = x + CARD_W / 2, iy = CARD_Y + 26.0f;
         if (usable) {
             if (i == (int)PlantType::Sunflower) {
                 canvas.circle(ix, iy, 13.0f, Style().fill(info.color));
@@ -763,11 +979,11 @@ void drawCards(Canvas& canvas, const Game& g) {
             canvas.circle(ix, iy, 13.0f, Style().fill(pal::faint));
         }
 
-        canvas.textCentered((int)(x + CARD_W / 2), CARD_Y + 62, info.name, 13,
+        canvas.textCentered((int)(x + CARD_W / 2), CARD_Y + 52, info.name, 12,
                             usable ? pal::text : pal::faint);
         char cost[16];
         std::snprintf(cost, sizeof(cost), "%d", info.cost);
-        canvas.textCentered((int)(x + CARD_W / 2), CARD_Y + 80, cost, 14,
+        canvas.textCentered((int)(x + CARD_W / 2), CARD_Y + 66, cost, 13,
                             affordable ? pal::reward : pal::faint);
 
         if (!ready) {
@@ -779,24 +995,19 @@ void drawCards(Canvas& canvas, const Game& g) {
 }
 
 void draw(Canvas& canvas, const Game& g, float t) {
-    canvas.clear(pal::bg);
+    // ---- 界面分派 ----
+    if (g.screen == Screen::Menu) { drawMenu(canvas, g.menuHover, t); return; }
+    if (g.screen == Screen::Help) { drawHelp(canvas); return; }
 
-    canvas.rect(0, 0, (float)W, (float)pal::headerHeight, Style().fill(pal::surface));
-    canvas.text(24, 16, "植物大战僵尸", 24, pal::text, FontStyle::Bold);
+    canvas.clear(rgb(26, 30, 46));
 
-    canvas.circle(430.0f, 27.0f, 11.0f, Style().fill(pal::reward));
-    canvas.circle(427.0f, 24.0f, 5.0f, Style().fill(lift(rgb(255, 226, 130, 255), 0.5f)));
-    char sunText[32];
-    std::snprintf(sunText, sizeof(sunText), "%d", g.sun);
-    canvas.text(448, 16, sunText, 24, pal::reward, FontStyle::Bold);
-
-    char waveText[64];
-    std::snprintf(waveText, sizeof(waveText), "已消灭 %d / %d", g.killed,
-                  ZOMBIE_WAVES * ZOMBIE_PER_WAVE);
-    canvas.text(586, 20, waveText, 15, pal::dim);
-
+    // 经典版布局：左边房子、中间草坪、顶上卡槽、右侧墓碑
+    drawHouse(canvas);
     drawLawn(canvas, t);
+    drawLawnTombstones(canvas);
+    drawSeedTray(canvas, g);
     drawCards(canvas, g);
+
 
     // 植物：按格子顺序画，后面的自然压住前面的
     for (int r = 0; r < ROWS; ++r) {
@@ -880,9 +1091,9 @@ void draw(Canvas& canvas, const Game& g, float t) {
         char tip[96];
         std::snprintf(tip, sizeof(tip), "点击草坪放下 %s（再点一次卡片可取消）",
                       PLANTS[g.selected].name);
-        canvas.textCentered(W / 2, CARD_Y + CARD_H + 18, tip, 14, pal::playerLit);
+        canvas.textCentered(W / 2, HINT_Y, tip, 14, pal::playerLit);
     } else {
-        canvas.textCentered(W / 2, CARD_Y + CARD_H + 18,
+        canvas.textCentered(W / 2, HINT_Y,
                             "点卡片选植物，点草坪种下去；天上掉的阳光点一下收走", 14, pal::dim);
     }
 
