@@ -344,6 +344,19 @@ $('run').addEventListener('click', runEdited);
   const input = $('asset-file');
   if (btn && input) {
     btn.addEventListener('click', () => input.click());
+    // 从网址：拉下来变成 blob，和本地图片走同一条路，代码里用法完全一样
+    const urlBtn = $('assets-url');
+    if (urlBtn) {
+      urlBtn.addEventListener('click', async () => {
+        const url = prompt('图片网址（PNG / JPG / GIF）：', 'https://');
+        if (!url || url === 'https://') return;
+        const ok = await addImageFromUrl(url.trim());
+        if (ok && current) {
+          launch(buildUrl(current.id, 'js'), buildUrl(current.id, 'wasm'), allAssets()).catch(() => {});
+          setStatus('图片已加载，按运行重试', 'run');
+        }
+      });
+    }
     input.addEventListener('change', () => {
       let added = 0;
       for (const f of input.files || []) {
@@ -360,6 +373,44 @@ $('run').addEventListener('click', runEdited);
   }
 }
 
+// ---------------------------------------------------------------- 从网址加载
+// 网页里的图片受同源策略约束：多数站点不允许被别的页面读取像素。
+// 所以这里先 fetch（最好的情况），失败再退回 <img crossorigin>（有些站点放行这种），
+// 两条都不行就明确告诉用户，而不是让代码里 loadImage 静默返回 false。
+async function addImageFromUrl(url) {
+  const name = decodeURIComponent(url.split('/').pop().split('?')[0]) || 'image.png';
+  let blob = null;
+  try {
+    const res = await fetch(url, { mode: 'cors' });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    blob = await res.blob();
+  } catch {
+    blob = await new Promise((resolve) => {
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = () => {
+        const cv = document.createElement('canvas');
+        cv.width = img.naturalWidth;
+        cv.height = img.naturalHeight;
+        cv.getContext('2d').drawImage(img, 0, 0);
+        cv.toBlob(resolve, 'image/png');
+      };
+      img.onerror = () => resolve(null);
+      img.src = url;
+    });
+  }
+  if (!blob) {
+    log('err', `拉不到这张图：${url}`);
+    log('log', '大概率是对方站点不允许跨域读取（CORS）。可以先把图片存到本机，再用「本地图片」。');
+    return false;
+  }
+  const dup = userAssets.findIndex((a) => a.name === name);
+  if (dup >= 0) { URL.revokeObjectURL(userAssets[dup].url); userAssets.splice(dup, 1); }
+  userAssets.push({ name, url: URL.createObjectURL(blob) });
+  renderAssets();
+  log('log', `已从网址加入图片：${name}（代码里 loadImage(buf, "${name}")）`);
+  return true;
+}
 // ---------------------------------------------------------------- 自动保存
 // 初学最容易踩的坑之一是关掉标签页就丢了代码。存 localStorage，刷新自动恢复。
 // 每个示例单独存一份：切换示例不会互相覆盖，回头还能接着改。
