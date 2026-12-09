@@ -43,7 +43,12 @@ foreach(src IN LISTS EXAMPLE_SOURCES)
         continue()
     endif()
 
-    add_executable(example_${example_name} "${src}")
+    # 示例可以有子目录放实现文件（例如 pvz/art/*.cpp）：
+    # 同一个示例的所有源文件编进一个可执行文件，不各自成目标。
+    get_filename_component(_example_dir "${src}" DIRECTORY)
+    file(GLOB _example_extra CONFIGURE_DEPENDS "${_example_dir}/*/*.cpp")
+
+    add_executable(example_${example_name} "${src}" ${_example_extra})
     target_link_libraries(example_${example_name} PRIVATE pa2d)
     # palette.h 在 examples/ 根下，示例分到了子目录，所以要把根加进 include 路径
     target_include_directories(example_${example_name} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")

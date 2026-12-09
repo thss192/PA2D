@@ -50,6 +50,13 @@ $srcs += Get-ChildItem "$repo\pa2d\src\platform\web\*.cpp" -File | ForEach-Objec
 $testSrc = if ($Src) { (Resolve-Path $Src).Path } else { Resolve-TestSource $Test }
 $srcs += @( $testSrc )
 
+# 示例可以有子目录实现文件（如 examples/pvz/art/*.cpp）：一起编进同一个产物。
+$extraSrcs = @()
+$testDir = Split-Path $testSrc -Parent
+$extraSrcs = @(Get-ChildItem (Join-Path $testDir "*") -Recurse -Filter "*.cpp" -ErrorAction SilentlyContinue |
+                ForEach-Object FullName | Where-Object { $_ -ne $testSrc })
+if ($extraSrcs.Count -gt 0) { $srcs += $extraSrcs }
+
 $flags = @(
     $Opt,
     "-std=c++17",
@@ -107,7 +114,7 @@ if ($Cache -and $Src) {
     $objDir = $Cache
     New-Item -ItemType Directory -Force $objDir | Out-Null
 
-    $core = @($srcs | Select-Object -SkipLast 1)   # 最后一个是用户源码
+    $core = @($srcs | Where-Object { $_ -ne $testSrc -and ($extraSrcs -notcontains $_) })
     $compileOnly = $flags | Where-Object { $_ -notmatch '^-s' }
 
     $fp = (($core | ForEach-Object { $_ + "|" + (Get-Item $_).LastWriteTimeUtc.Ticks }) -join ";") +

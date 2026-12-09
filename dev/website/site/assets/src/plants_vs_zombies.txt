@@ -19,6 +19,7 @@
 #include "palette.h"
 
 
+#include <immintrin.h>   // SSE2 光晕光栅化
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -740,101 +741,282 @@ void drawZombie(Canvas& canvas, const Zombie& z, float cy) {
 // 之前的版本只有五层同心圆，看着像一个「带环的圆点」；
 // 加光芒之后才有「会发光的能量」的感觉 —— 而且光芒慢慢转，静止画面也有生气。
 // 成本：每个阳光十来个图元，一屏最多十来个阳光，可以忽略。
-// 骷髅头：刻在石头上的那种
+// 阳光：暖色球体 + 一圈柔和星芒
 //
-// 比例是重点：颅骨宽而圆，下颌明显更窄，眼窝大且向外下倾，
-// 底部一条带齿缝的牙带。下颌不能和颅骨一样宽，否则会读成「口鼻部」。
-// scale = 1 时颅骨半径约 26px
+// 原版的光晕是「扩散的光」不是「尖刺」：12 道很宽的浅色椭圆叠两圈，
+// alpha 压到 40~60，边缘自然化开。球体用 16 层同心圆做径向渐变。
+//
+// 试过把整颗阳光烘成小图再缩放贴 —— drawResized 对透明背景处理不好，
+// 会出现横向拖影。所以还是每帧用图元画，实测这部分成本可以接受。
+// 阳光：调用库里的 glow 原语 —— 一次扫描同时算出径向衰减和星芒
+//
+// 以前用十几个 circle 叠近似，既有色带又慢（每层都是一次完整光栅化 + 混合）。
+// glow 是单像素单次写入，星芒用 Chebyshev 递推算 cos(kθ)，全程乘加、走 SIMD。
+// ---- 自研的「径向光晕 + 星芒」光栅化器（示例内部实现，不动库） ----
+//
+// 为什么不直接用 circle 叠：
+//   十几个圆叠近似径向渐变，既有色带，每次都是一遍完整光栅化 + 混合。
+//   这里一次扫描把「径向衰减 + 星芒 + 混合」全算完，像素只写一遍。
+//
+// 星芒怎么算（关键点）：
+//   需要 cos(k·θ)。逐像素调 cosf 太贵。
+//   用 Chebyshev 递推：T₀(c)=1, T₁(c)=c, Tₙ₊₁(c)=2c·Tₙ(c) − Tₙ₋₁(c)，
+//   而 Tₖ(cos θ) ≡ cos(kθ)。所以只要算出 c = cos θ = dx/len，
+//   再做 k 次「乘 2、乘、减」就得到 cos(kθ) —— 全是乘加，可以整段向量化。
+//
+// SIMD：SSE2 一次 4 像素（x64 基线指令集，不需要额外编译开关；
+//       Web/ARM 由 compat/ 里的 SIMD 垫片提供）。余数走标量。
+
+// 单个像素的合成（标量版，供收尾和参考）
+inline void glowPixel(Buffer& buf, int x, int y,
+                      float centerX, float centerY, float invR,
+                      const Color& inner, const Color& outer,
+                      int kRays, float strength, float cosPhase, float sinPhase) {
+    const float dx = (float)x + 0.5f - centerX;
+    const float dy = (float)y + 0.5f - centerY;
+    const float len = std::sqrt(dx * dx + dy * dy);
+    const float d = len * invR;
+    if (d > 1.0f) return;
+
+    float ray = 1.0f;
+    if (kRays > 0) {
+        const float c = dx / std::max(len, 1e-6f);
+        float t0 = 1.0f, t1 = c;
+        for (int i = 2; i <= kRays; ++i) {
+            const float t2 = 2.0f * c * t1 - t0;
+            t0 = t1; t1 = t2;
+        }
+        const float s = std::sqrt(std::max(0.0f, 1.0f - c * c));
+        ray = t1 * cosPhase - s * sinPhase;
+    }
+
+    const float m1 = std::min(1.0f, std::max(0.0f, (d - 0.25f) * 2.4f));
+    const float m2 = std::max(0.0f, 1.0f - d);
+    const float gain = 1.0f + strength * ray * m1 * m2;
+
+    float f = std::max(0.0f, std::min(1.0f, 1.0f - d));
+    f = f * f * (3.0f - 2.0f * f);           // smoothstep，边缘更柔
+    const float core = std::max(0.0f, std::min(1.0f, 1.0f - d * (1.0f / 0.34f)));
+
+    float a = (core + (1.0f - core) * f) * gain;
+    a = std::max(0.0f, std::min(1.0f, a));
+
+    const float t = std::max(0.0f, std::min(1.0f, d));
+    const float ca = (inner.a + (outer.a - inner.a) * t) / 255.0f;
+    const float alpha = a * ca;
+    if (alpha <= 0.002f) return;
+
+    const int r = (int)(inner.r + (outer.r - inner.r) * t);
+    const int g = (int)(inner.g + (outer.g - inner.g) * t);
+    const int b = (int)(inner.b + (outer.b - inner.b) * t);
+
+    Color& dst = buf.color[(size_t)y * buf.width + x];
+    const int ia = (int)(alpha * 255.0f), inv = 255 - ia;
+    dst.r = (uint8_t)((r * ia + dst.r * inv) / 255);
+    dst.g = (uint8_t)((g * ia + dst.g * inv) / 255);
+    dst.b = (uint8_t)((b * ia + dst.b * inv) / 255);
+    dst.a = 255;
+}
+
+// 主体：SSE2 四像素一组
+void drawGlow(Canvas& canvas, float centerX, float centerY, float radius,
+              const Color& inner, const Color& outer,
+              int rays, float rayStrength, float rayPhase) {
+    if (radius <= 0.0f) return;
+    Buffer& buf = canvas.getBuffer();
+    if (!buf.color || buf.width <= 0 || buf.height <= 0) return;
+
+    const float invR = 1.0f / radius;
+    const int kRays = (rays < 2) ? 0 : rays;
+    const float strength = std::min(1.0f, std::max(0.0f, rayStrength));
+    const float cosPhase = std::cos(rayPhase);
+    const float sinPhase = std::sin(rayPhase);
+
+    const int x0 = std::max(0, (int)std::floor(centerX - radius));
+    const int x1 = std::min(buf.width - 1, (int)std::ceil(centerX + radius));
+    const int y0 = std::max(0, (int)std::floor(centerY - radius));
+    const int y1 = std::min(buf.height - 1, (int)std::ceil(centerY + radius));
+    if (x0 > x1 || y0 > y1) return;
+
+    const __m128 cx4 = _mm_set1_ps(centerX);
+    const __m128 invR4 = _mm_set1_ps(invR);
+    const __m128 one4 = _mm_set1_ps(1.0f);
+    const __m128 zero4 = _mm_set1_ps(0.0f);
+    const __m128 two4 = _mm_set1_ps(2.0f);
+    const __m128 three4 = _mm_set1_ps(3.0f);
+    const __m128 eps4 = _mm_set1_ps(1e-6f);
+    const __m128 invCore4 = _mm_set1_ps(1.0f / 0.34f);
+    const __m128 strength4 = _mm_set1_ps(strength);
+    const __m128 cosP4 = _mm_set1_ps(cosPhase);
+    const __m128 sinP4 = _mm_set1_ps(sinPhase);
+    const __m128 inR4 = _mm_set1_ps(inner.r / 255.0f);
+    const __m128 inG4 = _mm_set1_ps(inner.g / 255.0f);
+    const __m128 inB4 = _mm_set1_ps(inner.b / 255.0f);
+    const __m128 outR4 = _mm_set1_ps(outer.r / 255.0f);
+    const __m128 outG4 = _mm_set1_ps(outer.g / 255.0f);
+    const __m128 outB4 = _mm_set1_ps(outer.b / 255.0f);
+    const __m128 inA4 = _mm_set1_ps(inner.a / 255.0f);
+    const __m128 outA4 = _mm_set1_ps(outer.a / 255.0f);
+
+    for (int y = y0; y <= y1; ++y) {
+        const __m128 dy4 = _mm_set1_ps((y + 0.5f) - centerY);
+        int x = x0;
+
+        for (; x + 3 <= x1; x += 4) {
+            const __m128 dx4 = _mm_sub_ps(
+                _mm_set_ps(x + 3.5f, x + 2.5f, x + 1.5f, x + 0.5f), cx4);
+
+            const __m128 len = _mm_sqrt_ps(_mm_add_ps(_mm_mul_ps(dx4, dx4),
+                                                      _mm_mul_ps(dy4, dy4)));
+            const __m128 d = _mm_mul_ps(len, invR4);
+            if (_mm_movemask_ps(_mm_cmple_ps(d, one4)) == 0) continue;
+
+            // cos θ = dx / len
+            const __m128 c = _mm_div_ps(dx4, _mm_max_ps(len, eps4));
+
+            __m128 ray = one4;
+            if (kRays > 0) {
+                // Chebyshev 递推得到 cos(k·θ)
+                __m128 t0 = one4, t1 = c;
+                for (int i = 2; i <= kRays; ++i) {
+                    const __m128 t2 = _mm_sub_ps(_mm_mul_ps(two4, _mm_mul_ps(c, t1)), t0);
+                    t0 = t1; t1 = t2;
+                }
+                // 相位：cos(kθ+φ) = cos(kθ)·cosφ − sin(kθ)·sinφ，sin 用 sqrt(1−c²) 近似
+                const __m128 s = _mm_sqrt_ps(_mm_max_ps(zero4,
+                                  _mm_sub_ps(one4, _mm_mul_ps(c, c))));
+                ray = _mm_sub_ps(_mm_mul_ps(t1, cosP4), _mm_mul_ps(s, sinP4));
+            }
+
+            // 星芒掩码：核心外渐显、外缘消失
+            const __m128 m1 = _mm_min_ps(one4, _mm_max_ps(zero4,
+                                  _mm_mul_ps(_mm_sub_ps(d, _mm_set1_ps(0.25f)),
+                                             _mm_set1_ps(2.4f))));
+            const __m128 m2 = _mm_max_ps(zero4, _mm_sub_ps(one4, d));
+            const __m128 gain = _mm_add_ps(one4, _mm_mul_ps(strength4,
+                                    _mm_mul_ps(ray, _mm_mul_ps(m1, m2))));
+
+            // 径向衰减 + 核心
+            __m128 f = _mm_max_ps(zero4, _mm_min_ps(one4, _mm_sub_ps(one4, d)));
+            f = _mm_mul_ps(f, _mm_mul_ps(f, _mm_sub_ps(three4, _mm_mul_ps(two4, f))));
+            const __m128 core = _mm_max_ps(zero4,
+                                 _mm_min_ps(one4, _mm_sub_ps(one4, _mm_mul_ps(d, invCore4))));
+
+            __m128 a = _mm_mul_ps(_mm_add_ps(core, _mm_mul_ps(_mm_sub_ps(one4, core), f)), gain);
+            a = _mm_max_ps(zero4, _mm_min_ps(one4, a));
+
+            // 颜色内→外
+            const __m128 t = _mm_max_ps(zero4, _mm_min_ps(one4, d));
+            const __m128 red = _mm_add_ps(inR4, _mm_mul_ps(_mm_sub_ps(outR4, inR4), t));
+            const __m128 grn = _mm_add_ps(inG4, _mm_mul_ps(_mm_sub_ps(outG4, inG4), t));
+            const __m128 blu = _mm_add_ps(inB4, _mm_mul_ps(_mm_sub_ps(outB4, inB4), t));
+            const __m128 ca = _mm_add_ps(inA4, _mm_mul_ps(_mm_sub_ps(outA4, inA4), t));
+            const __m128 alpha = _mm_mul_ps(a, ca);
+
+            float av[4], rv[4], gv[4], bv[4];
+            _mm_storeu_ps(av, alpha);
+            _mm_storeu_ps(rv, red);
+            _mm_storeu_ps(gv, grn);
+            _mm_storeu_ps(bv, blu);
+
+            // 落到像素：4 次的混合开销很小，留在标量里更好读
+            for (int k = 0; k < 4; ++k) {
+                const int ia = (int)(av[k] * 255.0f);
+                if (ia <= 0) continue;
+                const int inv = 255 - ia;
+                Color& dst = buf.color[(size_t)y * buf.width + x + k];
+                const int r = (int)(rv[k] * 255.0f);
+                const int g = (int)(gv[k] * 255.0f);
+                const int b = (int)(bv[k] * 255.0f);
+                dst.r = (uint8_t)((r * ia + dst.r * inv) / 255);
+                dst.g = (uint8_t)((g * ia + dst.g * inv) / 255);
+                dst.b = (uint8_t)((b * ia + dst.b * inv) / 255);
+                dst.a = 255;
+            }
+        }
+
+        // 标量收尾
+        for (; x <= x1; ++x) {
+            glowPixel(buf, x, y, centerX, centerY, invR, inner, outer,
+                      kRays, strength, cosPhase, sinPhase);
+        }
+    }
+}
+
+void drawSunToken(Canvas& canvas, float x, float y, float t) {
+    const float pulse = 1.0f + std::sin(t * 3.0f) * 0.05f;
+    const float r = 30.0f * pulse;          // 光晕外缘
+
+    // 一次扫描画完「径向衰减 + 星芒」：暖橙外缘、金黄核心
+    drawGlow(canvas, x, y, r,
+             rgb(255, 232, 120), rgb(226, 120, 20, 0),
+             12, 0.62f, t * 0.40f);
+
+    // 球体：三层实心圆，做出「蛋黄」的核
+    const float core = r * 0.34f;
+    canvas.circle(x, y, core, Style().fill(rgb(255, 208, 64)));
+    canvas.circle(x - core * 0.12f, y - core * 0.14f, core * 0.80f,
+                  Style().fill(rgb(255, 236, 130)));
+    canvas.circle(x - core * 0.26f, y - core * 0.28f, core * 0.42f,
+                  Style().fill(rgb(255, 252, 214)));
+}
+
+// 骷髅头：照原版碑额那种 —— 蓝灰色石质、眼窝很大、牙是几块方的
+//
+// 关键比例：颅骨宽圆、下颌明显窄、眼窝占脸的三分之一以上、牙块之间有缝。
 void drawSkull(Canvas& canvas, float cx, float cy, float scale) {
     const float s = scale;
-    const Color stone   = rgb(208, 210, 214);
-    const Color stoneHi = rgb(226, 228, 232);
-    const Color stoneLo = rgb(146, 148, 156);
-    const Color hollow  = rgb(54, 56, 68);
+    const Color body   = rgb(176, 180, 196);
+    const Color bodyHi = rgb(208, 212, 224);
+    const Color bodyLo = rgb(118, 122, 140);
+    const Color hollow = rgb(38, 40, 54);
 
     const float r = 26.0f * s;
 
-    // 雕刻凹槽：比骷髅略大一圈的暗色，让它「陷」进石面
-    canvas.ellipse(cx, cy + r * 0.10f, r * 1.90f, r * 1.78f,
-                   Style().fill(rgb(92, 94, 106, 85)));
+    // 雕刻凹槽
+    canvas.ellipse(cx, cy + r * 0.12f, r * 1.86f, r * 1.72f,
+                   Style().fill(rgb(84, 86, 100, 80)));
 
-    // 下颌（先画，被颅骨压住上沿）—— 明显窄于颅骨
-    canvas.ellipse(cx, cy + r * 0.44f, r * 1.44f, r * 1.02f,
-                   Style().fill(stone).stroke(stoneLo).width(1.6f * s));
-    // 颅骨：略宽于高
-    canvas.ellipse(cx, cy - r * 0.08f, r * 2.02f, r * 1.90f,
-                   Style().fill(stone).stroke(stoneLo).width(1.8f * s));
-    // 左上受光
-    canvas.ellipse(cx - r * 0.34f, cy - r * 0.44f, r * 0.86f, r * 0.62f,
-                   Style().fill(stoneHi));
-
-    // 眼窝：大、向外下倾，先一圈暗边做内阴影
-    canvas.ellipse(cx - r * 0.40f, cy - r * 0.06f, r * 0.62f, r * 0.70f, -0.24f,
-                   Style().fill(rgb(122, 124, 134, 200)));
-    canvas.ellipse(cx + r * 0.40f, cy - r * 0.06f, r * 0.62f, r * 0.70f, 0.24f,
-                   Style().fill(rgb(122, 124, 134, 200)));
-    canvas.ellipse(cx - r * 0.40f, cy - r * 0.06f, r * 0.50f, r * 0.58f, -0.24f,
-                   Style().fill(hollow));
-    canvas.ellipse(cx + r * 0.40f, cy - r * 0.06f, r * 0.50f, r * 0.58f, 0.24f,
-                   Style().fill(hollow));
-
-    // 鼻腔：倒三角
-    canvas.polygon({ Point(cx, cy + r * 0.24f),
-                     Point(cx - r * 0.15f, cy + r * 0.46f),
-                     Point(cx + r * 0.15f, cy + r * 0.46f) },
-                   Style().fill(hollow));
-
-    // 牙带：一条窄带 + 四道竖缝，位置在下颌下沿
-    const float ty = cy + r * 0.66f;
-    canvas.rect(cx, ty, r * 0.92f, r * 0.20f, 0.0f,
-                Style().fill(stone).stroke(stoneLo).width(1.2f * s));
-    for (int i = -2; i <= 2; ++i) {
-        canvas.rect(cx + i * r * 0.165f, ty, r * 0.028f, r * 0.20f, 0.0f,
-                    Style().fill(rgb(104, 106, 116)));
-    }
-}
-
-// 阳光：原版的样式 —— 一颗有球感的暖色光球，没有光芒刺
-//
-// 由外到内十几层圆叠出来：边缘深橙 → 中间明黄 → 中心近白。
-// 再补一处左上高光。这样才像「会发光的球」，而不是「带环的圆点」。
-void drawSunToken(Canvas& canvas, float x, float y, float t) {
-    const float pulse = 1.0f + std::sin(t * 3.0f) * 0.04f;
-    const float r = 13.5f * pulse;
-
-    // 外发光：很淡的一圈，铺在草坪上
-    for (int i = 4; i >= 1; --i) {
-        const float k = (float)i / 4.0f;
-        canvas.circle(x, y, r * (1.0f + k * 0.62f),
-                      Style().fill(rgb(255, 196, 86, (int)(9 + 9 * (1.0f - k)))));
-    }
-
-    // 球体：16 层，从边缘的深橙渐变到中心的白黄
-    const Color rim = rgb(232, 148, 42);
-    const Color mid = rgb(255, 210, 70);
-    const Color hot = rgb(255, 250, 210);
-    const int layers = 16;
-    for (int i = layers; i >= 1; --i) {
-        const float k = (float)(i - 1) / (float)(layers - 1);   // 1 = 最外
-        const float rr = r * (0.12f + 0.88f * k);
-        const Color c = (k > 0.45f) ? mixColor(mid, rim, (k - 0.45f) / 0.55f)
-                                    : mixColor(hot, mid, k / 0.45f);
-        canvas.circle(x, y, rr, Style().fill(c));
-    }
-
+    // 下颌（窄，先画）
+    canvas.ellipse(cx, cy + r * 0.46f, r * 1.30f, r * 0.94f,
+                   Style().fill(body).stroke(bodyLo).width(1.5f * s));
+    // 颅骨（宽而圆）
+    canvas.ellipse(cx, cy - r * 0.10f, r * 2.02f, r * 1.86f,
+                   Style().fill(body).stroke(bodyLo).width(1.8f * s));
     // 左上高光
-    canvas.circle(x - r * 0.34f, y - r * 0.36f, r * 0.20f,
-                  Style().fill(rgb(255, 255, 250, 210)));
-    // 底部一点反光，让球更立体
-    canvas.ellipse(x + r * 0.10f, y + r * 0.52f, r * 0.52f, r * 0.18f,
-                   Style().fill(rgb(255, 236, 170, 90)));
+    canvas.ellipse(cx - r * 0.52f, cy - r * 0.36f, r * 0.42f, r * 0.52f, -0.3f,
+                   Style().fill(rgb(224, 228, 238, 200)));
+    // 右颊暗面
+    canvas.ellipse(cx + r * 0.56f, cy + r * 0.18f, r * 0.36f, r * 0.52f, 0.25f,
+                   Style().fill(rgb(0, 0, 0, 26)));
+
+    // 眼窝：大、向外下倾，先一圈暗边（内阴影）再填深色
+    for (int sd = -1; sd <= 1; sd += 2) {
+        canvas.ellipse(cx + sd * r * 0.40f, cy - r * 0.08f, r * 0.74f, r * 0.82f, sd * 0.26f,
+                       Style().fill(rgb(126, 130, 148, 190)));
+        canvas.ellipse(cx + sd * r * 0.40f, cy - r * 0.08f, r * 0.58f, r * 0.66f, sd * 0.26f,
+                       Style().fill(hollow));
+        // 眼窝上沿的一道亮边（眶骨反光）
+        canvas.ellipse(cx + sd * r * 0.40f, cy - r * 0.40f, r * 0.52f, r * 0.14f, sd * 0.26f,
+                       Style().fill(rgb(198, 202, 216, 170)));
+    }
+
+    // 鼻腔：小倒三角
+    canvas.polygon({ Point(cx, cy + r * 0.26f),
+                     Point(cx - r * 0.13f, cy + r * 0.46f),
+                     Point(cx + r * 0.13f, cy + r * 0.46f) },
+                   Style().fill(hollow));
+
+    // 牙：四块方的，之间留缝 —— 原版就是这样的
+    const float ty = cy + r * 0.60f;
+    const float tw = r * 0.19f, th = r * 0.26f;
+    for (int i = 0; i < 4; ++i) {
+        const float tx = cx - r * 0.33f + i * (tw + r * 0.045f);
+        canvas.rect(tx + tw / 2, ty, tw, th, 0.0f,
+                    Style().fill(body).stroke(bodyLo).width(1.1f * s).radius(r * 0.05f));
+    }
 }
 
-
-
-// 草地：两层绿 + 每格几片草叶。
-// 草叶的位置用「格子坐标」散列出来，而不是随机数 —— 否则每帧都在跳，像电视雪花。
-// 草叶还有一点随风摆动，是整块画面里最便宜的生气。
 void drawLawn(Canvas& canvas, float t) {
     for (int r = 0; r < ROWS; ++r) {
         for (int c = 0; c < COLS; ++c) {
