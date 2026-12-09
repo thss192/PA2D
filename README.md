@@ -52,6 +52,7 @@ int main(){
 | **WebAssembly** | `Loop`（页面画布） | Canvas2D | 浏览器解码（需预登记资产） | ❌ |
 
 各平台的差异、已知限制与构建方式，见 [docs/PLATFORMS.md](docs/PLATFORMS.md)。
+分层的职责边界、可移植性契约与多窗口线程模型，见 [docs/LAYERS.md](docs/LAYERS.md)。
 
 本项目采用MIT许可
 
