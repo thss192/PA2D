@@ -49,7 +49,7 @@ tools/               # ppm2png（PPM 转 PNG）/ serve.js（本地预览）
 ```
 
 > 游乐场的编译服务（`server.py`、`build_*.sh`、nginx/systemd 配置）
-> 属于部署侧，已移到 [`dev/server/`](../dev/server/)，不放在这里。
+> 属于部署侧，放在 [`server/`](server/)，见那里的 README。
 
 ## 构建与验证
 
@@ -107,10 +107,10 @@ build/{demo,tour,image}.js|wasm →  /home/prismarch/new/assets/build/
 site/assets/img/prism.png →  /home/prismarch/new/assets/img/
 site/assets/shots/       →  /home/prismarch/new/assets/shots/      （桌面端真实截图）
 site/assets/downloads/   →  /home/prismarch/new/assets/downloads/  （pa2d.h）
-../dev/server/server.py      →  /opt/pa2d-web/server.py       （:8199，systemd pa2d-compile）
-../dev/server/check_user.sh      →  /opt/pa2d-web/check_user.sh   （-fsyntax-only 语法预检）
-../dev/server/build_core.sh      →  /opt/pa2d-web/                （预编译 libpa2d.a）
-../dev/server/build_user.sh      →  /opt/pa2d-web/                （单文件编译 + 链接）
+server/server.py          →  /opt/pa2d-web2/server.py        （:8199，systemd pa2d-compile）
+server/check_user.sh      →  /opt/pa2d-web2/check_user.sh   （-fsyntax-only 语法预检）
+server/build_core.sh      →  /opt/pa2d-web2/                （预编译 libpa2d*.a）
+server/build_user.sh      →  /opt/pa2d-web2/                （单文件编译 + 链接）
 ```
 
 nginx（`/etc/nginx/conf.d/prismarch.conf`）：
@@ -269,7 +269,7 @@ systemd (root) → python server.py → setpriv --reuid=65534 → em++（nobody�
 ## API 参考迁移（已完成，脚本已移除）
 
 早期用 `migrate-api.js` 把旧站 API 文档迁移成新版结构，
-并借 `../dev/server/legacy_banner.py` 在旧页插入提示条。这一步已经做完，
+并借一个一次性脚本在旧页插入提示条。这一步已经做完，
 相关脚本不再保留（需要时可在 git 历史里找到）。
 
 ## 首页资源

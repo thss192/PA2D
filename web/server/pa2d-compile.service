@@ -4,7 +4,7 @@ After=network.target
 
 [Service]
 Type=simple
-ExecStart=/usr/bin/python3 /opt/pa2d-web/server.py
+ExecStart=/usr/bin/python3 /opt/pa2d-web2/server.py
 Restart=always
 RestartSec=2
 User=root

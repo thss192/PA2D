@@ -235,7 +235,7 @@ function Invoke-Upload {
         @{ Desc = '头文件';    Local = "$repo/pa2d/include"; Remote = "$RemoteCore/pa2d/include";  Swapped = $false },
         # [dsh] 平台层已迁入 pa2d/src/platform/web，随「核心源码」一起上传
         @{ Desc = 'SIMD 垫片'; Local = "$repo/compat";       Remote = "$RemoteCore/compat";        Swapped = $false }
-        @{ Desc = '服务端脚本'; Local = "$web/server2";     Remote = "$RemoteCore";               Swapped = $false },
+        @{ Desc = '服务端脚本'; Local = "$web/server";      Remote = "$RemoteCore";               Swapped = $false },
         @{ Desc = '示例配色头'; Local = "$repo/examples/palette.h"; Remote = "$RemoteCore/pa2d/include"; Swapped = $false; IsFile = $true }
     )
 
@@ -278,16 +278,16 @@ function Invoke-Libs {
     Write-Step "在 $Server 上重建静态库"
 
     # 服务实际用的是 $RemoteCore/server.py（systemd 里写死的），
-    # 对应的构建脚本是 build_core_v2.sh <simd|scalar|legacy>。
+    # 对应的构建脚本是 build_core.sh <simd|scalar|legacy>。
     #
     # 用单引号 here-string：双引号里 $(...) 会被 PowerShell 本地执行，
     # 而这里的 $(systemctl ...) 是要在远端跑的。
     $remote = @'
 set -e
 cd __CORE__
-bash build_core_v2.sh simd
-bash build_core_v2.sh scalar
-bash build_core_v2.sh legacy
+bash build_core.sh simd
+bash build_core.sh scalar
+bash build_core.sh legacy
 systemctl restart pa2d-compile
 sleep 1
 # restart 是异步的，紧接着查状态可能停在 deactivating/activating，重试几次；

@@ -1,4 +1,4 @@
-﻿.vs/
+.vs/
 out/
 CMakePresets.json
 *.vscode
@@ -20,8 +20,6 @@ dev/installer/installer/
 # 再拷到站点；服务器不是 git 检出，所以移除跟踪不影响部署。
 web/site/assets/build/
 web/deploy*.tar.gz
-# 服务端运行目录的副本（与 web/server/pa2d/ 同理）
-web/server2/
 # 临时调试页与一次性脚本
 web/site/_*-test.html
 web/tools/patch-*.js

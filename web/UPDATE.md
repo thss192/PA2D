@@ -21,7 +21,7 @@ powershell -ExecutionPolicy Bypass -File dev/tools/sync-web.ps1 -Only all     # 
   assets/build/                 预编译演示：demo / tour / game / image
   assets/playground.js          页面逻辑
 
-编译服务  dev/server/      ──►  服务器 /opt/pa2d-web2/  （端口 8199）
+编译服务  web/server/      ──►  服务器 /opt/pa2d-web2/  （端口 8199）
   浏览器 POST 源码 → em++ → 返回 wasm
   编译时链接预编译好的 libpa2d*.a
 
@@ -32,7 +32,7 @@ nginx 把 `/new/api/` 反代到 `127.0.0.1:8199`，`/new/` 直接取静态文件
 
 > **注意**：服务器上同时存在 `/opt/pa2d-web`（旧）和 `/opt/pa2d-web2`（在用）。
 > systemd 单元 `pa2d-compile` 的 `ExecStart` 写的是 `/opt/pa2d-web2/server.py`，
-> 对应的构建脚本是 `build_core_v2.sh`。改错目录会出现"库更新了但行为没变"。
+> 对应的构建脚本是 `build_core.sh`。改错目录会出现"库更新了但行为没变"。
 
 ---
 
@@ -61,9 +61,9 @@ web/site/assets/build/<demo><后缀>.js + .wasm
 用户代码在服务器上编译，链接预编译的静态库：
 
 ```
-build_core_v2.sh simd     → libpa2d.a            (simd)
-build_core_v2.sh scalar   → libpa2d-scalar.a     (无 wasm SIMD)
-build_core_v2.sh legacy   → libpa2d-legacy.a     (无 SharedArrayBuffer)
+build_core.sh simd     → libpa2d.a            (simd)
+build_core.sh scalar   → libpa2d-scalar.a     (无 wasm SIMD)
+build_core.sh legacy   → libpa2d-legacy.a     (无 SharedArrayBuffer)
 ```
 
 核心改动后必须重建这三个库，否则 playground 里跑的还是旧行为。
@@ -110,7 +110,7 @@ return `../assets/build/${id}${suffix}.${ext}`;
 | `check`（默认） | 比较产物时间与最新核心源码；列出过期/缺失/孤儿产物 |
 | `build` | 4 个 demo × 3 变体，逐个调 `web/wasm/build.ps1` |
 | `upload` | rsync 站点 `web/site/` → `/home/prismarch/new/`；<br>rsync 核心源码 + 平台层 + compat → `/opt/pa2d-web/` |
-| `libs` | ssh 执行三次 `build_core_v2.sh`，重启 `pa2d-compile` |
+| `libs` | ssh 执行三次 `build_core.sh`，重启 `pa2d-compile` |
 | `all` | build → upload → libs → check |
 
 `check` 的判据是**文件时间**：最新核心源码 vs 产物时间。够用但不严谨
@@ -148,7 +148,7 @@ web/wasm/test/game-loop.cpp      Loop API 冒烟：连续出帧
 
 ```gitignore
 web/site/assets/build/     # .js/.wasm 是编译输出
-web/server2/               # 服务端副本
+web/server/                # 服务端脚本（唯一来源）
 ```
 
 所以产物只有本机和服务器两份，没有历史，出问题只能重编。

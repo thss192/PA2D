@@ -23,7 +23,7 @@ class ThreadingHTTPServer(socketserver.ThreadingMixIn, HTTPServer):
 
 API_ROOT = "/home/prismarch/new/api"
 CACHE_DIR = os.path.join(API_ROOT, "build")
-WORK_DIR = "/opt/pa2d-web"
+WORK_DIR = "/opt/pa2d-web2"
 BUILD_SCRIPT = os.path.join(WORK_DIR, "build_user.sh")
 CHECK_SCRIPT = os.path.join(WORK_DIR, "check_user.sh")
 MAX_CODE = 64 * 1024
@@ -153,7 +153,7 @@ class Handler(BaseHTTPRequestHandler):
                              "log": ""})
             return
 
-        digest = hashlib.sha256(code.encode("utf-8")).hexdigest()[:24]
+        digest = hashlib.sha256(("v2|" + code).encode("utf-8")).hexdigest()[:24]
         now = time.time()
         with _check_cache_lock:
             hit = _check_cache.get(digest)
@@ -257,7 +257,7 @@ class Handler(BaseHTTPRequestHandler):
             self._send(400, {"error": bad})
             return
 
-        digest = hashlib.sha256((code + "|" + mode).encode("utf-8")).hexdigest()[:24]
+        digest = hashlib.sha256(("v2|" + code + "|" + mode).encode("utf-8")).hexdigest()[:24]
         js_name = digest + ".js"
         wasm_name = digest + ".wasm"
         js_path = os.path.join(CACHE_DIR, js_name)
