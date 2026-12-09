@@ -2,7 +2,7 @@
 //
 // 分工：
 //   pa2d/src/draw_text.cpp               跨平台：编码转换、换行、居中、自适应字号
-//   web/wasm/platform/text_web.cpp       平台：字形光栅化 + 度量 + 缓存（本文件）
+//   pa2d/src/platform/web/text_web.cpp   平台：字形光栅化 + 度量 + 缓存（本文件）
 //
 // 迁移前这里自己实现了一套 textCentered/textInRect/textFitRect，与桌面端行为不同
 // （不拆行、textInRect 左对齐）。现在排版统一由跨平台层负责，本文件只提供

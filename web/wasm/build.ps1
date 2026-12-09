@@ -31,25 +31,15 @@ if (-not $Simde) { $Simde = if ($env:SIMDE) { $env:SIMDE } else { Join-Path (Spl
 
 $emcc  = $Emxx
 $simde = $Simde
-$srcs = @(
-    "$repo\pa2d\src\buffer.cpp",
-    "$repo\pa2d\src\buffer_blender.cpp",
-    "$repo\pa2d\src\canvas.cpp",
-    "$repo\pa2d\src\color.cpp",
-    "$repo\pa2d\src\style.cpp",
-    "$repo\pa2d\src\draw_text.cpp",   # [dsh] 跨平台排版层（换行/居中/自适应字号）
-    "$repo\pa2d\src\internal\blend_utils.cpp"
-)
-$srcs += Get-ChildItem "$repo\pa2d\src\draw\*.cpp"     | ForEach-Object FullName
-$srcs += Get-ChildItem "$repo\pa2d\src\geometry\*.cpp" | ForEach-Object FullName
-$srcs += @(
-    "$web\platform\text_web.cpp",
-    "$web\platform\image_web.cpp",
-    "$web\platform\version_web.cpp",
-    "$web\platform\web_abi.cpp",
-    "$web\platform\loop_web.cpp",
-    (Resolve-TestSource $Test)
-)
+# 源码清单：与 pa2d/CMakeLists.txt 完全相同的目录结构，两边都靠 glob。
+# 新增/移动源文件时不需要改任何清单 —— 这是「单一事实来源」的落地方式。
+$srcs = @()
+$srcs += Get-ChildItem "$repo\pa2d\src\*.cpp"              -File | ForEach-Object FullName
+$srcs += Get-ChildItem "$repo\pa2d\src\draw\*.cpp"         -File | ForEach-Object FullName
+$srcs += Get-ChildItem "$repo\pa2d\src\geometry\*.cpp"     -File | ForEach-Object FullName
+$srcs += Get-ChildItem "$repo\pa2d\src\internal\*.cpp"     -File | ForEach-Object FullName
+$srcs += Get-ChildItem "$repo\pa2d\src\platform\web\*.cpp" -File | ForEach-Object FullName
+$srcs += @( (Resolve-TestSource $Test) )
 
 $flags = @(
     $Opt,
@@ -59,7 +49,7 @@ $flags = @(
     "-Wno-deprecated-literal-operator",
     "-Wno-unknown-pragmas",
     "-I", "$repo\compat",      # [dsh] 共享的 SIMD 垫片（与 ARM/macOS 共用一份）
-    "-I", "$web\compat",       # web 专有：win32_types.h
+    "-I", "$repo\pa2d\src\platform\web",   # web 后端自己的头（win32_types.h 等）
     "-I", "$simde",
     "-I", "$repo\pa2d\include",
     "-I", "$repo\pa2d\src",

@@ -1,4 +1,4 @@
-﻿project(pa2d)
+project(pa2d)
 
 # ---------- 平台后端选择 ----------
 # 每个平台在 src/platform/<名字>/ 下提供同名实现文件：
@@ -6,7 +6,9 @@
 # Windows 另有 window.cpp（窗口/菜单/光标等桌面专属能力，其它平台不实现）。
 # 文件名在各平台保持一致，是为了让「同一个头文件配一个不同的实现」这条规则
 # 一眼可见：看目录就知道哪个头由谁实现。
-if(WIN32)
+if(EMSCRIPTEN)
+    set(PA2D_PLATFORM web)        # WebAssembly：页面画布 + Canvas2D 文字
+elseif(WIN32)
     set(PA2D_PLATFORM win32)
 elseif(APPLE)
     set(PA2D_PLATFORM posix)      # 文字/图片/版本复用 posix
@@ -63,6 +65,17 @@ set_target_properties(pa2d PROPERTIES
 # [dsh] SIMD 实现选择（x86 原生 AVX2 / 其它架构走 SIMDe）
 include("${CMAKE_CURRENT_SOURCE_DIR}/../cmake/pa2d_simd.cmake")
 pa2d_apply_simd_flags(pa2d)
+
+# [dsh] Web 后端的额外设置：
+#   - 平台层用到 win32 风格的整型别名，强制包含
+#   - 文本编码约定为 UTF-8（桌面端默认跟随系统 ANSI）
+#   - 平台层自己的头文件目录（web_abi.h / frame_convert.h / win32_types.h）
+if(EMSCRIPTEN)
+    target_compile_options(pa2d PRIVATE -include cstddef -include win32_types.h)
+    target_include_directories(pa2d PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/platform/web)
+    target_compile_definitions(pa2d PRIVATE PA2D_TEXT_ENCODING_DEFAULT_UTF8=1)
+endif()
 
 
 # [dsh] Non-MSVC toolchains need explicit system libraries

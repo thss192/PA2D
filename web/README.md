@@ -70,7 +70,7 @@ $env:EMXX  = "D:\emsdk\upstream\emscripten\em++.exe"
 $env:SIMDE = "D:\libs\simde"
 ```
 
-`build.ps1` 编排 33 个源文件（`../pa2d/src` 光栅核心 + `wasm/platform` 平台桩）
+`build.ps1` 按目录取源文件（`../pa2d/src` 光栅核心 + `pa2d/src/platform/web` 平台后端），与 CMake 同一套结构
 → `em++ -O2 -msimd128 -std=c++17`。
 
 ## 当前状态（已上线）
@@ -262,7 +262,7 @@ systemd (root) → python server.py → setpriv --reuid=65534 → em++（nobody�
 
 ## 约定
 
-- 不改动 PA2D 库本身的行为：`pa2d/src` 只读引用，平台差异全部落在 `wasm/platform/`
+- 平台差异全部落在 `pa2d/src/platform/web/`（Web 后端与 win32 / posix / cocoa 平级）
 - **不支持的能力必须"可见地失败"**：返回空值/`nullptr` 并在控制台警告，不允许静默 no-op
 - 示例代码与站点共用一份源码，保证“文档里的代码能跑”
 

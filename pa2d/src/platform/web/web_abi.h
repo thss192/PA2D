@@ -1,4 +1,4 @@
-// Bridge between the portable PA2D core and the browser.
+﻿// Bridge between the portable PA2D core and the browser.
 //
 // Every function here is implemented twice: on wasm it calls into the JS
 // runtime (OffscreenCanvas / SharedArrayBuffer), on desktop it degrades to a

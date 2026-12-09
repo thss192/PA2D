@@ -1,8 +1,8 @@
-// Web platform layer: image loading.
+﻿// Web platform layer: image loading.
 //
 // The browser decodes the bytes (PNG/JPEG/GIF/WebP/BMP all come for free) and
 // hands us straight RGBA. We convert into PA2D's BGRA-in-memory Color layout.
-#include "../../pa2d/include/image_loader.h"
+#include "image_loader.h"   // 靠 -I pa2d/include 解析
 #include "web_abi.h"
 
 #include <cstdlib>

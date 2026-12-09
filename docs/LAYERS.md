@@ -169,8 +169,8 @@ dumpbin /symbols bin\example_snake.exe | findstr "ui::"
 |---|---|---|
 | 画布 + 绘制 | `pa2d/src/`（除 platform） | ~15.8k 行 |
 | 平台后端（桌面） | `pa2d/src/platform/{win32,posix,cocoa}` | ~3.0k 行 |
-| 平台后端（Web） | `web/wasm/platform/`（**仍在库外**，待迁入） | ~0.87k 行 |
+| 平台后端（Web） | `pa2d/src/platform/web/` | ~0.87k 行 |
 | 可选上层 | `extensions/`（范式参考） | — |
 
-> Web 后端目前不在 `pa2d/src/platform/web/`，因此不受本文的构建规则约束，
-> 源清单也是脚本里另抄的一份。迁移计划见后续的架构待办。
+> Web 后端与桌面后端同构：`PA2D_PLATFORM=web` 由 CMake 在 `EMSCRIPTEN` 下自动选中，
+> 源文件按目录 glob，不存在手写的源清单。三层里它属于「平台后端」，不属于可移植层。

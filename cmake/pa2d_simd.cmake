@@ -6,6 +6,13 @@
 # pa2d 与 extensions 都用 AVX2 intrinsics，两边必须走同一套策略，
 # 否则在 ARM 上会出现「库能编译、扩展不能」这种半死不活的状态。
 function(pa2d_apply_simd_flags target)
+    # WebAssembly：没有原生 AVX2，但可以用 wasm SIMD128。
+    # SIMDe 会把 AVX2 intrinsics 映射过去（下面的通用 SIMDe 分支负责 include 它），
+    # 这里只需要打开 wasm 的 SIMD 支持。
+    if(EMSCRIPTEN)
+        target_compile_options(${target} PRIVATE -msimd128)
+    endif()
+
     set(_native FALSE)
     if(MSVC)
         set(_native TRUE)

@@ -1,4 +1,4 @@
-// Minimal Win32 type aliases so pa2d/include/window.h parses on non-Windows
+﻿// Minimal Win32 type aliases so pa2d/include/window.h parses on non-Windows
 // targets (it declares a few Win32-typed members outside the _WIN32 guard).
 #pragma once
 

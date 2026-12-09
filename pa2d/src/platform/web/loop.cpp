@@ -9,8 +9,8 @@
 //
 // 与桌面实现的语义一致：next() 节流并返回"是否继续"，present() 上屏，
 // delta() 是距上一帧的秒数。帧率上限受页面刷新率约束（通常 60Hz）。
-#include "../../pa2d/include/loop.h"
-#include "../../pa2d/include/canvas.h"
+#include "loop.h"
+#include "canvas.h"
 #include "web_abi.h"
 #include "frame_convert.h"
 

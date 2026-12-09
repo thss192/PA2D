@@ -30,7 +30,8 @@ endif()
 # MSVC 会按系统代码页（中文环境 = GBK）解析没有 BOM 的文件，中文注释的尾字节
 # 会把后面的换行吃掉，导致「注释吞掉下一行代码」这类完全看不出原因的语法错误。
 # 这个问题已经出现过多次，放在这里拦住比事后排查划算。
-# 注意：web/ 下的文件由 em++ 编译，UTF-8 无 BOM 是正常的，不在此检查范围。
+# 注意：Web 后端已迁入 pa2d/src/platform/web/，同样要求 BOM（em++ 能正常处理）。
+# 只有 web/ 下的站点与构建脚本不在此范围。
 file(GLOB_RECURSE PA2D_ENCODING_FILES
     "${CMAKE_CURRENT_SOURCE_DIR}/pa2d/include/*.h"
     "${CMAKE_CURRENT_SOURCE_DIR}/pa2d/src/*.h"

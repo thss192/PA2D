@@ -233,8 +233,9 @@ function Invoke-Upload {
         @{ Desc = '站点';      Local = $siteDir;             Remote = "$RemoteSite";               Swapped = $false },
         @{ Desc = '核心源码';  Local = "$repo/pa2d/src";     Remote = "$RemoteCore/pa2d/src";      Swapped = $true  },
         @{ Desc = '头文件';    Local = "$repo/pa2d/include"; Remote = "$RemoteCore/pa2d/include";  Swapped = $false },
-        @{ Desc = '平台层';    Local = "$web/wasm/platform"; Remote = "$RemoteCore/wasm/platform"; Swapped = $false },
+        # [dsh] 平台层已迁入 pa2d/src/platform/web，随「核心源码」一起上传
         @{ Desc = 'SIMD 垫片'; Local = "$repo/compat";       Remote = "$RemoteCore/compat";        Swapped = $false }
+        @{ Desc = '服务端脚本'; Local = "$web/server2";     Remote = "$RemoteCore";               Swapped = $false },
         @{ Desc = '示例配色头'; Local = "$repo/examples/palette.h"; Remote = "$RemoteCore/pa2d/include"; Swapped = $false; IsFile = $true }
     )
 

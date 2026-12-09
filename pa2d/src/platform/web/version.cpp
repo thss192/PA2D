@@ -1,10 +1,10 @@
-// Web platform layer: version + CPU feature gate.
+﻿// Web platform layer: version + CPU feature gate.
 //
 // The desktop build refuses to start on CPUs without AVX2. WebAssembly SIMD
 // is guaranteed by the browser (we gate on it at the JS layer), and SIMDe
 // emulates any 256-bit paths that the engine cannot map 1:1, so there is
 // nothing to verify at runtime here.
-#include "../../pa2d/include/version.h"
+#include "version.h"
 #include <string>
 
 namespace pa2d {

@@ -1,6 +1,6 @@
 # PA2D 平台能力矩阵（桌面 vs Web）
 
-> 本文按 `wasm/platform/*.cpp` 与实际代码逐条核对，不是从文档推断的。
+> 本文按 `pa2d/src/platform/web/*.cpp` 与实际代码逐条核对，不是从文档推断的。
 > 桌面 = Win32 + GDI+；Web = Emscripten + Canvas2D。
 
 ## 一句话结论

@@ -19,7 +19,7 @@
 | Windows | `src/platform/win32` | 真实窗口（Win32 + 消息线程） | 系统自带（GDI+ / WIC / Win32） |
 | Linux | `src/platform/posix` | 无窗口（离屏渲染） | FreeType、fontconfig、libpng |
 | macOS | `src/platform/posix` + `cocoa` | **Cocoa 真实窗口** | 同 Linux，经 Homebrew；另加系统 Cocoa 框架 |
-| WebAssembly | `web/wasm/platform` | 页面画布 | Emscripten、SIMDe |
+| WebAssembly | `pa2d/src/platform/web` | 页面画布 | Emscripten、SIMDe |
 
 macOS 复用 Linux 的文字/图片/版本实现（posix），但主循环换成了 Cocoa 真窗口；Linux 保持无窗口。
 

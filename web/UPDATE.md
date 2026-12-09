@@ -48,7 +48,7 @@ pa2d/src/canvas.cpp
 pa2d/src/draw/*.cpp          ← 改这里最常触发重建
 pa2d/src/geometry/*.cpp
 pa2d/src/internal/blend_utils.cpp
-+ web/wasm/platform/*.cpp    ← Web 平台层
++ pa2d/src/platform/web/*.cpp ← Web 平台层（与 win32/posix/cocoa 平级）
 + web/wasm/test/<demo>.cpp   ← 演示本身的代码
                 ↓ em++
 web/site/assets/build/<demo><后缀>.js + .wasm
@@ -177,7 +177,7 @@ rsync -az ../site/ root@<server>:/home/prismarch/new/
 # 3. 同步核心源码并重建库
 rsync -az ../pa2d/src/ root@<server>:/opt/pa2d-web/pa2d/src/
 rsync -az ../pa2d/include/ root@<server>:/opt/pa2d-web/pa2d/include/
-rsync -az platform/ root@<server>:/opt/pa2d-web/wasm/platform/
+# 平台层已在 pa2d/src 里，跟着上一行一起上传，不再单独同步
 ssh root@<server> "cd /opt/pa2d-web && bash build_core.sh && bash build_core_scalar.sh && bash build_core_legacy.sh && systemctl restart pa2d-compile"
 
 # 4. 验证
@@ -216,14 +216,14 @@ for i in 1 2 3; do st=$(systemctl is-active x); done
 `$(systemctl ...)` 会被 **PowerShell 本地**执行（在 Windows 上跑 systemctl）。
 远端脚本一律用单引号 here-string `@'...'@`，需要插值的地方用 `.Replace()`。
 
-**④ `web/wasm/platform/text_web.cpp` 的 include 依赖目录层级**
+**④ 平台层的 include 不要依赖目录层级（现已被架构收敛根治）**
 
-原来是 `#include "../../../pa2d/include/draw_text.h"`，只在仓库布局下成立
-（`web/wasm/platform/` 上三级才是仓库根）。服务器上平台层放在
-`/opt/pa2d-web2/wasm/platform/`，上三级就到了 `/pa2d/` —— 编译直接失败。
+原来 `web/wasm/platform/text_web.cpp` 用的是 `#include "../../../pa2d/include/draw_text.h"`，
+只在仓库布局下成立；服务器把平台层放在别的路径，相对层级就断了，编译直接失败。
 
-改成 `#include "draw_text.h"`，靠构建脚本已经传的 `-I pa2d/include` 解析，
-两种布局都成立。**这类相对路径是跨目录部署的定时炸弹。**
+当时改成 `#include "draw_text.h"`，靠 `-I pa2d/include` 解析 —— 这一条现在仍然有效，
+而且 Web 平台层已迁入 `pa2d/src/platform/web/`，与 win32 / posix / cocoa 平级，
+所有 include 都是裸文件名。**路径不再假设任何目录深度。**
 
 **⑤ `systemctl is-active` 紧跟 `restart` 会读到瞬时状态**
 

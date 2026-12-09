@@ -21,7 +21,7 @@ else
   ASYNC_FLAGS=""
 fi
 em++ -O2 $SIMD_FLAG $ASYNC_FLAGS -std=c++17 -include cstddef -include win32_types.h \
-  -I /opt/pa2d-web/wasm/compat -I /opt/pa2d-web/simde -I /opt/pa2d-web/pa2d/include \
+  -I /opt/pa2d-web/pa2d/src/platform/web -I /opt/pa2d-web/simde -I /opt/pa2d-web/pa2d/include \
   "$SRC" "$LIB" -o "$OUT" \
   -sALLOW_MEMORY_GROWTH=1 -sSTACK_SIZE=4MB \
   -sEXIT_RUNTIME=0 -sINVOKE_RUN=0 \
