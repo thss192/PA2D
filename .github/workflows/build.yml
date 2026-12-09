@@ -172,9 +172,9 @@ jobs:
           New-Item -ItemType Directory -Force $out | Out-Null
           $common = @{ Emxx = "em++"; Simde = "$env:RUNNER_TEMP\simde" }
 
-          foreach ($test in @("game", "tour", "demo", "image")) {
+          foreach ($test in @("snake", "tetris", "2048", "breakout")) {
               Write-Host "===== $test ====="
-              & .\web\wasm\build.ps1 -Test $test -Out "$out\$test.js" @common
+              & .\dev\wasm\build.ps1 -Test $test -Out "$out\$test.js" @common
               foreach ($f in @("$out\$test.js", "$out\$test.wasm")) {
                   if (-not (Test-Path $f)) {
                       Write-Host "::error::构建产物缺失: $f"
@@ -194,10 +194,10 @@ jobs:
           $out = "$env:RUNNER_TEMP\wasm-out"
           $common = @{ Emxx = "em++"; Simde = "$env:RUNNER_TEMP\simde" }
 
-          & .\web\wasm\build.ps1 -Test game -Out "$out\game-scalar.js" -Scalar @common
-          & .\web\wasm\build.ps1 -Test game -Out "$out\game-legacy.js" -Legacy @common
+          & .\dev\wasm\build.ps1 -Test snake -Out "$out\snake-scalar.js" -Scalar @common
+          & .\dev\wasm\build.ps1 -Test snake -Out "$out\snake-legacy.js" -Legacy @common
 
-          foreach ($f in @("$out\game-scalar.wasm", "$out\game-legacy.wasm")) {
+          foreach ($f in @("$out\snake-scalar.wasm", "$out\snake-legacy.wasm")) {
               if (-not (Test-Path $f)) {
                   Write-Host "::error::变体构建失败: $f"
                   exit 1

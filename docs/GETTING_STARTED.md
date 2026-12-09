@@ -77,6 +77,27 @@ Linux 上 `Loop` 没有窗口，只有离屏渲染。
 
 <https://prismarch.cn/new/> 直接玩示例，<https://prismarch.cn/new/playground/> 在线写代码。
 
+### 本地跑网页版
+
+```powershell
+git clone https://github.com/thss192/PA2D.git
+cd PA2D
+powershell -File dev\website\serve.ps1
+```
+
+然后打开 <http://127.0.0.1:8099/>。18 个游戏和官网上是同一份代码。
+
+首次运行需要预编译的 wasm（新克隆的仓库里没有），脚本会提示你先构建：
+
+```powershell
+powershell -File dev\website\serve.ps1 -Build
+```
+
+构建要 10 分钟左右，需要 Emscripten 和 Node.js。
+
+> 为什么不能随便开个静态服务器：页面用 SharedArrayBuffer 传像素，
+> 浏览器要求跨源隔离（COOP/COEP 响应头），普通静态服务器不带这些头，页面会白屏。
+
 ### 想装到系统里（多工程共用）
 
 ```powershell
