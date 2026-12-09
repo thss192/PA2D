@@ -50,7 +50,8 @@ function diff(a, b) {
 }
 
 function presentWith(noGL, bytes) {
-  window.__pa2dNoGL = noGL;
+  // 默认是 2D 出口；要测 WebGL 得显式打开
+  window.__pa2dGL = !noGL;
   const canvas = document.getElementById('c');
   // 每次换出口都要换一块新画布：同一个 canvas 一旦拿到某种上下文就固定了
   const fresh = canvas.cloneNode(false);

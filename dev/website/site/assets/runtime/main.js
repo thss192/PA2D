@@ -133,10 +133,17 @@ function make2DPresenter(canvas) {
   };
 }
 
+// 默认走 2D 出口。
+// 实测（_presenter-bench.html，Intel UHD / ANGLE D3D11）：
+//     800x600   present 调用  2D 0.37ms  vs  WebGL 0.61ms
+//     1920x1080 present 调用  2D 2.52ms  vs  WebGL 3.20ms
+//   WebGL 反而更贵：texSubImage2D 会把像素同步拷进驱动内存，
+//   而 putImageData 写的是 canvas 后备存储，浏览器可以直接共享给合成器。
+// 所以 WebGL 出口默认关闭；要复核就加 ?gl=1 或设 window.__pa2dGL = true。
 function createPresenter(canvas) {
-  const disable = typeof window !== 'undefined'
-    && (window.__pa2dNoGL || /[?&]nogl=1\b/.test(window.location.search));
-  if (!disable) {
+  const optIn = typeof window !== 'undefined'
+    && (window.__pa2dGL === true || /[?&]gl=1\b/.test(window.location.search));
+  if (optIn) {
     try {
       const opts = { alpha: false, antialias: false, depth: false, stencil: false, preserveDrawingBuffer: false };
       const gl = canvas.getContext('webgl2', opts) || canvas.getContext('webgl', opts);
