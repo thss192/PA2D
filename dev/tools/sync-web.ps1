@@ -297,8 +297,13 @@ function Invoke-Upload {
     $srcDir = Join-Path $siteDir 'assets\src'
     New-Item -ItemType Directory -Force $srcDir | Out-Null
     foreach ($d in $demos) {
-        $from = Join-Path $repo "examples\$d.cpp"
-        if (-not (Test-Path $from)) { Write-Warn2 "缺少源码：examples\$d.cpp"; continue }
+        # examples 按目录分组，按名字找
+        $from = $null
+        foreach ($sub in @("games", "basics", "pvz", "")) {
+            $cand = if ($sub) { Join-Path $repo "examples\$sub\$d.cpp" } else { Join-Path $repo "examples\$d.cpp" }
+            if (Test-Path $cand) { $from = $cand; break }
+        }
+        if (-not $from) { Write-Warn2 "缺少源码：examples/*/$d.cpp"; continue }
         $txt = [System.IO.File]::ReadAllText($from, [System.Text.Encoding]::UTF8)
         [System.IO.File]::WriteAllText((Join-Path $srcDir "$d.txt"), $txt,
             [System.Text.UTF8Encoding]::new($false))

@@ -22,6 +22,11 @@ $repo = Split-Path (Split-Path $web -Parent) -Parent
 function Resolve-TestSource([string]$name) {
     $a = Join-Path $web "test\$name.cpp"
     if (Test-Path $a) { return $a }
+    # examples 已按目录分组：games / basics / pvz
+    foreach ($sub in @("games", "basics", "pvz")) {
+        $b = Join-Path $repo "examples\$sub\$name.cpp"
+        if (Test-Path $b) { return $b }
+    }
     $b = Join-Path $repo "examples\$name.cpp"
     if (Test-Path $b) { return $b }
     throw "找不到演示源码：$name（试过 dev/wasm/test 与 examples）"
@@ -55,6 +60,7 @@ $flags = @(
     "-I", "$repo\compat",      # [dsh] 共享的 SIMD 垫片（与 ARM/macOS 共用一份）
     "-I", "$repo\pa2d\src\platform\web",   # web 后端自己的头（win32_types.h 等）
     "-I", "$simde",
+    "-I", "$repo\examples",     # palette.h 在 examples/ 根下，示例在子目录
     "-I", "$repo\pa2d\include",
     "-I", "$repo\pa2d\src",
     "-DPA2D_TEXT_ENCODING_DEFAULT_UTF8",   # [dsh] Web 端默认 UTF-8（桌面端默认 ANSI）

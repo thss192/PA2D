@@ -1,35 +1,21 @@
-# 示例：每个 .cpp 编译成一个独立可执行文件
+﻿# 示例：每个 .cpp 编译成一个独立可执行文件
 #
 # 平台可用性由源码自己决定：只要 include 了 <windows.h> 就是 Windows 专属，
 # 其它平台不编译。这样新增示例时不需要额外维护一份清单。
 #
-# 现状：
-#   游戏类（用 Loop 写，各平台通用；共用 palette.h 的配色）
-#     snake        贪吃蛇    —— 网格推进、方向缓冲、固定步长
-#     life         生命游戏  —— 双缓冲、细胞自动机
-#     flappy       像素鸟    —— 重力积分、滚动、圆与矩形碰撞
-#     2048         2048      —— 把二维滑动化简成一维压缩合并
-#     pong         乒乓球    —— 速度归一化（只改快慢不改角度）
-#     minesweeper  扫雷      —— 鼠标边沿检测、显式栈做递归展开
-#     tictactoe    井字棋    —— 连线判定枚举、简单的启发式 AI
-#     tetris       俄罗斯方块 —— 用 4x4 方阵表示方块，旋转即转置
-#     breakout     打砖块    —— 反弹角度由击打位置决定
-#     space        太空射击  —— vector 管理生灭对象、先标记后清理
-#     puzzle15     数字华容道 —— 洗牌必须用随机合法移动，保证可解
-#     memory       记忆翻牌  —— 用状态机管"翻到第几张了"
-#     gomoku       五子棋    —— 四方向连子判定 + 评分式 AI
-#     maze         迷宫      —— DFS 生成 + BFS 求最短路
-#     landing      登月舱    —— 二维受力积分 + 软着陆的三条件判定
-#     sudoku       数独      —— 回溯求解，并逐步演示填数过程
-#     jump         平台跳跃  —— AABB 碰撞 + 只在从上方落下时才落地
-#     tower        塔防      —— 沿路点行进、射程内索敌、开火冷却
-#   入门：
-#     simple              基本绘图与链式调用
-#   平台专属：
-#     clock_demo          Win32（GetLocalTime）
-#     SyncCanvas / multi_window / file_drop   多窗口与文件拖放，Windows 专属
-
-file(GLOB EXAMPLE_SOURCES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/*.cpp")
+# 目录结构：
+#   basics/   基础用法（simple、clock_demo、多窗口、文件拖放 …）
+#   games/    18 个小游戏，每个只讲一个技术点，共用 palette.h 的配色
+#              snake 贪吃蛇 / life 生命游戏 / flappy 像素鸟 / 2048 / pong 乒乓球
+#              minesweeper 扫雷 / tictactoe 井字棋 / tetris 俄罗斯方块 / breakout 打砖块
+#              space 太空射击 / puzzle15 数字华容道 / memory 记忆翻牌 / gomoku 五子棋
+#              maze 迷宫 / landing 登月舱 / sudoku 数独 / jump 平台跳跃 / tower 塔防
+#   pvz/      完整一点的作品：植物大战僵尸（网格 + 实体列表 + 波次 + 货币）
+#   quickstart/ 不是示例目标：给用户拷走当起点的最小工程
+file(GLOB EXAMPLE_SOURCES CONFIGURE_DEPENDS
+    "${CMAKE_CURRENT_SOURCE_DIR}/basics/*.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/games/*.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/pvz/*.cpp")
 
 foreach(src IN LISTS EXAMPLE_SOURCES)
     get_filename_component(example_name "${src}" NAME_WE)
@@ -56,5 +42,7 @@ foreach(src IN LISTS EXAMPLE_SOURCES)
 
     add_executable(example_${example_name} "${src}")
     target_link_libraries(example_${example_name} PRIVATE pa2d)
+    # palette.h 在 examples/ 根下，示例分到了子目录，所以要把根加进 include 路径
+    target_include_directories(example_${example_name} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
     set_target_properties(example_${example_name} PROPERTIES FOLDER "examples")
 endforeach()
