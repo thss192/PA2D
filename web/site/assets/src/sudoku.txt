@@ -37,6 +37,12 @@ namespace {
     const int BOARD_X = (W - BOARD) / 2 - 60;         // 左侧留出空间给提示
     const int BOARD_Y = pal::headerHeight + (H - pal::headerHeight - BOARD) / 2;
 
+    // 右侧的数字键盘（1~9 + 清除）。手机没有键盘，只能靠它填数。
+    const int PAD_CELL = 62;
+    const int PAD_GAP = 6;
+    const int PAD_X = BOARD_X + BOARD + 26;
+    const int PAD_Y = BOARD_Y;
+
     // 要解的题目：0 代表空格
     const int PUZZLE[N][N] = {
         { 5, 3, 0, 0, 7, 0, 0, 0, 0 },
@@ -183,15 +189,39 @@ namespace {
             if (in.keyPressed(0x43)) reset();             // C 清空
             if (in.keyPressed(0x53)) startSolveDemo();    // S 演示求解
 
-            // ---- 鼠标：选格子 ----
+            // ---- 鼠标：点数字键盘，或点棋盘选格子 ----
+            if (!in.mouseDown(0) || solving) return;
             const int mx = in.mouseX(), my = in.mouseY();
-            if (in.mouseDown(0)) {
-                if (mx >= BOARD_X && my >= BOARD_Y &&
-                    mx < BOARD_X + BOARD && my < BOARD_Y + BOARD) {
-                    selX = (mx - BOARD_X) / CELL;
-                    selY = (my - BOARD_Y) / CELL;
+
+            const int pad = padAt(mx, my);
+            if (pad >= 0) {
+                if (selX >= 0 && !isGiven(selX, selY)) {
+                    cell[selY][selX] = (pad == 0) ? 0 : pad;   // 0 表示"清除"
+                    solved = !hasEmpty() && !hasAnyConflict();
                 }
+                return;
             }
+
+            if (mx >= BOARD_X && my >= BOARD_Y &&
+                mx < BOARD_X + BOARD && my < BOARD_Y + BOARD) {
+                selX = (mx - BOARD_X) / CELL;
+                selY = (my - BOARD_Y) / CELL;
+            }
+        }
+
+        // 鼠标落在数字键盘的哪一格？
+        // 返回 1~9 表示点中了那个数字，0 表示"清除"，-1 表示没点中键盘。
+        static int padAt(int mx, int my) {
+            for (int i = 0; i < 9; ++i) {
+                const int px = PAD_X + (i % 3) * (PAD_CELL + PAD_GAP);
+                const int py = PAD_Y + (i / 3) * (PAD_CELL + PAD_GAP);
+                if (mx >= px && mx < px + PAD_CELL && my >= py && my < py + PAD_CELL)
+                    return i + 1;
+            }
+            const int py = PAD_Y + 3 * (PAD_CELL + PAD_GAP);
+            const int w = 3 * PAD_CELL + 2 * PAD_GAP;
+            if (mx >= PAD_X && mx < PAD_X + w && my >= py && my < py + PAD_CELL) return 0;
+            return -1;
         }
 
         // 盘面上有没有冲突的数（临时把自己清掉再查，否则会跟自己撞上）
@@ -251,6 +281,25 @@ namespace {
                 Style().stroke(thick ? pal::line : 0xFF23242F).width(thick ? 3 : 1));
             canvas.line((float)BOARD_X, py, (float)(BOARD_X + BOARD), py,
                 Style().stroke(thick ? pal::line : 0xFF23242F).width(thick ? 3 : 1));
+        }
+
+        // ---- 数字键盘 ----
+        // 手机上没有键盘，光靠点击根本填不了数；桌面端用鼠标点也比按键直观。
+        for (int i = 0; i < 9; ++i) {
+            const int px = PAD_X + (i % 3) * (PAD_CELL + PAD_GAP);
+            const int py = PAD_Y + (i / 3) * (PAD_CELL + PAD_GAP);
+            canvas.rect((float)px, (float)py, (float)PAD_CELL, (float)PAD_CELL,
+                Style().fill(pal::raised).radius(10));
+            std::snprintf(buf, sizeof(buf), "%d", i + 1);
+            canvas.textCentered(px + PAD_CELL / 2, py + PAD_CELL / 2, buf, 26,
+                pal::text, FontStyle::Bold);
+        }
+        {
+            const int py = PAD_Y + 3 * (PAD_CELL + PAD_GAP);
+            const int w = 3 * PAD_CELL + 2 * PAD_GAP;
+            canvas.rect((float)PAD_X, (float)py, (float)w, (float)PAD_CELL,
+                Style().fill(pal::raised).radius(10));
+            canvas.textCentered(PAD_X + w / 2, py + PAD_CELL / 2, "清除", 20, pal::dim);
         }
 
         // ---- 顶栏 ----
