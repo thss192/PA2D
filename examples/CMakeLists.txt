@@ -12,6 +12,9 @@
 #              maze 迷宫 / landing 登月舱 / sudoku 数独 / jump 平台跳跃 / tower 塔防
 #   pvz/      完整一点的作品：植物大战僵尸（网格 + 实体列表 + 波次 + 货币）
 #   quickstart/ 不是示例目标：给用户拷走当起点的最小工程
+# 注意：目标名 = example_<文件名去扩展名>。改文件名等于改目标名，
+# 别人已有的构建目录里那个目标就消失了，会报 "unknown target"。
+# 要给示例改名时，记得同时考虑这个影响（或者干脆别改）。
 file(GLOB EXAMPLE_SOURCES CONFIGURE_DEPENDS
     "${CMAKE_CURRENT_SOURCE_DIR}/basics/*.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/games/*.cpp"
