@@ -43,24 +43,17 @@ int main(){
   
 ## 示例
 
-`examples/` 下有 **18 个可直接运行的小游戏**，外加若干工具示例。每个都刻意只讲一个技术点，
-并共用同一套配色（`examples/palette.h`），可以按需挑一个对照读：
-
-| 类别 | 示例与它讲的东西 |
-| --- | --- |
-| **网格** | `snake` 固定步长推进 · `2048` 二维滑动化简成一维 · `tetris` 用 4×4 方阵表示方块（旋转即转置） · `minesweeper` 鼠标边沿检测、显式栈展开 · `puzzle15` 洗牌必须用随机合法移动才可解 |
-| **物理** | `flappy` dt 积分与滚动 · `landing` 二维受力与软着陆三条件 · `jump` AABB 碰撞（只在从上方落下时落地） |
-| **弹球类** | `pong` 速度归一化（只改快慢不改角度） · `breakout` 反弹角度由击打位置决定 |
-| **对象管理** | `space` 用 vector 管理生灭对象 · `tower` 沿路点行进与射程索敌 |
-| **棋牌** | `gomoku` 四方向连子判定与评分式 AI · `tictactoe` 连线判定枚举与启发式 |
-| **益智** | `sudoku` 回溯求解并逐步演示 · `maze` DFS 生成与 BFS 最短路 · `memory` 用状态机管翻牌 · `life` 双缓冲与细胞自动机 |
+`examples/` 下有一批可直接运行的示例，覆盖基本图元、图像变换、混合模式、
+多窗口与交互；其中 18 个小游戏（贪吃蛇、俄罗斯方块、扫雷等）在桌面端与浏览器端
+运行的是**同一份源码**。
 
 ```bash
-cmake --build build --target example_snake
-./build/bin/example_snake
+cmake --build build
+./build/bin/example_simple        # 最简单的一个，看语法从这里开始
 ```
 
-不想本地编译的话，同样的 18 个游戏可以直接在官网 <https://prismarch.cn/new/> 上玩。
+在线版本：<https://prismarch.cn/new/>
+
 
 ## 平台支持
 
@@ -160,24 +153,18 @@ int main(){
 
 ## Examples
 
-`examples/` ships **18 runnable mini-games** plus a few tool demos. Each one deliberately
-teaches a single technique and they all share one palette (`examples/palette.h`):
-
-| Category | Examples and what they teach |
-| --- | --- |
-| **Grid** | `snake` fixed-step ticking · `2048` reducing a 2D slide to a 1D compress+merge · `tetris` modelling pieces as 4×4 matrices (rotate = transpose) · `minesweeper` mouse edge detection, iterative flood fill · `puzzle15` shuffle must use random *legal* moves to stay solvable |
-| **Physics** | `flappy` dt integration and scrolling · `landing` 2D thrust and the three soft-landing conditions · `jump` AABB collision (land only when falling onto a top edge) |
-| **Ball** | `pong` velocity normalisation (change speed, not angle) · `breakout` bounce angle derived from the hit position |
-| **Object management** | `space` managing spawn/destroy with a vector · `tower` waypoint walking and nearest-target acquisition |
-| **Board games** | `gomoku` four-direction run detection and a scoring AI · `tictactoe` line-table win check and a simple heuristic |
-| **Puzzle** | `sudoku` backtracking solver with step-by-step playback · `maze` DFS generation and BFS shortest path · `memory` a state machine for card flipping · `life` double buffering and cellular automata |
+`examples/` contains a set of runnable examples covering primitives, image transforms,
+blend modes, multi-window setups and interaction. Among them are 18 mini-games
+(snake, tetris, minesweeper, ...) that run on desktop and in the browser from the
+**same source code**.
 
 ```bash
-cmake --build build --target example_snake
-./build/bin/example_snake
+cmake --build build
+./build/bin/example_simple        # the simplest one — start here for the syntax
 ```
 
-All 18 also run in the browser at <https://prismarch.cn/new/> — no local toolchain needed.
+Live version: <https://prismarch.cn/new/>
+
 
 ## Platform Support
 

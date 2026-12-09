@@ -6,17 +6,17 @@
 // Repository:    https://github.com/thss192/PA2D
 // Documentation: https://PrismArch.cn
 // Version:       1.0.0-beta1 (2025-12-20)
-// Free: Personal/Educational | Commercial: Licensed
+// License:       MIT (see LICENSE.md)
 //
 // Features:
 //   - CPU software renderer with AVX2 optimization
-//   - Thread-per-window architecture  
-//   - Multi-window support
+//   - Thread-per-window architecture
+//   - Multi-window support: one canvas can be displayed by several windows
 //
 // Requirements:
-//   - Windows 7+
-//   - C++11 compiler (VS2015+ recommended)
-//   - AVX2 CPU for best performance
+//   - Windows / Linux / macOS / WebAssembly (Emscripten)
+//   - C++17 compiler
+//   - AVX2 for the fastest path; other targets map SIMD through SIMDe
 #include <vector>
 #include <array> 
 #include <cstdint>
