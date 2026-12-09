@@ -421,3 +421,94 @@ footer { border-top: 1px solid var(--line); padding: 34px 0 46px; color: var(--f
   touch-action: none;
   -webkit-tap-highlight-color: transparent;
 }
+/* ============================================================================
+   移动端适配
+   ---------------------------------------------------------------------------
+   1. 舞台高度按视口收敛，别让画布把手机屏幕撑满
+   2. 全屏：切到全屏后画布尽量铺满，HUD 的字才有足够像素
+   3. 悬浮手柄：只在触摸设备出现，压在画布下半部分
+   4. 竖屏提示
+   ============================================================================ */
+
+/* 小屏时限制舞台高度，避免一出场就要滚动 */
+@media (max-width: 900px) {
+  .stage-wrap { margin: 24px 0 8px; }
+  .stage canvas { max-height: 62vh; width: auto; max-width: 100%; margin: 0 auto; }
+  .stage-body { display: flex; justify-content: center; background: #0b0c10; }
+}
+
+/* ---------- 全屏 ---------- */
+.stage:fullscreen {
+  display: flex; flex-direction: column;
+  border-radius: 0; border: none; background: #07080b;
+}
+.stage:fullscreen .stage-body {
+  flex: 1; display: flex; align-items: center; justify-content: center;
+  min-height: 0;
+}
+.stage:fullscreen canvas {
+  width: auto; height: 100%; max-width: 100%; max-height: 100%;
+  object-fit: contain;
+}
+.stage:fullscreen .stage-code { height: 100%; }
+.stage:fullscreen .stage-bar,
+.stage:fullscreen .stage-foot { flex: 0 0 auto; }
+/* 全屏时把选择条藏起来，把高度全留给画面 */
+.stage:fullscreen .game-picker { display: none; }
+
+/* ---------- 悬浮手柄 ---------- */
+.pad {
+  position: absolute; left: 0; right: 0; bottom: 0;
+  display: none;                       /* 默认不出，下面按设备打开 */
+  align-items: flex-end; justify-content: space-between;
+  padding: 10px 14px 14px;
+  pointer-events: none;                /* 空白处不挡画面点击 */
+  user-select: none; -webkit-user-select: none;
+}
+.pad > * { pointer-events: auto; }
+
+.pad-dir {
+  display: grid;
+  grid-template-columns: repeat(3, 46px);
+  grid-template-rows: repeat(3, 46px);
+  grid-template-areas: ". up ." "left . right" ". down .";
+  gap: 4px;
+}
+.pad-btn {
+  width: 46px; height: 46px; border-radius: 12px;
+  border: 1px solid rgba(255,255,255,.16);
+  background: rgba(12,14,20,.62);
+  color: var(--fg); font: 17px/1 var(--mono);
+  display: flex; align-items: center; justify-content: center;
+  backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+  touch-action: none; cursor: pointer;
+}
+.pad-btn:active { background: rgba(110,231,249,.22); border-color: var(--cyan); color: var(--cyan); }
+.pad-btn.up    { grid-area: up; }
+.pad-btn.left  { grid-area: left; }
+.pad-btn.down  { grid-area: down; }
+.pad-btn.right { grid-area: right; }
+.pad-btn.act {
+  width: 62px; height: 62px; border-radius: 50%;
+  font-size: 15px; font-weight: 700;
+  align-self: flex-end; margin-bottom: 6px;
+}
+
+/* 只有触摸设备才露出手柄；鼠标设备用键盘就够 */
+@media (pointer: coarse) {
+  .pad { display: flex; }
+  .stage-foot .touch { display: none; }   /* 页脚那排小按钮让位给手柄 */
+}
+
+/* ---------- 竖屏提示 ---------- */
+.rotate-hint {
+  position: absolute; left: 50%; top: 12px; transform: translateX(-50%);
+  display: none; align-items: center; gap: 6px;
+  padding: 6px 12px; border-radius: 999px;
+  background: rgba(12,14,20,.8); border: 1px solid var(--line-2);
+  color: var(--fg-dim); font: 12px/1 var(--mono);
+  pointer-events: none; z-index: 3;
+}
+@media (max-width: 900px) and (orientation: portrait) {
+  .rotate-hint { display: inline-flex; }
+}

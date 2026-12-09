@@ -54,6 +54,18 @@
           <div class="gutter"><div id="hero-gutter-inner"></div></div>
           <textarea id="hero-editor" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>
         </div>
+        <!-- 竖屏时提示横过来（只在手机上显示） -->
+        <div class="rotate-hint">横屏玩更舒服</div>
+        <!-- 悬浮手柄：只在触摸设备出现，压在画面下半部分 -->
+        <div class="pad" id="pad">
+          <div class="pad-dir">
+            <button class="pad-btn up touch"    data-key="38" aria-label="上">↑</button>
+            <button class="pad-btn left touch"  data-key="37" aria-label="左">←</button>
+            <button class="pad-btn down touch"  data-key="40" aria-label="下">↓</button>
+            <button class="pad-btn right touch" data-key="39" aria-label="右">→</button>
+          </div>
+          <button class="pad-btn act touch" data-key="32" aria-label="确认">A</button>
+        </div>
       </div>
       <div class="stage-foot">
         <span class="stage-hint" id="stage-hint">正在启动…</span>
@@ -61,11 +73,7 @@
           <span class="fps-pill" id="hero-fps">– fps</span>
           <button class="mini primary" id="stage-run" hidden>运行代码</button>
           <button class="mini" id="stage-reset" hidden>恢复示例</button>
-          <button class="mini touch" data-key="37" aria-label="左">←</button>
-          <button class="mini touch" data-key="38" aria-label="上">↑</button>
-          <button class="mini touch" data-key="40" aria-label="下">↓</button>
-          <button class="mini touch" data-key="39" aria-label="右">→</button>
-          <button class="mini touch" data-key="32" aria-label="确认">确认</button>
+          <button class="mini" id="stage-full" title="全屏" aria-label="全屏">⛶</button>
         </span>
       </div>
       <div class="game-picker" id="game-picker"></div>
@@ -452,6 +460,25 @@ int main() {
     btn.addEventListener('pointerleave', up);
     btn.addEventListener('pointercancel', up);
   });
+
+  // ---------------- 全屏 ----------------
+  // 手机上把舞台铺满整个屏幕，HUD 里的小字才有足够像素。
+  const fullBtn = document.getElementById('stage-full');
+  const stageEl = document.querySelector('.stage');
+  if (fullBtn && stageEl) {
+    fullBtn.addEventListener('click', async () => {
+      try {
+        if (document.fullscreenElement) await document.exitFullscreen();
+        else await stageEl.requestFullscreen({ navigationUI: 'hide' });
+      } catch (e) {
+        console.warn('全屏不可用', e);
+      }
+    });
+    document.addEventListener('fullscreenchange', () => {
+      fullBtn.textContent = document.fullscreenElement ? '⤡' : '⛶';
+      fullBtn.title = document.fullscreenElement ? '退出全屏' : '全屏';
+    });
+  }
 
   // ---------------- 演示选择条 ----------------
   // 每个游戏的源码以纯文本放在 assets/src/<id>.txt，代码页直接读它。
