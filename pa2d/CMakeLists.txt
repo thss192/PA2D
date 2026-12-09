@@ -58,10 +58,16 @@ target_include_directories(pa2d
         ${CMAKE_CURRENT_SOURCE_DIR}/src
 )
 # 设置输出目录
-set_target_properties(pa2d PROPERTIES
-    ARCHIVE_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/lib
-    DEBUG_POSTFIX "d"
-)
+# 独立构建时集中到 build/lib；被当子项目时用默认位置，
+# 免得把 pa2d.lib 塞进用户自己的 build/lib 里和其它库混在一起。
+if(PA2D_IS_TOP_LEVEL)
+    set_target_properties(pa2d PROPERTIES
+        ARCHIVE_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/lib
+        DEBUG_POSTFIX "d"
+    )
+else()
+    set_target_properties(pa2d PROPERTIES DEBUG_POSTFIX "d")
+endif()
 # [dsh] SIMD 实现选择（x86 原生 AVX2 / 其它架构走 SIMDe）
 include("${CMAKE_CURRENT_SOURCE_DIR}/../cmake/pa2d_simd.cmake")
 pa2d_apply_simd_flags(pa2d)
