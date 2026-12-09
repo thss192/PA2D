@@ -1,10 +1,12 @@
 ﻿param(
     [string]$Test = "render_test",
+    [string]$Src = "",           # 直接指定源文件（本地编译服务用），给了就不查 $Test
     [string]$Out = "",
     [string]$Opt = "-O2",
     [switch]$Stats,
     [switch]$Scalar,
     [switch]$Legacy,
+    [switch]$Check,              # 只做语法检查、不链接（本地编译服务的 /api/check）
     [string]$Emxx = "",
     [string]$Simde = ""
 )
@@ -39,7 +41,8 @@ $srcs += Get-ChildItem "$repo\pa2d\src\draw\*.cpp"         -File | ForEach-Objec
 $srcs += Get-ChildItem "$repo\pa2d\src\geometry\*.cpp"     -File | ForEach-Object FullName
 $srcs += Get-ChildItem "$repo\pa2d\src\internal\*.cpp"     -File | ForEach-Object FullName
 $srcs += Get-ChildItem "$repo\pa2d\src\platform\web\*.cpp" -File | ForEach-Object FullName
-$srcs += @( (Resolve-TestSource $Test) )
+$testSrc = if ($Src) { (Resolve-Path $Src).Path } else { Resolve-TestSource $Test }
+$srcs += @( $testSrc )
 
 $flags = @(
     $Opt,
@@ -63,6 +66,7 @@ $flags = @(
     "-sASSERTIONS=1",
     "-sEXPORTED_FUNCTIONS=['_main','_malloc','_free']"
 )
+
 if (-not ($Scalar -or $Legacy)) { $flags = @($Opt, "-msimd128") + ($flags | Select-Object -Skip 1) }
 if ($Legacy) {
     # 无 SharedArrayBuffer 环境：用 asyncify 让出执行权，帧通过 postMessage 传递
@@ -70,6 +74,20 @@ if ($Legacy) {
                 "-sMIN_CHROME_VERSION=85", "-sMIN_SAFARI_VERSION=150000", "-sMIN_FIREFOX_VERSION=79")
 }
 if ($Stats) { $flags += @("-sASSERTIONS=0", "--profiling-funcs") }
+
+# ---------------------------------------------------------------- 只查语法
+# 本地编译服务的 /api/check 走这里：不编译 34 个核心源文件，只对这一个文件
+# 做 -fsyntax-only，几秒钟就能把错误行号还给用户。
+if ($Check) {
+    $checkFlags = $flags | Where-Object { $_ -notmatch '^-s' }   # 语法检查用不到链接选项
+    & $emcc @checkFlags "-fsyntax-only" $testSrc *> $log
+    $code = $LASTEXITCODE
+    Get-Content $log -ErrorAction SilentlyContinue | ForEach-Object { $_ }
+    Write-Host "exit=$code"
+    if ($code -ne 0) { exit $code }
+    return
+}
+
 
 Write-Host "emcc: $($srcs.Count) sources -> $Out"
 New-Item -ItemType Directory -Force (Split-Path $Out -Parent) | Out-Null

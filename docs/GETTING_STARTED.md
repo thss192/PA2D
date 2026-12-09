@@ -95,6 +95,13 @@ powershell -File dev\website\serve.ps1 -Build
 
 构建要 10 分钟左右，需要 Emscripten 和 Node.js。
 
+**本地也能写代码编译运行**：Playground（<http://127.0.0.1:8099/playground/>）里的
+「运行」会调用本地服务，用同一份 `dev/wasm/build.ps1` 编成 wasm 再跑。
+首次编译约 15 秒（要编 34 个核心源文件），同样的代码再运行会走缓存，几乎立即返回。
+
+需要 Emscripten 在 PATH 里（或用 `EMXX` 环境变量指定 `em++.exe`）。
+没有 Emscripten 时站点仍可访问，18 个预编译游戏照常玩，只是「运行代码」不可用。
+
 > 为什么不能随便开个静态服务器：页面用 SharedArrayBuffer 传像素，
 > 浏览器要求跨源隔离（COOP/COEP 响应头），普通静态服务器不带这些头，页面会白屏。
 
