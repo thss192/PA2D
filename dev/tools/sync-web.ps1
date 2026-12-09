@@ -91,6 +91,82 @@ function Get-CoreNewest {
     return ($files | Sort-Object LastWriteTime -Descending | Select-Object -First 1)
 }
 
+# ================================================================ links
+# 静态站没有构建期校验：删了文件却还有引用时，只有线上才会暴露成 404。
+# 这一节把站点里所有 href / src / codeUrl 抽出来，逐个确认目标文件存在。
+function Test-SiteLinks {
+    Write-Step '检查站点内的链接与资源引用'
+
+    # 这些不是「静态文件」，不参与存在性判断
+    # 站点部署在域名下的 /new/，但仓库里它就是 siteDir 的根。绝对路径要先去掉这一层。
+    $mount = '/new/'
+    $outside = 0
+    $skip = @('#', 'mailto:', 'javascript:', 'data:', 'tel:')
+
+    $site = (Resolve-Path $siteDir).Path
+    $problems = @()
+    $external = New-Object 'System.Collections.Generic.HashSet[string]'
+    $checked = 0
+
+    $files = Get-ChildItem $siteDir -Recurse -File -Include '*.html', '*.js'
+    foreach ($f in $files) {
+        $text = [System.IO.File]::ReadAllText($f.FullName, [System.Text.Encoding]::UTF8)
+
+        $refs = @()
+        $refs += [regex]::Matches($text, '(?:href|src)\s*=\s*"([^"]+)"') | ForEach-Object { $_.Groups[1].Value }
+        $refs += [regex]::Matches($text, "codeUrl:\s*'([^']+)'") | ForEach-Object { $_.Groups[1].Value }
+
+        foreach ($r in $refs) {
+            if (-not $r) { continue }
+            $isSkip = $false
+            foreach ($s in $skip) { if ($r.StartsWith($s)) { $isSkip = $true; break } }
+            if ($isSkip) { continue }
+            if ($r -match '^https?://') { [void]$external.Add($r); continue }
+
+            # 去掉查询串与锚点
+            $target = ($r -split '[?#]')[0]
+            if (-not $target) { continue }
+
+            # / 开头按站点根解析，其余相对当前文件
+            if ($target.StartsWith($mount)) {
+                $abs = Join-Path $site ($target.Substring($mount.Length))
+            } elseif ($target.StartsWith('/')) {
+                # 指向站点之外（域名根下的旧页面等），仓库里无法校验
+                $outside++
+                continue
+            } else {
+                $abs = Join-Path (Split-Path $f.FullName -Parent) $target
+            }
+
+            $abs = [System.IO.Path]::GetFullPath($abs)
+
+            # 目录引用（../  ./docs/ 这类）按 index.html 判断
+            if (Test-Path $abs -PathType Container) { $abs = Join-Path $abs 'index.html' }
+
+            $checked++
+            if (-not (Test-Path $abs -PathType Leaf)) {
+                $problems += [pscustomobject]@{
+                    Ref  = $r
+                    From = ($f.FullName -replace [regex]::Escape($site + '\'), '')
+                }
+            }
+        }
+    }
+
+    Write-Host ('  扫描 {0} 个文件 · 站内引用 {1} 处 · 站点外 {2} 处 · 外链 {3} 个' -f $files.Count, $checked, $outside, $external.Count)
+
+    if ($problems.Count -eq 0) {
+        Write-Ok '结论：站内引用全部有效'
+        return $true
+    }
+
+    foreach ($g in ($problems | Group-Object From)) {
+        Write-Err2 ('{0}:' -f $g.Name)
+        foreach ($x in $g.Group) { Write-Host ('    断链 -> {0}' -f $x.Ref) -ForegroundColor DarkGray }
+    }
+    Write-Err2 ('结论：{0} 处断链，上传后线上会是 404' -f $problems.Count)
+    return $false
+}
 # ================================================================ check
 function Invoke-Check {
     Write-Step '检查产物是否跟得上核心源码'
@@ -139,6 +215,9 @@ function Invoke-Check {
         Write-Ok ("结论：{0} 个产物全部新于核心源码" -f $fresh)
         if ($orphans.Count -gt 0) { Write-Warn2 ("另有 {0} 个孤儿产物，注意别丢" -f $orphans.Count) }
     }
+
+    Write-Host ''
+    [void](Test-SiteLinks)
 }
 
 # ================================================================ build
