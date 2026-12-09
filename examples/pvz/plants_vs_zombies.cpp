@@ -14,6 +14,7 @@
 
 #include <pa2d.h>
 #include "palette.h"
+#include "../anim.h"   // 图集播放（僵尸的 4 帧行走）
 
 #include <algorithm>
 #include <cmath>
@@ -77,6 +78,34 @@ const float PEA_SPEED = 260.0f;
 const int PEA_DAMAGE = 40;
 const float SHOOT_EVERY = 1.6f;
 
+// ==================== 1.5 素材 ====================
+//
+// 真图：examples/assets/pvz/ 下的 PNG（原创美术，风格参照但非复制原游戏）。
+// 一张都没加载到时，draw 里会退回几何图形，保证任何环境都能跑。
+struct Art {
+    Buffer sunflower, peashooter, wallnut, sun, zombieSheet;
+    bool ok = false;
+
+    static bool tryLoad(Buffer& b, const char* dir, const char* file);
+    void load(const char* dir);
+};
+
+bool Art::tryLoad(Buffer& b, const char* dir, const char* file) {
+    char path[512];
+    std::snprintf(path, sizeof(path), "%s/%s", dir, file);
+    if (loadImage(b, path)) return true;
+    return loadImage(b, file);          // Web 端素材按文件名登记
+}
+
+void Art::load(const char* dir) {
+    const bool a = tryLoad(sunflower,   dir, "sunflower.png");
+    const bool b = tryLoad(peashooter,  dir, "peashooter.png");
+    const bool c = tryLoad(wallnut,     dir, "wallnut.png");
+    const bool d = tryLoad(sun,         dir, "sun.png");
+    const bool e = tryLoad(zombieSheet, dir, "zombie_walk.png");
+    ok = a && b && c && d && e;
+}
+
 // ==================== 2. 状态 ====================
 
 struct Plant {
@@ -91,6 +120,7 @@ struct Zombie {
     int row;
     float hp;
     float eatTimer;  // 用于把「持续伤害」切成小段
+    float phase = 0.0f;   // 行走动画的相位，每只僵尸错开一点看起来才不整齐
 };
 
 struct Pea {
@@ -264,6 +294,7 @@ void updateZombies(Game& g, float dt) {
             if (p.hp <= 0.0f) g.occupied[z.row][col] = false;
         }
         if (!eating) z.x -= ZOMBIE_SPEED * dt;
+        z.phase += dt;                       // 行走动画的相位
 
         // 走进屋子：输
         if (z.x < LAWN_X - 10.0f) { g.lost = true; g.shake = 1.0f; }
@@ -381,15 +412,30 @@ void drawLawn(Canvas& canvas) {
     }
 }
 
-void drawPlant(Canvas& canvas, const Plant& p) {
+// 贴一张素材：以 (cx, cy) 为中心。素材尺寸各异，所以按各自的半宽高偏移。
+void blitCentered(Canvas& canvas, const Buffer& b, float cx, float cy) {
+    if (!b.color) return;
+    demo::blitFrame(canvas, b, 0, 0, b.width, b.height,
+                    (int)(cx - b.width / 2.0f), (int)(cy - b.height / 2.0f), 1);
+}
+
+void drawPlant(Canvas& canvas, const Plant& p, const Art& art) {
     const float cx = cellCX(p.col), cy = cellCY(p.row);
     const PlantInfo& info = PLANTS[(int)p.type];
 
-    // 所有植物都有一圈底，表示占住了这一格
-    canvas.circle(cx, cy, 26.0f, Style().fill(info.color));
+    // 优先用真图；没素材时退回几何图形，保证任何环境都能跑
+    const Buffer* sprite = nullptr;
+    if (art.ok) {
+        if (p.type == PlantType::Sunflower)       sprite = &art.sunflower;
+        else if (p.type == PlantType::Peashooter) sprite = &art.peashooter;
+        else                                      sprite = &art.wallnut;
+    }
 
-    if (p.type == PlantType::Sunflower) {
-        // 花瓣：八个小圆围一圈，用更深一点的颜色压住边缘
+    if (sprite) {
+        // 图比格子略大一点，视觉上更饱满；底部对齐格子的下沿
+        blitCentered(canvas, *sprite, cx, cy - 2.0f);
+    } else if (p.type == PlantType::Sunflower) {
+        canvas.circle(cx, cy, 26.0f, Style().fill(info.color));
         for (int i = 0; i < 8; ++i) {
             float a = (float)i * 3.14159265f / 4.0f;
             canvas.circle(cx + std::cos(a) * 20.0f, cy + std::sin(a) * 20.0f,
@@ -397,12 +443,10 @@ void drawPlant(Canvas& canvas, const Plant& p) {
         }
         canvas.circle(cx, cy, 13.0f, Style().fill(pal::bg));
     } else if (p.type == PlantType::Peashooter) {
-        // 朝右的「炮口」
-        // 炮口用更深的绿描出来，否则和身体同色看不出来
+        canvas.circle(cx, cy, 26.0f, Style().fill(info.color));
         canvas.rect(cx + 12.0f, cy - 9.0f, 24.0f, 18.0f, Style().fill(pal::playerLit).radius(9.0f));
         canvas.circle(cx + 32.0f, cy, 9.0f, Style().fill(pal::playerLit));
     } else {
-        // 坚果：更方的形状，看起来更结实
         canvas.rect(cx - 22.0f, cy - 24.0f, 44.0f, 48.0f,
                     Style().fill(info.color).radius(14.0f));
     }
@@ -415,23 +459,34 @@ void drawPlant(Canvas& canvas, const Plant& p) {
     }
 }
 
-void drawZombie(Canvas& canvas, const Zombie& z) {
+void drawZombie(Canvas& canvas, const Zombie& z, const Art& art) {
     const float cx = z.x;
     const float cy = cellCY(z.row);
 
-    // 身体：粉色（危险）
-    canvas.rect(cx - 14.0f, cy - 12.0f, 28.0f, 36.0f, Style().fill(pal::target).radius(10.0f));
-    // 头
-    canvas.circle(cx, cy - 22.0f, 13.0f, Style().fill(pal::target));
-    // 眼睛：朝左看，暗示它在往左走
-    canvas.circle(cx - 5.0f, cy - 24.0f, 3.0f, Style().fill(pal::bg));
-    canvas.circle(cx + 4.0f, cy - 24.0f, 3.0f, Style().fill(pal::bg));
+    if (art.ok && art.zombieSheet.color) {
+        // 4 帧行走图集：每帧 56x80。相位取自僵尸自己，所以一群僵尸不会同步迈步。
+        demo::Animation walk;
+        walk.frames = 4;
+        walk.fps = 6.0f;
+        walk.time = z.phase;
+
+        const int fw = art.zombieSheet.width / 4;
+        const int fh = art.zombieSheet.height;
+        demo::blitFrame(canvas, art.zombieSheet, walk.frame() * fw, 0, fw, fh,
+                        (int)(cx - fw / 2.0f), (int)(cy - fh / 2.0f - 6.0f), 1);
+    } else {
+        // 没素材时的几何版：粉色 = 危险
+        canvas.rect(cx - 14.0f, cy - 12.0f, 28.0f, 36.0f, Style().fill(pal::target).radius(10.0f));
+        canvas.circle(cx, cy - 22.0f, 13.0f, Style().fill(pal::target));
+        canvas.circle(cx - 5.0f, cy - 24.0f, 3.0f, Style().fill(pal::bg));
+        canvas.circle(cx + 4.0f, cy - 24.0f, 3.0f, Style().fill(pal::bg));
+    }
 
     // 血条
     if (z.hp < (float)ZOMBIE_HP) {
         const float ratio = std::max(0.0f, z.hp / (float)ZOMBIE_HP);
-        canvas.rect(cx - 16.0f, cy - 42.0f, 32.0f, 4.0f, Style().fill(pal::faint));
-        canvas.rect(cx - 16.0f, cy - 42.0f, 32.0f * ratio, 4.0f, Style().fill(pal::player));
+        canvas.rect(cx - 16.0f, cy - 46.0f, 32.0f, 4.0f, Style().fill(pal::faint));
+        canvas.rect(cx - 16.0f, cy - 46.0f, 32.0f * ratio, 4.0f, Style().fill(pal::player));
     }
 }
 
@@ -473,7 +528,7 @@ void drawCards(Canvas& canvas, const Game& g) {
     }
 }
 
-void draw(Canvas& canvas, const Game& g) {
+void draw(Canvas& canvas, const Game& g, const Art& art) {
     canvas.clear(pal::bg);
 
     // 顶栏
@@ -498,21 +553,25 @@ void draw(Canvas& canvas, const Game& g) {
     // 植物
     for (int r = 0; r < ROWS; ++r)
         for (int c = 0; c < COLS; ++c)
-            if (g.occupied[r][c]) drawPlant(canvas, g.grid[r][c]);
+            if (g.occupied[r][c]) drawPlant(canvas, g.grid[r][c], art);
 
     // 豌豆
     for (const Pea& p : g.peas)
         canvas.circle(p.x, cellCY(p.row) - 6.0f, 6.0f, Style().fill(pal::playerLit));
 
     // 僵尸
-    for (const Zombie& z : g.zombies) drawZombie(canvas, z);
+    for (const Zombie& z : g.zombies) drawZombie(canvas, z, art);
 
     // 阳光
     // 阳光画成实心金币：外圈黄、内圈亮。
     // 向日葵是「黄色圆环」，两者形状必须一眼分开 —— 否则玩家会把植物当成阳光去点。
     for (const Sun& s : g.suns) {
-        canvas.circle(s.x, s.y, 17.0f, Style().fill(pal::reward));
-        canvas.circle(s.x - 4.0f, s.y - 4.0f, 8.0f, Style().fill(pal::text));
+        if (art.ok && art.sun.color) {
+            blitCentered(canvas, art.sun, s.x, s.y);
+        } else {
+            canvas.circle(s.x, s.y, 17.0f, Style().fill(pal::reward));
+            canvas.circle(s.x - 4.0f, s.y - 4.0f, 8.0f, Style().fill(pal::text));
+        }
     }
 
     // 底部提示
@@ -544,6 +603,16 @@ int main() {
     Game g;
     g.reset();
 
+
+    // 素材：examples/assets/pvz 下的 PNG。
+    // CMake 会把源码树位置传成 PA2D_ASSETS_DIR；Web 端素材按文件名登记，
+    // Art::tryLoad 的兜底分支会按裸文件名再试一次。
+    Art art;
+#ifdef PA2D_ASSETS_DIR
+    art.load(PA2D_ASSETS_DIR "/pvz");
+#else
+    art.load("examples/assets/pvz");
+#endif
     while (loop.next()) {
         const Input in = loop.input();
         const float dt = loop.delta();
@@ -551,7 +620,7 @@ int main() {
         if (in.keyPressed(0x52)) g.reset();   // R
 
         update(g, dt, in);
-        draw(canvas, g);
+        draw(canvas, g, art);
         loop.present(canvas);
     }
     return 0;
