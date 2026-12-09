@@ -6,7 +6,7 @@
 // 结构仍然是五段式，和别的示例一致：
 //     1. 常量      2. 状态     3. 规则     4. 绘制     5. 主循环
 //
-// 美术：全部由 PA2D 的绘图原语即时绘制，不用任何图片文件。
+// 美术（萌版）：全部由 PA2D 的绘图原语即时绘制，不用任何图片文件。
 // 好处是能吃到库的抗锯齿，也能做呼吸、摆动、后坐这些随时间的微动。
 //
 // 玩法：
@@ -62,10 +62,12 @@ struct PlantInfo {
 };
 
 // 颜色按 palette 的规矩：绿色 = 我方，黄色 = 奖励，粉色 = 危险。
+// 坚果的奶油棕 palette 里没有，单独定一个，卡片图标也用它，两处才对得上。
+constexpr uint32_t kWallnutColor = 0xFFEABE84;
 const PlantInfo PLANTS[(int)PlantType::COUNT] = {
     { "向日葵",   50, 5.0f, 120, pal::reward },   // 产阳光，用黄色区分职能
     { "豌豆射手", 100, 6.0f, 140, pal::player },   // 主力输出，绿色
-    { "坚果墙",   50, 12.0f, 900, pal::extra },   // 纯肉盾，紫色表示不同类
+    { "坚果墙",   50, 12.0f, 900, kWallnutColor }, // 纯肉盾，奶油棕和画面上一致
 };
 
 // 僵尸
@@ -406,232 +408,258 @@ inline Color lift(const Color& c, float k)  { return mixColor(c, rgb(255, 255, 2
 inline Color shade(const Color& c, float k) { return mixColor(c, rgb(0, 0, 0, 255), k); }
 
 // 接触阴影：椭圆，压在地面上
-void groundShadow(Canvas& canvas, float cx, float cy, float w, float h, uint8_t alpha) {
-    canvas.ellipse(cx, cy, w, h, Style().fill(rgb(0, 0, 0, alpha)));
+// ---- 萌版画法：几条硬规矩 ----
+//
+//   1. 头大身小。头占整个高度的四成到五成，身体和四肢都短粗
+//   2. 眼睛大、占脸的比例高，一个眼睛里两个高光点（大 + 小）
+//   3. 腮红。两个半透明的粉色椭圆，位置在眼睛下外侧
+//   4. 去掉一切棱角。能圆就圆，描边也用圆头
+//   5. 柔和过渡：用多层同心圆向光源方向偏移，模拟径向渐变
+
+// 柔和光晕球：多层同心圆朝左上偏移，越往里越亮。
+// 库没有渐变 API，这是最省事也最像手绘的替代方案。
+void softSphere(Canvas& canvas, float cx, float cy, float r, const Color& base, const Color& outline) {
+    canvas.circle(cx, cy, r, Style().fill(base).stroke(outline).width(2.0f));
+    for (int i = 1; i <= 3; ++i) {
+        const float k = (float)i * 0.22f;
+        canvas.circle(cx - r * k * 0.55f, cy - r * k * 0.55f, r * (1.0f - k * 0.60f),
+                      Style().fill(lift(base, k * 0.55f)));
+    }
 }
 
-// 向日葵：12 片花瓣分两层，随风轻微摆动；花心是同心圆堆出的球感
+// 萌眼：大黑瞳 + 大白高光 + 小白高光
+void cuteEyes(Canvas& canvas, float cx, float cy, float gap, float r) {
+    for (int s = -1; s <= 1; s += 2) {
+        const float ex = cx + s * gap;
+        canvas.circle(ex, cy, r, Style().fill(rgb(48, 38, 34)));
+        canvas.circle(ex - r * 0.30f, cy - r * 0.35f, r * 0.42f, Style().fill(rgb(255, 255, 255)));
+        canvas.circle(ex + r * 0.28f, cy + r * 0.28f, r * 0.20f, Style().fill(rgb(255, 255, 255, 210)));
+    }
+}
+
+// 腮红：半透明粉
+void blush(Canvas& canvas, float cx, float cy, float gap, float w, float h) {
+    for (int s = -1; s <= 1; s += 2)
+        canvas.ellipse(cx + s * gap, cy, w, h, Style().fill(rgb(255, 150, 160, 95)));
+}
+
+// 柔和接地阴影：三层逐渐缩小，边缘不至于一刀切
+void softShadow(Canvas& canvas, float cx, float cy, float w, float h) {
+    canvas.ellipse(cx, cy, w, h, Style().fill(rgb(0, 0, 0, 46)));
+    canvas.ellipse(cx, cy, w * 0.78f, h * 0.78f, Style().fill(rgb(0, 0, 0, 42)));
+    canvas.ellipse(cx, cy, w * 0.55f, h * 0.55f, Style().fill(rgb(0, 0, 0, 38)));
+}
+
+// 小弧嘴：一段圆弧，朝下弯 = 微笑
+void smile(Canvas& canvas, float cx, float cy, float r, float thickness) {
+    canvas.sector(cx, cy - r * 0.5f, r, 0.62f, 2.52f, Style().fill(rgb(70, 48, 38)));
+}
+
+// 向日葵（萌版）：大脸、双层花瓣、腮红
 void drawSunflower(Canvas& canvas, float cx, float cy, float t) {
-    const Color petalOuter = rgb(255, 214, 92, 255);
-    const Color petalInner = rgb(255, 236, 150, 255);
-    const Color core       = rgb(140, 92, 48, 255);
+    const Color petalOuter = rgb(255, 206, 84);
+    const Color petalInner = rgb(255, 232, 140);
+    const Color face       = rgb(226, 170, 104);
 
-    groundShadow(canvas, cx, cy + 27.0f, 40.0f, 10.0f, 70);
+    softShadow(canvas, cx, cy + 28.0f, 40.0f, 11.0f);
 
-    // 茎：两段折线，比直线自然
-    canvas.line(cx, cy + 12.0f, cx + 1.0f, cy + 26.0f, Style().stroke(rgb(88, 150, 82, 255)).width(5.0f));
-    // 叶
-    canvas.ellipse(cx - 11.0f, cy + 21.0f, 20.0f, 10.0f, -0.25f,
-                   Style().fill(rgb(120, 186, 106, 255)).stroke(rgb(74, 128, 70, 255)).width(1.2f));
-    canvas.ellipse(cx + 12.0f, cy + 24.0f, 18.0f, 9.0f, 0.22f,
-                   Style().fill(rgb(120, 186, 106, 255)).stroke(rgb(74, 128, 70, 255)).width(1.2f));
+    // 茎：短粗
+    canvas.line(cx, cy + 14.0f, cx - 1.0f, cy + 27.0f,
+                Style().stroke(rgb(96, 158, 88)).width(7.0f));
+    // 叶：圆润
+    canvas.ellipse(cx - 15.0f, cy + 22.0f, 18.0f, 10.0f, -0.35f,
+                   Style().fill(rgb(126, 194, 110)).stroke(rgb(78, 134, 74)).width(1.4f));
+    canvas.ellipse(cx + 15.0f, cy + 25.0f, 16.0f, 9.0f, 0.30f,
+                   Style().fill(rgb(126, 194, 110)).stroke(rgb(78, 134, 74)).width(1.4f));
 
-    // 花瓣：两层，外层深一点、更大，错开半格角度
-    const float sway = std::sin(t * 1.6f) * 0.06f;
+    // 整体呼吸：脸轻微上下浮动
+    const float bob = std::sin(t * 1.8f) * 1.2f;
+    const float fy = cy + bob;
+
+    // 花瓣：两层，圆润饱满，角度错开
+    const float sway = std::sin(t * 1.6f) * 0.05f;
     for (int layer = 0; layer < 2; ++layer) {
-        const int count = 12;
-        const float radius = (layer == 0) ? 17.5f : 15.0f;
-        const float pw = (layer == 0) ? 11.0f : 9.5f;
-        const float ph = (layer == 0) ? 13.0f : 11.0f;
+        const int count = 10;
+        const float radius = (layer == 0) ? 18.0f : 14.5f;
+        const float pw = (layer == 0) ? 15.0f : 12.0f;
+        const float ph = (layer == 0) ? 17.0f : 14.0f;
         for (int i = 0; i < count; ++i) {
-            const float a = (float)i * 6.2831853f / count + layer * 0.26f + sway;
+            const float a = (float)i * 6.2831853f / count + layer * 0.31f + sway;
             const float px = cx + std::cos(a) * radius;
-            const float py = cy + std::sin(a) * radius * 0.92f;
-            const Color c = (layer == 0) ? petalOuter : petalInner;
-            canvas.ellipse(px, py, pw, ph, a, Style().fill(c));
+            const float py = fy + std::sin(a) * radius * 0.95f;
+            canvas.ellipse(px, py, pw, ph, a,
+                           Style().fill(layer == 0 ? petalOuter : petalInner));
         }
     }
-    // 花瓣再叠一圈更亮的，做出体积
-    for (int i = 0; i < 8; ++i) {
-        const float a = (float)i * 6.2831853f / 8 + sway;
-        canvas.ellipse(cx + std::cos(a) * 11.0f, cy + std::sin(a) * 10.0f, 8.0f, 9.0f, a,
-                       Style().fill(rgb(255, 246, 190, 160)));
-    }
 
-    // 花心：三层同心圆，左上偏移制造球感
-    canvas.circle(cx, cy, 14.0f, Style().fill(core).stroke(rgb(96, 62, 32, 255)).width(1.4f));
-    canvas.circle(cx - 1.5f, cy - 1.5f, 11.0f, Style().fill(lift(core, 0.12f)));
-    canvas.circle(cx - 3.0f, cy - 3.0f, 7.0f, Style().fill(lift(core, 0.22f)));
+    // 脸：大而亮
+    canvas.circle(cx, fy, 16.5f, Style().fill(face).stroke(rgb(178, 122, 68)).width(2.0f));
+    canvas.circle(cx - 1.5f, fy - 2.0f, 13.5f, Style().fill(lift(face, 0.10f)));
+    // 上半部再亮一点，做出球感
+    canvas.ellipse(cx - 4.0f, fy - 6.0f, 16.0f, 11.0f, Style().fill(lift(face, 0.20f)));
 
-    // 表情：眼睛 + 高光 + 嘴
-    canvas.ellipse(cx - 5.0f, cy - 2.0f, 3.4f, 4.6f, Style().fill(rgb(58, 38, 22, 255)));
-    canvas.ellipse(cx + 5.0f, cy - 2.0f, 3.4f, 4.6f, Style().fill(rgb(58, 38, 22, 255)));
-    canvas.circle(cx - 6.0f, cy - 3.6f, 1.0f, Style().fill(rgb(255, 255, 255, 220)));
-    canvas.circle(cx + 4.0f, cy - 3.6f, 1.0f, Style().fill(rgb(255, 255, 255, 220)));
-    canvas.sector(cx, cy + 4.0f, 4.0f, 0.35f, 2.79f, Style().fill(rgb(58, 38, 22, 255)));
+    // 五官：眼距拉开、眼睛大，这是萌感的主要来源
+    cuteEyes(canvas, cx, fy - 2.0f, 6.2f, 3.9f);
+    blush(canvas, cx, fy + 4.5f, 10.5f, 5.0f, 3.2f);
+    smile(canvas, cx, fy + 7.0f, 4.5f, 1.6f);
 }
 
-// 豌豆射手：球头 + 炮管。开火时炮管回缩一点（recoil）
+// 豌豆射手（萌版）：头非常大、炮管短粗、身体小
 void drawPeashooter(Canvas& canvas, float cx, float cy, float t, float recoil) {
-    const Color body = rgb(126, 206, 106, 255);
-    const Color dark = rgb(86, 150, 78, 255);
+    const Color body = rgb(150, 222, 126);
+    const Color edge = rgb(92, 158, 82);
 
-    groundShadow(canvas, cx, cy + 27.0f, 38.0f, 10.0f, 70);
+    softShadow(canvas, cx, cy + 29.0f, 36.0f, 10.0f);
 
-    // 茎 + 叶
-    canvas.line(cx, cy + 12.0f, cx - 1.0f, cy + 30.0f, Style().stroke(rgb(74, 132, 70, 255)).width(8.0f));
-    canvas.ellipse(cx - 16.0f, cy + 24.0f, 17.0f, 9.0f, -0.3f,
-                   Style().fill(rgb(118, 184, 104, 255)).stroke(dark).width(1.1f));
-    canvas.ellipse(cx + 16.0f, cy + 27.0f, 15.0f, 8.0f, 0.25f,
-                   Style().fill(rgb(118, 184, 104, 255)).stroke(dark).width(1.1f));
+    // 短茎
+    canvas.line(cx - 1.0f, cy + 13.0f, cx - 2.0f, cy + 30.0f,
+                Style().stroke(rgb(92, 158, 82)).width(7.0f));
+    // 小圆叶
+    canvas.ellipse(cx - 15.0f, cy + 25.0f, 16.0f, 9.0f, -0.35f,
+                   Style().fill(rgb(126, 194, 110)).stroke(edge).width(1.3f));
+    canvas.ellipse(cx + 14.0f, cy + 27.0f, 14.0f, 8.0f, 0.30f,
+                   Style().fill(rgb(126, 194, 110)).stroke(edge).width(1.3f));
 
-    // 呼吸：整体轻微缩放
-    const float breathe = 1.0f + std::sin(t * 2.2f) * 0.02f;
-    const float headR = 14.5f * breathe;
+    // 呼吸
+    const float breathe = 1.0f + std::sin(t * 2.4f) * 0.025f;
+    const float headR = 19.0f * breathe;
+    const float hy = cy - 2.0f;
 
-    // 头：三层球
-    canvas.circle(cx, cy, headR, Style().fill(body).stroke(dark).width(1.4f));
-    canvas.circle(cx - 2.0f, cy - 2.0f, headR * 0.78f, Style().fill(lift(body, 0.10f)));
-    canvas.circle(cx - 4.5f, cy - 4.5f, headR * 0.42f, Style().fill(lift(body, 0.30f)));
+    // 炮管（短粗，圆头）—— 先画，让头压住根部
+    const float bx = cx + headR * 0.55f - recoil * 4.0f;
+    canvas.rect(bx + 8.0f, hy + 1.0f, 18.0f, 15.0f, 0.0f,
+                Style().fill(body).stroke(edge).width(1.8f).radius(7.0f));
+    canvas.circle(bx + 17.0f, hy + 1.0f, 7.5f, Style().fill(edge));
+    canvas.circle(bx + 17.0f, hy + 1.0f, 4.6f, Style().fill(rgb(64, 104, 58)));
 
-    // 炮管：从头的右侧伸出，开火时向后缩
-    const float bx = cx + headR * 0.75f - recoil * 3.0f;
-    // 注意：rect 有「左上角」和「中心+角度」两个重载，这里要的是后者
-    canvas.rect(bx + 9.0f, cy, 20.0f, 13.0f, 0.0f, Style().fill(body).stroke(dark).width(1.3f));
-    canvas.circle(bx + 18.0f, cy, 6.6f, Style().fill(dark));
-    canvas.circle(bx + 18.0f, cy, 4.2f, Style().fill(rgb(58, 96, 54, 255)));
+    // 大头
+    softSphere(canvas, cx, hy, headR, body, edge);
 
-    // 眼睛
-    canvas.ellipse(cx + 1.0f, cy - 4.0f, 3.2f, 4.4f, Style().fill(rgb(42, 62, 38, 255)));
-    canvas.circle(cx + 0.2f, cy - 5.4f, 1.1f, Style().fill(rgb(255, 255, 255, 230)));
+    // 五官
+    cuteEyes(canvas, cx + 1.0f, hy - 3.0f, 6.6f, 4.4f);
+    blush(canvas, cx, hy + 5.0f, 12.0f, 5.2f, 3.0f);
+
+    // 投射：开火时炮口有一下亮光
+    if (recoil > 0.5f) {
+        canvas.circle(bx + 17.0f, hy + 1.0f, 9.0f, Style().fill(rgb(255, 255, 200, 90)));
+    }
 }
 
-// 坚果墙：胶囊身 + 高光 + 表情。受伤后裂一道缝
+// 坚果墙（萌版）：奶油色、大眼、腮红；受伤后裂开
 void drawWallnut(Canvas& canvas, float cx, float cy, float hpRatio) {
-    const Color body = rgb(214, 160, 96, 255);
-    const Color edge = rgb(146, 100, 52, 255);
+    const Color body = rgb(234, 190, 132);
+    const Color edge = rgb(168, 116, 66);
 
-    groundShadow(canvas, cx, cy + 28.0f, 40.0f, 10.0f, 70);
+    softShadow(canvas, cx, cy + 29.0f, 38.0f, 10.0f);
 
-    // 中心定位重载：rect(中心x, 中心y, 宽, 高, 角度, style)
-    canvas.rect(cx, cy - 2.0f, 40.0f, 54.0f, 0.0f, Style().fill(body).stroke(edge).width(1.6f).radius(18.0f));
-    canvas.ellipse(cx - 7.0f, cy - 8.0f, 22.0f, 30.0f, Style().fill(lift(body, 0.22f)));
-    // 底部暗面
-    canvas.ellipse(cx + 2.0f, cy + 20.0f, 30.0f, 12.0f, Style().fill(rgb(0, 0, 0, 40)));
+    canvas.rect(cx, cy - 1.0f, 42.0f, 56.0f, 0.0f,
+                Style().fill(body).stroke(edge).width(2.0f).radius(21.0f));
+    // 左上柔和高光
+    canvas.ellipse(cx - 8.0f, cy - 10.0f, 20.0f, 26.0f, Style().fill(lift(body, 0.16f)));
+    canvas.ellipse(cx - 9.0f, cy - 13.0f, 12.0f, 15.0f, Style().fill(lift(body, 0.28f)));
+    // 底部压暗
+    canvas.ellipse(cx + 1.0f, cy + 21.0f, 28.0f, 11.0f, Style().fill(rgb(0, 0, 0, 36)));
 
-    // 裂缝：按血量
+    // 裂纹：绕开五官，只走边缘
     if (hpRatio < 0.66f) {
-        canvas.line(cx + 8.0f, cy - 20.0f, cx + 4.0f, cy - 6.0f, Style().stroke(edge).width(1.8f));
-        canvas.line(cx + 4.0f, cy - 6.0f, cx + 9.0f, cy + 2.0f, Style().stroke(edge).width(1.8f));
+        canvas.line(cx + 14.0f, cy - 20.0f, cx + 11.0f, cy - 10.0f, Style().stroke(edge).width(2.0f));
+        canvas.line(cx + 11.0f, cy - 10.0f, cx + 15.0f, cy - 4.0f, Style().stroke(edge).width(2.0f));
     }
     if (hpRatio < 0.33f) {
-        canvas.line(cx - 10.0f, cy + 2.0f, cx - 5.0f, cy + 12.0f, Style().stroke(edge).width(1.8f));
-        canvas.line(cx - 5.0f, cy + 12.0f, cx - 11.0f, cy + 20.0f, Style().stroke(edge).width(1.8f));
+        canvas.line(cx - 16.0f, cy + 4.0f, cx - 12.0f, cy + 14.0f, Style().stroke(edge).width(2.0f));
+        canvas.line(cx - 12.0f, cy + 14.0f, cx - 17.0f, cy + 21.0f, Style().stroke(edge).width(2.0f));
     }
 
-    // 表情
-    canvas.ellipse(cx - 6.0f, cy - 4.0f, 3.2f, 4.2f, Style().fill(rgb(72, 46, 26, 255)));
-    canvas.ellipse(cx + 6.0f, cy - 4.0f, 3.2f, 4.2f, Style().fill(rgb(72, 46, 26, 255)));
-    canvas.circle(cx - 7.0f, cy - 5.4f, 0.9f, Style().fill(rgb(255, 255, 255, 200)));
-    canvas.circle(cx + 5.0f, cy - 5.4f, 0.9f, Style().fill(rgb(255, 255, 255, 200)));
-    canvas.ellipse(cx, cy + 8.0f, 7.0f, 4.0f, Style().fill(rgb(120, 78, 44, 255)));
+    // 五官
+    cuteEyes(canvas, cx, cy - 4.0f, 7.0f, 4.6f);
+    blush(canvas, cx, cy + 4.0f, 12.5f, 5.4f, 3.2f);
+    smile(canvas, cx, cy + 8.0f, 5.0f, 1.8f);
 }
 
-// 僵尸：前倾、头大、手臂前伸 —— 这三条决定了「一眼认得出是僵尸」
-// 僵尸：前倾、头大、手臂前伸 —— 这三条决定了「一眼认得出是僵尸」
-//
-// 比例（总高约 78px）：
-//     头   直径 26
-//     躯干 高 30、肩宽 26
-//     腿   长 20
-// 头几乎和肩膀一样宽，这是刻意的：小尺寸下细节会糊，只有头能承载表情。
+// 僵尸（萌版）：大头、小身体、短粗四肢、呆毛。不吓人，但一眼是僵尸。
 void drawZombie(Canvas& canvas, const Zombie& z) {
-    const Color skin   = rgb(158, 192, 146);
-    const Color skinD  = rgb(116, 150, 108);
-    const Color shirt  = rgb(104, 116, 150);
-    const Color shirtD = rgb(72, 82, 112);
-    const Color pants  = rgb(84, 82, 102);
-    const Color shoe   = rgb(58, 54, 66);
-    const Color hair   = rgb(66, 58, 50);
+    const Color skin   = rgb(178, 208, 168);
+    const Color skinD  = rgb(132, 168, 124);
+    const Color shirt  = rgb(120, 132, 168);
+    const Color shirtD = rgb(84, 94, 128);
+    const Color pants  = rgb(96, 94, 116);
+    const Color hair   = rgb(96, 82, 68);
 
     const float cx = z.x;
     const float cy = cellCY(z.row);
 
-    // 行走相位：每只僵尸错开，一群僵尸不会同时迈步
+    // 行走相位
     const float ph = z.phase * 5.0f;
-    const float stride = std::sin(ph) * 7.0f;
-    const float bob = std::fabs(std::sin(ph)) * 1.6f;
+    const float stride = std::sin(ph) * 5.0f;
+    const float bob = std::fabs(std::sin(ph)) * 1.4f;
 
-    groundShadow(canvas, cx, cy + 34.0f, 32.0f, 9.0f, 90);
+    softShadow(canvas, cx, cy + 32.0f, 30.0f, 9.0f);
 
-    const float hipY = cy + 12.0f - bob;      // 胯部
-    const float lean = -3.0f;                 // 整体前倾
+    // 大头的僵尸：头占整体高度的四成
+    const float headR = 15.0f;
+    const float headY = cy - 16.0f - bob;
+    const float bodyTop = headY + headR - 3.0f;    // 头压住身体一点，显得头更大
+    const float hipY = bodyTop + 17.0f;
 
-    // ---- 腿：大腿一段折到小腿，两腿反向摆 ----
+    // 腿：短粗，反向摆
     for (int side = -1; side <= 1; side += 2) {
-        const float hx = cx + side * 5.0f + lean;
-        const float kx = hx - side * stride;
-        canvas.line(hx, hipY, kx, hipY + 12.0f, Style().stroke(pants).width(8.0f));
-        canvas.line(kx, hipY + 12.0f, kx, hipY + 18.0f, Style().stroke(pants).width(7.0f));
-        // 鞋
-        canvas.ellipse(kx + 1.5f, hipY + 20.0f, 13.0f, 6.0f, Style().fill(shoe));
+        const float hx = cx + side * 7.0f;
+        const float kx = hx + side * stride;   // 加号：两腿向两侧分开，不会在中间交叉
+        canvas.line(hx, hipY, kx, hipY + 11.0f, Style().stroke(pants).width(7.5f));
+        canvas.ellipse(kx + 1.5f, hipY + 12.5f, 13.0f, 6.5f, Style().fill(rgb(62, 58, 72)));
     }
 
-    // ---- 躯干：肩膀比胯宽，整体前倾 ----
-    const float shoulderY = hipY - 30.0f;
+    // 身体：小小的梯形
     std::vector<Point> torso = {
-        Point(cx - 13.0f + lean, shoulderY),
-        Point(cx + 13.0f + lean, shoulderY + 1.5f),
-        Point(cx + 9.0f + lean, hipY + 1.0f),
-        Point(cx - 9.0f + lean, hipY)
+        Point(cx - 11.0f, bodyTop),
+        Point(cx + 11.0f, bodyTop),
+        Point(cx + 8.0f, hipY + 1.0f),
+        Point(cx - 8.0f, hipY + 1.0f)
     };
-    canvas.polygon(torso, Style().fill(shirt).stroke(shirtD).width(1.6f));
+    canvas.polygon(torso, Style().fill(shirt).stroke(shirtD).width(1.8f));
 
-    // 破口：露出的皮肤，一个三角够用了
-    canvas.polygon({ Point(cx - 7.0f + lean, hipY - 8.0f),
-                     Point(cx - 1.0f + lean, hipY - 19.0f),
-                     Point(cx + 4.0f + lean, hipY - 5.0f) },
-                   Style().fill(skinD));
-
-    // ---- 手臂：从肩膀前伸，两段 ----
+    // 短手：前伸，圆头
     for (int i = 0; i < 2; ++i) {
-        const float sy2 = shoulderY + 6.0f + i * 8.0f;
-        const float ex = cx + 16.0f + lean;
-        const float ey = sy2 + 2.0f;
-        canvas.line(cx + 9.0f + lean, sy2, ex, ey, Style().stroke(skin).width(7.0f));
-        canvas.line(ex, ey, ex + 7.0f, ey - 2.0f, Style().stroke(skin).width(6.0f));
-        // 手
-        canvas.circle(ex + 9.0f, ey - 2.0f, 4.0f,
-                      Style().fill(lift(skin, 0.10f)).stroke(skinD).width(1.0f));
+        const float sy2 = bodyTop + 6.0f + i * 8.0f;
+        const float ex = cx + 20.0f;
+        canvas.line(cx + 9.0f, sy2, ex, sy2 - 2.0f, Style().stroke(skin).width(6.5f));
+        canvas.circle(ex + 3.5f, sy2 - 2.0f, 4.6f,
+                      Style().fill(lift(skin, 0.10f)).stroke(skinD).width(1.2f));
     }
 
-    // ---- 头 ----
-    const float headY = shoulderY - 11.0f;
-    const float headR = 13.0f;
-    canvas.circle(cx + lean, headY, headR, Style().fill(skin).stroke(skinD).width(1.5f));
-    // 下半脸压暗，做出球感
-    canvas.ellipse(cx + lean, headY + 8.0f, 19.0f, 9.0f, Style().fill(rgb(0, 0, 0, 30)));
-    // 乱发
-    for (int i = 0; i < 5; ++i) {
-        const float hx = cx + lean - 8.0f + i * 4.0f;
-        canvas.line(hx, headY - 11.0f, hx + 1.5f, headY - 17.0f, Style().stroke(hair).width(2.2f));
+    // 大头
+    softSphere(canvas, cx, headY, headR, skin, skinD);
+
+    // 呆毛：三根小短线
+    for (int i = -1; i <= 1; ++i) {
+        const float hx = cx + i * 5.0f;
+        canvas.line(hx, headY - headR + 1.0f, hx + i * 2.0f, headY - headR - 6.0f,
+                    Style().stroke(hair).width(2.2f));
     }
-    // 眼窝 + 红点
-    canvas.ellipse(cx + lean - 5.0f, headY - 1.0f, 7.5f, 8.5f, Style().fill(rgb(84, 108, 82)));
-    canvas.ellipse(cx + lean + 5.0f, headY - 1.0f, 7.5f, 8.5f, Style().fill(rgb(84, 108, 82)));
-    canvas.circle(cx + lean - 5.0f, headY - 1.0f, 1.8f, Style().fill(rgb(236, 72, 72)));
-    canvas.circle(cx + lean + 5.0f, headY - 1.0f, 1.8f, Style().fill(rgb(236, 72, 72)));
-    // 嘴 + 牙
-    canvas.rect(cx + lean, headY + 7.0f, 12.0f, 5.0f, 0.0f,
-                Style().fill(rgb(52, 34, 34)).radius(2.0f));
-    for (int i = 0; i < 3; ++i) {
-        canvas.rect(cx + lean - 3.5f + i * 3.5f, headY + 7.4f, 2.0f, 2.4f, 0.0f,
-                    Style().fill(rgb(238, 232, 208)));
-    }
+
+    // 五官：大眼 + 腮红 + 小嘴（露出一颗牙）
+    cuteEyes(canvas, cx, headY - 1.0f, 6.0f, 4.2f);
+    blush(canvas, cx, headY + 5.5f, 9.5f, 4.6f, 2.8f);
+    canvas.rect(cx, headY + 9.0f, 9.0f, 4.0f, 0.0f,
+                Style().fill(rgb(58, 42, 40)).radius(2.0f));
+    canvas.rect(cx - 2.0f, headY + 9.4f, 2.4f, 2.6f, 0.0f,
+                Style().fill(rgb(244, 240, 220)));
 }
 
-// 阳光：外发光 + 亮核。脉动让它在静止画面里也「活」着
+// 阳光（萌版）：柔和光晕 + 亮核，整体脉动
 void drawSunToken(Canvas& canvas, float x, float y, float t) {
-    const float pulse = 1.0f + std::sin(t * 3.0f) * 0.06f;
+    const float pulse = 1.0f + std::sin(t * 3.0f) * 0.07f;
+    const float r = 12.0f * pulse;
 
-    canvas.circle(x, y, 21.0f * pulse, Style().fill(rgb(255, 214, 92, 90)));
-    canvas.circle(x, y, 16.0f * pulse, Style().fill(rgb(255, 224, 120, 150)));
-    canvas.circle(x, y, 12.5f * pulse,
-                  Style().fill(rgb(255, 226, 130, 255)).stroke(rgb(236, 186, 64, 255)).width(1.2f));
-    canvas.circle(x - 3.0f * pulse, y - 3.0f * pulse, 6.0f * pulse,
-                  Style().fill(rgb(255, 248, 206, 255)));
-    canvas.circle(x - 4.5f * pulse, y - 4.5f * pulse, 2.6f * pulse,
-                  Style().fill(rgb(255, 255, 255, 240)));
+    // 外发光：五层同心圆，alpha 递减 —— 没有渐变 API 时的标准做法
+    for (int i = 5; i >= 1; --i) {
+        const float k = (float)i / 5.0f;
+        canvas.circle(x, y, r * (1.0f + k * 0.85f),
+                      Style().fill(rgb(255, 222, 120, (int)(26 * (1.0f - k) + 14))));
+    }
+    canvas.circle(x, y, r, Style().fill(rgb(255, 226, 132)).stroke(rgb(238, 190, 76)).width(1.6f));
+    canvas.circle(x - r * 0.15f, y - r * 0.15f, r * 0.62f, Style().fill(rgb(255, 244, 190)));
+    canvas.circle(x - r * 0.3f, y - r * 0.34f, r * 0.30f, Style().fill(rgb(255, 255, 250)));
 }
 
 void drawLawn(Canvas& canvas) {
