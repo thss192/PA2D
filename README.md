@@ -73,6 +73,8 @@ cmake --build build
 
 ## 安装与配置
 
+
+> 第一次用？先看 [docs/GETTING_STARTED.md](docs/GETTING_STARTED.md) —— 按平台一步步来，含常见错误对照。
 PA2D主要在 **Microsoft Visual Studio (MSVC)** 上开发和测试。核心库同样可用 GCC / Clang（如 MinGW-w64）编译，详见下方说明。
 
 **Visual Studio用户 - 零配置体验**：
@@ -184,6 +186,8 @@ This project is licensed under MIT.
 
 ## Installation & Configuration
 
+
+> First time here? Start with [docs/GETTING_STARTED.md](docs/GETTING_STARTED.md) — step-by-step per platform, plus a troubleshooting table.
 PA2D is primarily developed and tested on **Microsoft Visual Studio (MSVC)**. The core library also builds with GCC / Clang (e.g. MinGW-w64) — see below.
 
 **Visual Studio Users - Zero‑Configuration Experience**:

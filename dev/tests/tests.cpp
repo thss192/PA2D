@@ -18,6 +18,7 @@
 #include <cstdlib>
 #include <cmath>
 #include <set>
+#include <algorithm>
 
 using namespace pa2d;
 

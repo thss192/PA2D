@@ -62,12 +62,25 @@ endif()
 
 # 包含子项目：
 
-# 编译 pa2d 库
+# 只想要库的人可以关掉其余部分，构建时间和产物都会少很多：
+#     cmake -S . -B build -DPA2D_BUILD_EXAMPLES=OFF -DPA2D_BUILD_TESTS=OFF
+option(PA2D_BUILD_EXAMPLES   "构建 examples/ 里的示例程序"        ON)
+option(PA2D_BUILD_TESTS      "构建 dev/tests 里的测试与诊断台"     ON)
+option(PA2D_BUILD_TOOLS      "构建 dev/tools 里的开发工具"         ON)
+option(PA2D_BUILD_EXTENSIONS "构建 extensions/ 里的扩展"           ON)
+
+# 库本体始终构建
 add_subdirectory ("pa2d")
-# pa2d 测试程序
-add_subdirectory ("dev/tests")
-add_subdirectory ("dev/tools")
-# pa2d 拓展渲染
-add_subdirectory ("extensions")
-# 示例程序
-add_subdirectory ("examples")
+
+if(PA2D_BUILD_TESTS)
+    add_subdirectory ("dev/tests")
+endif()
+if(PA2D_BUILD_TOOLS)
+    add_subdirectory ("dev/tools")
+endif()
+if(PA2D_BUILD_EXTENSIONS)
+    add_subdirectory ("extensions")
+endif()
+if(PA2D_BUILD_EXAMPLES)
+    add_subdirectory ("examples")
+endif()

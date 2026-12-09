@@ -380,7 +380,7 @@ namespace {
     void dMixed(Canvas& b, int x, int y) {
         b.text(x + 24, midY(y) - 40, "中文 English 混排 123", 16, INK);
         b.text(x + 24, midY(y),      "全角标点：，。！？", 16, DIM);
-        b.text(x + 24, midY(y) + 40, "符号：← → ↑ ↓ ★ ♥", 16, DIM);
+        b.text(x + 24, midY(y) + 40, "符号：← → ↑ ↓ ★ ☆", 16, DIM);
     }
     void dWrap(Canvas& b, int x, int y) {
         b.text(x + 24, midY(y) - 70,
@@ -540,7 +540,7 @@ namespace {
         for (int i = 0; i < PAGE_COUNT; ++i) {
             const float cxDot = (float)(W - 150 + i * 18);
             board.circle(cxDot, (float)(H - 17), 5.f,
-                Style().fill(i == pageIdx ? BLUE : 0xFFCBD5E1));
+                Style().fill(i == pageIdx ? BLUE : Color(0xFFCBD5E1)));
         }
     }
 
