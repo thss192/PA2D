@@ -54,6 +54,37 @@ function decodeCode(s) {
   return new TextDecoder().decode(bytes);
 }
 
+// ---------------------------------------------------------------- 本地图片素材
+// 用户选的本机图片不进服务器：用 blob: URL 交给运行时，worker 自己解码。
+// 这样 C++ 里 loadImage(buf, "僵尸.png") 就能直接用 —— 对初学者，这比配资源目录友好得多。
+const userAssets = [];          // { name, url }
+const assetsBar = document.getElementById('pg-assets');
+
+function renderAssets() {
+  if (!assetsBar) return;
+  assetsBar.hidden = userAssets.length === 0;
+  assetsBar.textContent = '';
+  if (!userAssets.length) return;
+  const hint = document.createElement('span');
+  hint.className = 'pg-assets-hint';
+  hint.textContent = '素材（代码里用文件名读取）：';
+  assetsBar.appendChild(hint);
+  for (const a of userAssets) {
+    const chip = document.createElement('span');
+    chip.className = 'pg-asset';
+    chip.title = '点击移除';
+    chip.textContent = a.name;
+    chip.addEventListener('click', () => {
+      const i = userAssets.indexOf(a);
+      if (i >= 0) { URL.revokeObjectURL(a.url); userAssets.splice(i, 1); renderAssets(); }
+    });
+    assetsBar.appendChild(chip);
+  }
+}
+
+// 运行/编译时一并交给运行时
+const allAssets = () => [...(current && current.assets ? current.assets : []), ...userAssets];
+
 let current = null;
 let running = null;
 let dirty = false;
@@ -215,6 +246,14 @@ async function loadExample(index, { keepCode = false } = {}) {
       catch { current.code = '// 示例源码加载失败，请刷新页面'; }
     }
     editor.value = current.code;
+    // 每个示例各自的上次编辑
+    try {
+      const saved = localStorage.getItem(saveKey());
+      if (saved && saved !== current.code) {
+        editor.value = saved;
+        log('log', '已恢复这个示例上次的修改；点「恢复示例」可以还原');
+      }
+    } catch {}
   }
   dirty = false;
   updateGutter();
@@ -224,7 +263,7 @@ async function loadExample(index, { keepCode = false } = {}) {
   const bi = document.getElementById('pg-build');
   if (bi) bi.hidden = true;
   select.value = String(index);
-  launch(buildUrl(current.id, 'js'), buildUrl(current.id, 'wasm'), current.assets || []).catch((e) => {
+  launch(buildUrl(current.id, 'js'), buildUrl(current.id, 'wasm'), allAssets()).catch((e) => {
     log('err', String(e));
     setStatus('加载失败', 'err');
   });
@@ -234,7 +273,7 @@ async function loadExample(index, { keepCode = false } = {}) {
 async function runEdited() {
   if (!current || compiling) return;
   if (editor.value.trim() === current.code.trim()) {
-    launch(buildUrl(current.id, 'js'), buildUrl(current.id, 'wasm'), current.assets || []);
+    launch(buildUrl(current.id, 'js'), buildUrl(current.id, 'wasm'), allAssets());
     return;
   }
   compiling = true;
@@ -271,7 +310,7 @@ async function runEdited() {
     log('log', `编译成功（${spent}）`);
     checkBanner.hidden = true;
     clearDiags();
-    await launch(data.js, data.wasm);
+    await launch(data.js, data.wasm, allAssets());
   } catch (e) {
     log('err', `编译服务不可用：${e.message}`);
     log('log', '预编译示例仍可直接运行；自定义代码需要编译服务在线。');
@@ -296,8 +335,42 @@ EXAMPLES.forEach((ex, i) => {
 });
 
 select.addEventListener('change', () => loadExample(Number(select.value)));
-$('reset').addEventListener('click', () => loadExample(Number(select.value), { keepCode: false }));
+$('reset').addEventListener('click', () => { try { localStorage.removeItem(saveKey()); } catch {} loadExample(Number(select.value), { keepCode: false }); });
 $('run').addEventListener('click', runEdited);
+
+// ---------------------------------------------------------------- 本地图片
+{
+  const btn = $('assets');
+  const input = $('asset-file');
+  if (btn && input) {
+    btn.addEventListener('click', () => input.click());
+    input.addEventListener('change', () => {
+      let added = 0;
+      for (const f of input.files || []) {
+        if (!f.type.startsWith('image/')) continue;
+        const dup = userAssets.findIndex((a) => a.name === f.name);
+        if (dup >= 0) { URL.revokeObjectURL(userAssets[dup].url); userAssets.splice(dup, 1); }
+        userAssets.push({ name: f.name, url: URL.createObjectURL(f) });
+        added++;
+      }
+      input.value = '';
+      renderAssets();
+      if (added) log('log', `已加入 ${added} 张本地图片。代码里用文件名读取，例如 loadImage(buf, "僵尸.png")`);
+    });
+  }
+}
+
+// ---------------------------------------------------------------- 自动保存
+// 初学最容易踩的坑之一是关掉标签页就丢了代码。存 localStorage，刷新自动恢复。
+// 每个示例单独存一份：切换示例不会互相覆盖，回头还能接着改。
+const saveKey = () => 'pa2d.playground.code.' + (current ? current.id : 'default');
+let saveTimer = 0;
+editor.addEventListener('input', () => {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => {
+    try { localStorage.setItem(saveKey(), editor.value); } catch {}
+  }, 600);
+});
 editor.addEventListener('input', () => { dirty = true; });
 editor.addEventListener('keydown', (e) => {
   if (e.key === 'Tab') {
@@ -312,6 +385,8 @@ editor.addEventListener('keydown', (e) => {
 const params = new URLSearchParams(location.search);
 const initialIndex = Math.max(0, EXAMPLES.findIndex((e) => e.id === params.get('ex')));
 loadExample(initialIndex);
+
+
 
 // Share link: #code=<base64url> keeps the playground fully static.
 function applyHash() {

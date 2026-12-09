@@ -103,6 +103,18 @@ powershell -File dev\website\serve.ps1 -Build
 需要 Emscripten 在 PATH 里（或用 `EMXX` 环境变量指定 `em++.exe`）。
 没有 Emscripten 时站点仍可访问，18 个预编译游戏照常玩，只是「运行代码」不可用。
 
+**初学者：可以直接用自己电脑上的图片。** 工具栏点「本地图片」，选几张 PNG / JPG，
+代码里按文件名读：
+
+```cpp
+Buffer img;
+if (loadImage(img, "僵尸.png"))
+    canvas.alphaBlend(img, 320, 240, 160);
+```
+
+图片不会上传到服务器（浏览器内部用 blob URL 交给运行时），关掉页面就没了。
+代码会自动存在浏览器里，刷新后还能接着改；点「恢复示例」回到原始示例。
+
 > 为什么不能随便开个静态服务器：页面用 SharedArrayBuffer 传像素，
 > 浏览器要求跨源隔离（COOP/COEP 响应头），普通静态服务器不带这些头，页面会白屏。
 

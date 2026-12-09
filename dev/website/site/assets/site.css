@@ -512,3 +512,19 @@ footer { border-top: 1px solid var(--line); padding: 34px 0 46px; color: var(--f
 @media (max-width: 900px) and (orientation: portrait) {
   .rotate-hint { display: inline-flex; }
 }
+/* 本地图片素材条 */
+.pg-assets {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+  padding: 8px 12px; border-bottom: 1px solid var(--line);
+  background: rgba(255,255,255,.02);
+  font: 12px/1 var(--mono);
+}
+.pg-assets[hidden] { display: none; }
+.pg-assets-hint { color: var(--fg-mute); }
+.pg-asset {
+  padding: 3px 9px; border-radius: 999px; cursor: pointer;
+  border: 1px solid var(--line-2); color: var(--fg-dim);
+  background: rgba(110,231,249,.08);
+}
+.pg-asset:hover { border-color: #f87171; color: #f87171; }
+.pg-asset::after { content: " ×"; }

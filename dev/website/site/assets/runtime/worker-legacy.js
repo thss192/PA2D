@@ -13,7 +13,9 @@ function pushEvent(t, a, b, c, d, e) {
 }
 
 async function loadAssets(urls) {
-  for (const url of urls || []) {
+  for (const item of urls || []) {
+    const url = typeof item === 'string' ? item : item.url;
+    const name = typeof item === 'string' ? null : item.name;
     try {
       const res = await fetch(url);
       const bmp = await createImageBitmap(await res.blob());
@@ -24,6 +26,7 @@ async function loadAssets(urls) {
       const entry = { w: bmp.width, h: bmp.height, data: new Uint8Array(rgba) };
       L.images.set(url, entry);
       L.images.set(url.split('/').pop(), entry);
+      if (name) L.images.set(name, entry);
     } catch (e) {
       console.warn('asset failed', url, e);
     }

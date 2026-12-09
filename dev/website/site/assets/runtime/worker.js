@@ -32,7 +32,11 @@ self.onmessage = async (ev) => {
   globalThis.PA2D = PA2D;
 
   const assets_ = assets || [];
-  for (const url of assets_) {
+  for (const item of assets_) {
+    // 素材可以是字符串（站点自带），也可以是 {url,name}（用户上传的本地图片）。
+    // 后者必须带 name：blob: URL 的 basename 是随机串，C++ 那边按文件名找不到。
+    const url = typeof item === 'string' ? item : item.url;
+    const name = typeof item === 'string' ? null : item.name;
     try {
       const res = await fetch(url);
       const blob = await res.blob();
@@ -44,6 +48,7 @@ self.onmessage = async (ev) => {
       const entry = { w: bmp.width, h: bmp.height, data: new Uint8Array(rgba) };
       PA2D.images.set(url, entry);
       PA2D.images.set(url.split('/').pop(), entry);
+      if (name) PA2D.images.set(name, entry);
     } catch (e) {
       console.warn('asset failed', url, e);
     }

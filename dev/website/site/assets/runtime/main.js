@@ -147,7 +147,10 @@ export async function startPlayground({ canvas, status, closeBtn, jsUrl, wasmUrl
 
   worker.postMessage({
     type: 'init', shm,
-    assets: (assets || []).map((a) => new URL(a, document.baseURI).href),
+    // 素材：字符串是站点自带图片的路径，{url,name} 是用户上传的本地图片
+    assets: (assets || []).map((a) => (typeof a === 'string'
+      ? new URL(a, document.baseURI).href
+      : { url: a.url, name: a.name })),
     jsUrl: new URL(jsUrl, document.baseURI).href,
     wasmUrl: new URL(wasmUrl, document.baseURI).href,
   });
@@ -316,7 +319,10 @@ export async function startLegacy({ canvas, status, jsUrl, wasmUrl, assets, onLo
 
   worker.postMessage({
     type: 'init',
-    assets: (assets || []).map((a) => new URL(a, document.baseURI).href),
+    // 素材：字符串是站点自带图片的路径，{url,name} 是用户上传的本地图片
+    assets: (assets || []).map((a) => (typeof a === 'string'
+      ? new URL(a, document.baseURI).href
+      : { url: a.url, name: a.name })),
     jsUrl: new URL(jsUrl, document.baseURI).href,
     wasmUrl: new URL(wasmUrl, document.baseURI).href,
   });
