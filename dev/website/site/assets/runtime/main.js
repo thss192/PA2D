@@ -18,6 +18,139 @@ const OFF_PIXELS = 16384;
 const MAX_W = 1920, MAX_H = 1080;
 const SAB_SIZE = OFF_PIXELS + MAX_W * MAX_H * 4;
 
+// ---------------------------------------------------------------- 上屏
+//
+// 光栅始终在 CPU（wasm）里算，这里只决定「算好的像素怎么送到屏幕」。
+//
+//   WebGL 出口：texSubImage2D 上传纹理 + 一个全屏四边形。
+//               直接把 SharedArrayBuffer 上的视图交给 GL，不用先拷一份
+//               （ImageData 不能建在 SharedArrayBuffer 上，2D 出口必须拷）。
+//   2D 出口：  putImageData，行为与改造前完全一致，也是回落路径。
+//
+// 注意这**不是** GPU 渲染，GPU 一个像素都不参与计算，只是更快地把成品贴到屏幕上。
+// 关掉 WebGL 对比：在页面 URL 后面加 ?nogl=1，或提前设置 window.__pa2dNoGL = true。
+function makeGLPresenter(gl, canvas) {
+  const VERT = [
+    'attribute vec2 aPos;',
+    'varying vec2 vUv;',
+    'void main() {',
+    '  vUv = vec2((aPos.x + 1.0) * 0.5, 1.0 - (aPos.y + 1.0) * 0.5);',
+    '  gl_Position = vec4(aPos, 0.0, 1.0);',
+    '}',
+  ].join('\n');
+  const FRAG = [
+    'precision mediump float;',
+    'uniform sampler2D uTex;',
+    'varying vec2 vUv;',
+    'void main() { gl_FragColor = texture2D(uTex, vUv); }',
+  ].join('\n');
+
+  const compile = (type, src) => {
+    const s = gl.createShader(type);
+    gl.shaderSource(s, src);
+    gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
+      console.warn('WebGL 着色器编译失败：', gl.getShaderInfoLog(s));
+      return null;
+    }
+    return s;
+  };
+
+  const vs = compile(gl.VERTEX_SHADER, VERT);
+  const fs = compile(gl.FRAGMENT_SHADER, FRAG);
+  if (!vs || !fs) return null;
+
+  const prog = gl.createProgram();
+  gl.attachShader(prog, vs);
+  gl.attachShader(prog, fs);
+  gl.linkProgram(prog);
+  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+    console.warn('WebGL 程序链接失败：', gl.getProgramInfoLog(prog));
+    return null;
+  }
+  gl.useProgram(prog);
+
+  // 覆盖整个裁剪空间的四边形
+  const quad = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, quad);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+  const aPos = gl.getAttribLocation(prog, 'aPos');
+  gl.enableVertexAttribArray(aPos);
+  gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
+
+  const tex = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, tex);
+  // 1:1 上屏时用 NEAREST，保证像素与 CPU 算出来的逐字节一致（不做插值）
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+
+  let tw = 0, th = 0;
+  return {
+    kind: 'webgl',
+    present(bytes, w, h) {
+      if (canvas.width !== w || canvas.height !== h) {
+        canvas.width = w;
+        canvas.height = h;
+      }
+      gl.bindTexture(gl.TEXTURE_2D, tex);
+      if (w !== tw || h !== th) {
+        tw = w; th = h;
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, bytes);
+      } else {
+        gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, bytes);
+      }
+      gl.viewport(0, 0, w, h);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    },
+  };
+}
+
+function make2DPresenter(canvas) {
+  const ctx = canvas.getContext('2d', { alpha: false });
+  let copyBuf = null;
+  return {
+    kind: '2d',
+    present(bytes, w, h) {
+      if (canvas.width !== w || canvas.height !== h) {
+        canvas.width = w;
+        canvas.height = h;
+      }
+      let src = bytes;
+      // ImageData 不接受 SharedArrayBuffer，共享内存来的帧必须先拷一份
+      if (typeof SharedArrayBuffer !== 'undefined' && bytes.buffer instanceof SharedArrayBuffer) {
+        const need = w * h * 4;
+        if (!copyBuf || copyBuf.length !== need) copyBuf = new Uint8ClampedArray(need);
+        copyBuf.set(bytes.subarray(0, need));
+        src = copyBuf;
+      } else if (!(src instanceof Uint8ClampedArray)) {
+        src = new Uint8ClampedArray(src.buffer, src.byteOffset, w * h * 4);
+      }
+      ctx.putImageData(new ImageData(src, w, h), 0, 0);
+    },
+  };
+}
+
+function createPresenter(canvas) {
+  const disable = typeof window !== 'undefined'
+    && (window.__pa2dNoGL || /[?&]nogl=1\b/.test(window.location.search));
+  if (!disable) {
+    try {
+      const opts = { alpha: false, antialias: false, depth: false, stencil: false, preserveDrawingBuffer: false };
+      const gl = canvas.getContext('webgl2', opts) || canvas.getContext('webgl', opts);
+      if (gl) {
+        const p = makeGLPresenter(gl, canvas);
+        if (p) return p;
+      }
+    } catch (e) {
+      console.warn('WebGL 上屏不可用，回落 2D：', e);
+    }
+  }
+  return make2DPresenter(canvas);
+}
+
 export async function startPlayground({ canvas, status, closeBtn, jsUrl, wasmUrl, assets, onLog, onFps }) {
     // 右键在画布上不要弹浏览器菜单 —— 扫雷这类游戏要用右键插旗
     canvas.addEventListener('contextmenu', (e) => e.preventDefault());
@@ -27,11 +160,10 @@ export async function startPlayground({ canvas, status, closeBtn, jsUrl, wasmUrl
   const mouse = new Int32Array(shm, OFF_MOUSE, 4);
   const events = new Int32Array(shm, OFF_EVENTS, EVENT_CAP * 6);
   const frame = new Uint8Array(shm, OFF_PIXELS);
-  const ctx = canvas.getContext('2d', { alpha: false });
+  const presenter = createPresenter(canvas);
 
   let painted = 0;
   let stopped = false;
-  let copyBuf = null;
   let fpsFrames = 0;
   let fpsLast = performance.now();
 
@@ -61,14 +193,8 @@ export async function startPlayground({ canvas, status, closeBtn, jsUrl, wasmUrl
       const h = Atomics.load(ctrl, 2);
       const bytes = w * h * 4;
       if (w > 0 && h > 0 && bytes <= frame.length) {
-        if (canvas.width !== w || canvas.height !== h) {
-          canvas.width = w;
-          canvas.height = h;
-          copyBuf = new Uint8ClampedArray(bytes);
-        }
-        if (!copyBuf || copyBuf.length !== bytes) copyBuf = new Uint8ClampedArray(bytes);
-        copyBuf.set(frame.subarray(0, bytes));
-        ctx.putImageData(new ImageData(copyBuf, w, h), 0, 0);
+        // 直接把这帧交给上屏（WebGL 出口不拷贝，2D 出口内部才拷）
+        presenter.present(frame.subarray(0, bytes), w, h);
         painted = seq;
         Atomics.store(ctrl, 4, seq);
         Atomics.notify(ctrl, 4);
@@ -220,7 +346,7 @@ export async function startPlayground({ canvas, status, closeBtn, jsUrl, wasmUrl
 export async function startLegacy({ canvas, status, jsUrl, wasmUrl, assets, onLog, onFps }) {
     // 右键在画布上不要弹浏览器菜单 —— 扫雷这类游戏要用右键插旗
     canvas.addEventListener('contextmenu', (e) => e.preventDefault());
-  const ctx = canvas.getContext('2d', { alpha: false });
+  const presenter = createPresenter(canvas);
   let latest = null;
   let stopped = false;
   let fpsFrames = 0;
@@ -241,11 +367,7 @@ export async function startLegacy({ canvas, status, jsUrl, wasmUrl, assets, onLo
       const { w, h, buf } = latest;
       latest = null;
       if (w > 0 && h > 0) {
-        if (canvas.width !== w || canvas.height !== h) {
-          canvas.width = w;
-          canvas.height = h;
-        }
-        ctx.putImageData(new ImageData(new Uint8ClampedArray(buf), w, h), 0, 0);
+        presenter.present(new Uint8Array(buf), w, h);
         painted = true;
         fpsFrames++;
         const now = performance.now();
@@ -359,3 +481,6 @@ export async function startLegacy({ canvas, status, jsUrl, wasmUrl, assets, onLo
     stop: () => { stopped = true; latest = null; worker.terminate(); },
   };
 }
+
+// 供离线测试使用：直接用同一个画布分别驱动两种出口，比对像素
+export { createPresenter };

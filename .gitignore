@@ -21,6 +21,8 @@ dev/website/site/assets/build/
 dev/website/deploy*.tar.gz
 # 临时调试页与一次性脚本
 dev/website/site/_*-test.html
+# 但上屏出口的回归测试要保留
+!dev/website/site/_presenter-test.html
 dev/website/tools/patch-*.js
 dev/website/tools/shot-*.js
 dev/website/tools/tune-*.js

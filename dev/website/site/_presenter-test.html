@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>上屏出口像素比对</title>
+<style>body{background:#111;color:#ddd;font:14px/1.6 monospace;padding:16px}canvas{border:1px solid #444;image-rendering:pixelated}</style>
+</head>
+<body>
+<h3>上屏出口像素比对</h3>
+<p>同一帧数据分别走 2D 与 WebGL 出口，回读后逐字节比较。</p>
+<canvas id="c" width="64" height="48"></canvas>
+<pre id="out">running…</pre>
+
+<script type="module">
+import { createPresenter } from './assets/runtime/main.js';
+
+const W = 64, H = 48, N = W * H * 4;
+
+// 构造一帧可辨识的测试图案（RGBA）
+function makeFrame() {
+  const a = new Uint8ClampedArray(N);
+  for (let y = 0; y < H; y++) {
+    for (let x = 0; x < W; x++) {
+      const i = (y * W + x) * 4;
+      a[i + 0] = (x * 4) & 255;            // R：横向渐变
+      a[i + 1] = (y * 5) & 255;            // G：纵向渐变
+      a[i + 2] = ((x ^ y) * 8) & 255;      // B：棋盘
+      a[i + 3] = 255;                      // A：不透明
+    }
+  }
+  return a;
+}
+
+// 把画布内容回读成 RGBA（两条出口用同一套回读方式，保证公平）
+function readBack(canvas) {
+  const scratch = document.createElement('canvas');
+  scratch.width = W; scratch.height = H;
+  const sctx = scratch.getContext('2d', { alpha: false, willReadFrequently: true });
+  sctx.drawImage(canvas, 0, 0);
+  return sctx.getImageData(0, 0, W, H).data;
+}
+
+function diff(a, b) {
+  let n = 0, max = 0;
+  for (let i = 0; i < a.length; i++) {
+    const d = Math.abs(a[i] - b[i]);
+    if (d) { n++; if (d > max) max = d; }
+  }
+  return { n, max };
+}
+
+function presentWith(noGL, bytes) {
+  window.__pa2dNoGL = noGL;
+  const canvas = document.getElementById('c');
+  // 每次换出口都要换一块新画布：同一个 canvas 一旦拿到某种上下文就固定了
+  const fresh = canvas.cloneNode(false);
+  canvas.parentNode.replaceChild(fresh, canvas);
+  const p = createPresenter(fresh);
+  p.present(bytes, W, H);
+  return { kind: p.kind, pixels: readBack(fresh) };
+}
+
+const results = {};
+try {
+  const plain = makeFrame();
+
+  // 共享内存版本：模拟 SAB 路径（2D 出口必须内部拷一份，WebGL 出口直接上传）
+  const sab = new SharedArrayBuffer(N);
+  const sabView = new Uint8Array(sab);
+  sabView.set(plain);
+
+  const r2d   = presentWith(true,  plain);
+  const rGL   = presentWith(false, plain);
+  const r2dS  = presentWith(true,  sabView);
+  const rGLS  = presentWith(false, sabView);
+
+  results.backend2d = r2d.kind;
+  results.backendGL = rGL.kind;
+  results.glAvailable = (rGL.kind === 'webgl');
+  results.diff_gl_vs_2d        = diff(r2d.pixels, rGL.pixels);
+  results.diff_2d_sab_vs_2d    = diff(r2d.pixels, r2dS.pixels);
+  results.diff_gl_sab_vs_2d    = diff(r2d.pixels, rGLS.pixels);
+  results.ok = true;
+} catch (e) {
+  results.ok = false;
+  results.error = String(e && e.stack || e);
+}
+
+document.getElementById('out').textContent = 'RESULT:' + JSON.stringify(results);
+</script>
+</body>
+</html>
