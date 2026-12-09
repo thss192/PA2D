@@ -85,9 +85,9 @@ PA2D主要在 **Microsoft Visual Studio (MSVC)** 上开发和测试。核心库�
 **从源码构建（CMake）**：
 
 ```bash
-cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
-cmake --build build
-cmake --install build --prefix <安装目录>
+cmake -S . -B build
+cmake --build build --config Release
+cmake --install build --prefix <安装目录> --config Release
 ```
 
 安装后可直接在自己的 CMake 工程中引用：
@@ -198,9 +198,9 @@ PA2D is primarily developed and tested on **Microsoft Visual Studio (MSVC)**. Th
 **Building from source (CMake)**:
 
 ```bash
-cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
-cmake --build build
-cmake --install build --prefix <prefix>
+cmake -S . -B build
+cmake --build build --config Release
+cmake --install build --prefix <prefix> --config Release
 ```
 
 Then in your own CMake project:
