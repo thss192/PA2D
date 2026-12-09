@@ -47,5 +47,8 @@ foreach(src IN LISTS EXAMPLE_SOURCES)
     target_link_libraries(example_${example_name} PRIVATE pa2d)
     # palette.h 在 examples/ 根下，示例分到了子目录，所以要把根加进 include 路径
     target_include_directories(example_${example_name} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+    # 素材目录：示例可以从这里读 PNG（loadImage 的候选路径之一）
+    target_compile_definitions(example_${example_name} PRIVATE
+        PA2D_ASSETS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/assets")
     set_target_properties(example_${example_name} PROPERTIES FOLDER "examples")
 endforeach()

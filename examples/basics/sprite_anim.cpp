@@ -5,10 +5,11 @@
 //   2. 时间怎么驱动帧号（用 dt 累加，而不是数帧 —— 60Hz 和 144Hz 看到的节奏才一样）
 //   3. 怎么把「切一块」这件事封装掉（examples/anim.h）
 //
-// 图集从哪来：
-//   默认用代码现场画一张 4 帧的（保证任何环境都能跑）；
-//   如果当前目录有 walk.png，就用它 —— 这时可以在 playground 里用
-//   「本地图片」直接塞一张自己的图进去，改一下名字即可。
+// 图集是一张真实的 PNG：examples/assets/walk.png（192x48，横排 4 帧）。
+// 加载路径：
+//   桌面端  loadImage() 从磁盘读，下面按候选路径依次尝试；
+//   Web 端  在 playground 里把这张图作为素材登记，代码里用文件名 "walk.png" 取。
+// 找不到时退回「代码现场画一张」，保证任何环境都能跑 —— 但画面上会明确标出来。
 
 #include <pa2d.h>
 #include "palette.h"
@@ -66,6 +67,7 @@ struct Scene {
     demo::Animation anim;
     Buffer sheet;              // 图集
     bool fromFile = false;     // 图集是文件来的，还是代码画的
+    const char* sourcePath = "";   // 实际从哪个路径读到的
     float x = 120.0f;          // 球在屏幕上的位置
     float y = 300.0f;
     float vx = 180.0f;
@@ -124,7 +126,17 @@ void draw(Canvas& canvas, const Scene& s) {
         canvas.rect((float)gx, (float)sheetY, 1.0f, (float)FRAME_H, Style().fill(pal::faint));
     }
 
-    canvas.text(60, sheetY - 22, s.fromFile ? "图集：walk.png" : "图集：代码现场画的", 14, pal::dim);
+    if (s.fromFile) {
+        // 只显示文件名：完整路径太长会顶出画面
+        const char* name = s.sourcePath;
+        for (const char* q = s.sourcePath; *q; ++q) if (*q == '/' || *q == '\\') name = q + 1;
+        char src[128];
+        std::snprintf(src, sizeof(src), "图集：%s（%dx%d，%d 帧，来自磁盘）",
+                      name, s.sheet.width, s.sheet.height, FRAME_COUNT);
+        canvas.text(60, sheetY - 22, src, 14, pal::dim);
+    } else {
+        canvas.text(60, sheetY - 22, "[!] 没找到 walk.png，以下是用代码现场画的", 14, pal::target);
+    }
 
     // 当前帧在图集上高亮
     const int hl = 60 + s.anim.frame() * FRAME_W;
@@ -144,13 +156,29 @@ int main() {
     s.anim.frames = FRAME_COUNT;
     s.anim.fps = 8.0f;
 
-    // 先试着读文件；读不到就现场画一张。
-    // 桌面端读的是当前目录下的 walk.png；Web 端对应 playground 里添加的图片素材。
-    if (loadImage(s.sheet, "walk.png") && s.sheet.width >= FRAME_W * FRAME_COUNT) {
-        s.fromFile = true;
-    } else {
+    // 真实图集：按候选路径依次尝试。
+    //   "walk.png"                    Web 端素材名 / 工作目录下的文件
+    //   PA2D_ASSETS_DIR/walk.png      CMake 传进来的源码树位置（见 examples/CMakeLists.txt）
+    //   "examples/assets/walk.png"    从仓库根运行时
+    const char* candidates[] = {
+        "walk.png",
+#ifdef PA2D_ASSETS_DIR
+        PA2D_ASSETS_DIR "/walk.png",
+#endif
+        "examples/assets/walk.png",
+    };
+
+    for (const char* path : candidates) {
+        if (loadImage(s.sheet, path) && s.sheet.width >= FRAME_W * FRAME_COUNT) {
+            s.fromFile = true;
+            s.sourcePath = path;
+            break;
+        }
+    }
+
+    if (!s.fromFile) {
+        // 兜底：现场画一张。这样即使素材没找到，画面也不会是空白。
         buildSheetByCode(s.sheet);
-        s.fromFile = false;
     }
 
     while (loop.next()) {

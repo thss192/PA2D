@@ -54,7 +54,7 @@ $assetDir = Join-Path $siteDir 'assets\build'
 $demos = @(
     'snake', 'life', 'flappy', '2048', 'pong', 'minesweeper',
     'tictactoe', 'tetris', 'breakout', 'space', 'puzzle15', 'memory',
-    'gomoku', 'maze', 'landing', 'sudoku', 'jump', 'tower', 'plants_vs_zombies'
+    'gomoku', 'maze', 'landing', 'sudoku', 'jump', 'tower', 'plants_vs_zombies', 'sprite_anim'
 )
 $variants = @(
     @{ Name = 'simd';   Suffix = '';        Switch = '' },

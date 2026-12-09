@@ -312,6 +312,7 @@ int main() {
     { id: 'jump',        name: '平台跳跃',   hint: '← → 跑动 · 空格跳' },
     { id: 'tower',       name: '塔防',       hint: '点圆圈建塔 · R 重来' },
     { id: 'plants_vs_zombies', name: '植物大战僵尸', hint: '点卡片选植物 · 点草坪种下 · 点阳光收走' },
+    { id: 'sprite_anim',  name: '关键帧动画', hint: '← → 调播放速度 · 素材是本机 PNG 图集', assets: ['./assets/img/walk.png'] },
   ];
 
   // 变体后缀：旧设备可能没有 WASM SIMD / SharedArrayBuffer
@@ -341,7 +342,7 @@ int main() {
     if (hint) hint.textContent = g.hint;
     await loadSource(g.id);
     updateGutter();
-    await launch(gameUrl(g.id, 'js'), gameUrl(g.id, 'wasm'));
+    await launch(gameUrl(g.id, 'js'), gameUrl(g.id, 'wasm'), g.assets || []);
   }
   const start = (opts) => (CAP.sab ? startPlayground : startLegacy)(opts);
 
@@ -365,11 +366,11 @@ int main() {
     updateGutter();
   });
 
-  async function launch(jsUrl, wasmUrl) {
+  async function launch(jsUrl, wasmUrl, assets = []) {
     if (running && running.stop) { try { running.stop(); } catch {} }
     setStatus(CAP.sab ? '启动中…' : '启动中（兼容模式）…');
     running = await start({
-      canvas, status: null, jsUrl, wasmUrl, assets: [], onLog: () => {},
+      canvas, status: null, jsUrl, wasmUrl, assets, onLog: () => {},
       onFps: (fps) => { fpsEl.textContent = fps + ' fps'; },
     });
     running.worker.addEventListener('message', (e) => {
