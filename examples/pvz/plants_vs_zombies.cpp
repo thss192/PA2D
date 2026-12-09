@@ -735,20 +735,91 @@ void drawZombie(Canvas& canvas, const Zombie& z, float cy) {
 }
 
 // 阳光（萌版）：柔和光晕 + 亮核，整体脉动
-void drawSunToken(Canvas& canvas, float x, float y, float t) {
-    const float pulse = 1.0f + std::sin(t * 3.0f) * 0.07f;
-    const float r = 12.0f * pulse;
+// 骷髅头：碑上的标志物，单独一个函数方便复用
+//
+// 结构（从外到内）：
+//     颅顶（圆） → 颧骨（两侧的圆弧把脸收窄）→ 眼窝（斜向下，显得凶）
+//     鼻腔（倒三角）→ 上颌 → 一排骨齿 → 下颌阴影
+// scale = 1 时颅骨半径约 26px
+void drawSkull(Canvas& canvas, float cx, float cy, float scale) {
+    const float s = scale;
+    const Color bone   = rgb(232, 232, 226);
+    const Color boneD  = rgb(196, 198, 196);
+    const Color boneS  = rgb(150, 152, 156);
+    const Color hollow = rgb(60, 62, 74);
 
-    // 外发光：五层同心圆，alpha 递减 —— 没有渐变 API 时的标准做法
-    for (int i = 5; i >= 1; --i) {
-        const float k = (float)i / 5.0f;
-        canvas.circle(x, y, r * (1.0f + k * 0.85f),
-                      Style().fill(rgb(255, 222, 120, (int)(26 * (1.0f - k) + 14))));
+    const float r = 26.0f * s;
+
+    // 颅骨：上圆下略窄
+    canvas.circle(cx, cy - 4.0f * s, r, Style().fill(bone).stroke(boneS).width(2.0f * s));
+    // 颧骨：左右两块圆弧，把下半张脸往里收
+    canvas.circle(cx - r * 0.62f, cy + r * 0.18f, r * 0.40f, Style().fill(bone));
+    canvas.circle(cx + r * 0.62f, cy + r * 0.18f, r * 0.40f, Style().fill(bone));
+    // 下半脸
+    canvas.ellipse(cx, cy + r * 0.42f, r * 1.30f, r * 0.72f,
+                   Style().fill(bone).stroke(boneS).width(1.6f * s));
+
+    // 眼窝：向外下倾的椭圆，倾斜让表情更凶
+    canvas.ellipse(cx - r * 0.42f, cy - r * 0.10f, r * 0.52f, r * 0.60f, -0.22f,
+                   Style().fill(hollow));
+    canvas.ellipse(cx + r * 0.42f, cy - r * 0.10f, r * 0.52f, r * 0.60f, 0.22f,
+                   Style().fill(hollow));
+    // 眼窝深处一圈更深的色，做出凹陷
+    canvas.ellipse(cx - r * 0.42f, cy - r * 0.06f, r * 0.30f, r * 0.34f, -0.22f,
+                   Style().fill(rgb(38, 38, 48, 220)));
+    canvas.ellipse(cx + r * 0.42f, cy - r * 0.06f, r * 0.30f, r * 0.34f, 0.22f,
+                   Style().fill(rgb(38, 38, 48, 220)));
+
+    // 鼻腔：倒三角
+    canvas.polygon({ Point(cx, cy + r * 0.18f),
+                     Point(cx - r * 0.17f, cy + r * 0.44f),
+                     Point(cx + r * 0.17f, cy + r * 0.44f) },
+                   Style().fill(hollow));
+
+    // 牙：一排骨块，中间留缝
+    const float ty = cy + r * 0.66f;
+    canvas.rect(cx, ty, r * 0.70f, r * 0.24f, 0.0f, Style().fill(bone));
+    for (int i = -2; i <= 2; ++i) {
+        canvas.rect(cx + i * r * 0.135f, ty, r * 0.028f, r * 0.24f, 0.0f,
+                    Style().fill(boneD));
     }
-    canvas.circle(x, y, r, Style().fill(rgb(255, 226, 132)).stroke(rgb(238, 190, 76)).width(1.6f));
-    canvas.circle(x - r * 0.15f, y - r * 0.15f, r * 0.62f, Style().fill(rgb(255, 244, 190)));
-    canvas.circle(x - r * 0.3f, y - r * 0.34f, r * 0.30f, Style().fill(rgb(255, 255, 250)));
+    // 下颌阴影
+    canvas.rect(cx, ty + r * 0.15f, r * 0.70f, r * 0.07f, 0.0f,
+                Style().fill(boneS));
 }
+
+// 阳光：光晕 + 八道缓慢旋转的光芒 + 三层球感内核
+//
+// 之前的版本只有五层同心圆，看着像一个「带环的圆点」；
+// 加光芒之后才有「会发光的能量」的感觉 —— 而且光芒慢慢转，静止画面也有生气。
+// 成本：每个阳光十来个图元，一屏最多十来个阳光，可以忽略。
+void drawSunToken(Canvas& canvas, float x, float y, float t) {
+    const float pulse = 1.0f + std::sin(t * 3.0f) * 0.06f;
+    const float r = 12.5f * pulse;
+
+    // 外层光晕：半径大、alpha 低，铺开一片暖色
+    for (int i = 6; i >= 1; --i) {
+        const float k = (float)i / 6.0f;
+        canvas.circle(x, y, r * (1.0f + k * 1.15f),
+                      Style().fill(rgb(255, 214, 110, (int)(8 + 14 * (1.0f - k)))));
+    }
+
+    // 八道光芒：细长椭圆，绕中心缓慢旋转，长度各自呼吸
+    for (int i = 0; i < 8; ++i) {
+        const float a = t * 0.55f + (float)i * 6.2831853f / 8.0f;
+        const float len = r * (1.62f + 0.22f * std::sin(t * 2.2f + i * 1.3f));
+        canvas.ellipse(x + std::cos(a) * len * 0.62f, y + std::sin(a) * len * 0.62f,
+                       len * 0.62f, r * 0.20f, a,
+                       Style().fill(rgb(255, 246, 186, 165)));
+    }
+
+    // 主盘：三层同心，向左上偏移做出球感
+    canvas.circle(x, y, r, Style().fill(rgb(255, 202, 68)).stroke(rgb(238, 162, 44)).width(1.8f));
+    canvas.circle(x - r * 0.12f, y - r * 0.14f, r * 0.84f, Style().fill(rgb(255, 226, 118)));
+    canvas.circle(x - r * 0.22f, y - r * 0.24f, r * 0.54f, Style().fill(rgb(255, 246, 192)));
+    canvas.circle(x - r * 0.30f, y - r * 0.32f, r * 0.26f, Style().fill(rgb(255, 255, 252)));
+}
+
 
 // 草地：两层绿 + 每格几片草叶。
 // 草叶的位置用「格子坐标」散列出来，而不是随机数 —— 否则每帧都在跳，像电视雪花。
@@ -977,12 +1048,8 @@ void drawMenu(Canvas& canvas, int hovered, float t) {
         // 两侧高光
         canvas.rect(MON_CX - MON_W / 2 + 16.0f, MON_CY, 14.0f, MON_H - 40.0f, 0.0f,
                     Style().fill(rgb(150, 156, 172)));
-        // 骷髅
-        canvas.circle(MON_CX, MON_CY - MON_H / 2 + 16.0f, 26.0f, Style().fill(rgb(210, 212, 218)));
-        canvas.ellipse(MON_CX, MON_CY - MON_H / 2 + 34.0f, 30.0f, 16.0f,
-                       Style().fill(rgb(210, 212, 218)));
-        canvas.circle(MON_CX - 10.0f, MON_CY - MON_H / 2 + 14.0f, 7.0f, Style().fill(rgb(52, 54, 64)));
-        canvas.circle(MON_CX + 10.0f, MON_CY - MON_H / 2 + 14.0f, 7.0f, Style().fill(rgb(52, 54, 64)));
+        // 骷髅（专门的渲染函数，碑顶居中）
+        drawSkull(canvas, MON_CX, MON_CY - MON_H / 2 + 22.0f, 1.0f);
         canvas.ellipse(MON_CX, MON_CY - MON_H / 2 + 30.0f, 8.0f, 6.0f, Style().fill(rgb(52, 54, 64)));
     }
 
@@ -1153,14 +1220,6 @@ void drawHouse(Canvas& canvas) {
     canvas.rect(hx - 40.0f, 469.0f, 68.0f, 7.0f, 0.0f, Style().fill(rgb(104, 84, 64)));
 }
 
-void drawLawnTombstones(Canvas& canvas) {
-    for (int i = 0; i < 3; ++i) {
-        const float bx = (float)(LAWN_X + LAWN_W) + 26.0f;
-        const float by = (float)(LAWN_Y + 60 + i * 118);
-        drawTombstone(canvas, bx, by, 34.0f, 54.0f, false);
-    }
-}
-
 void drawCards(Canvas& canvas, const Game& g) {
     for (int i = 0; i < (int)PlantType::COUNT; ++i) {
         const PlantInfo& info = PLANTS[i];
@@ -1217,7 +1276,6 @@ void draw(Canvas& canvas, const Game& g, float t) {
     drawTopFence(canvas);
     drawLawnGround(canvas);
     drawLawn(canvas, t);
-    drawLawnTombstones(canvas);
     drawSeedTray(canvas, g);
     drawCards(canvas, g);
     drawMenuButton(canvas);

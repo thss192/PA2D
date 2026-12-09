@@ -41,12 +41,12 @@ const int LAWN_H = ROWS * CELL;              // 360
 
 const int CARD_Y = 6;                        // 卡槽里
 const int CARD_W = 62, CARD_H = 74;
-const int CARD_X0 = 210;                     // 让开左边的阳光计数
-const int HINT_Y = LAWN_Y + LAWN_H + 26;     // 草坪下面的提示行
+const int CARD_X0 = 214;                     // 让开左边的阳光计数
+const int HINT_Y = 578;                      // 底部草地上的提示行
 
 // 主菜单木牌按钮的版面：绘制和点击判定共用同一组数，避免两边对不上
-const float SIGN_X0 = 214.0f, SIGN_STEP = 186.0f;
-const float SIGN_Y = 512.0f, SIGN_W = 166.0f, SIGN_H = 62.0f;
+const float MON_CX = 592.0f, MON_CY = 332.0f, MON_W = 344.0f, MON_H = 404.0f;
+const float ROW_W = 288.0f, ROW_H = 58.0f, ROW_Y0 = 214.0f;
 
 // 阳光：既是资源也是可点击的东西
 const int SUN_VALUE = 25;
@@ -382,8 +382,8 @@ void update(Game& g, float dt, const Input& in) {
         const int mx = in.mouseX(), my = in.mouseY();
         g.menuHover = -1;
         for (int i = 0; i < 3; ++i) {
-            const float bx = SIGN_X0 + i * SIGN_STEP;
-            if (mx > bx - SIGN_W / 2 && mx < bx + SIGN_W / 2 && my > SIGN_Y - SIGN_H / 2 && my < SIGN_Y + SIGN_H / 2)
+            const float ry = ROW_Y0 + i * ROW_H;
+            if (mx > MON_CX - ROW_W / 2 && mx < MON_CX + ROW_W / 2 && my > ry - ROW_H / 2 && my < ry + ROW_H / 2)
                 g.menuHover = i;
         }
         static bool lastMenuClick = false;
@@ -881,136 +881,143 @@ void drawZombieHand(Canvas& canvas, float x, float y) {
     }
 }
 
-// 主菜单：照着原版的构图来 ——
-//   夜空 + 月亮 + 闪电 → 远景山丘 → 蜿蜒小路 → 右边鬼屋
-//   → 前景墓园（高低不一的石碑）→ 枯树 → 雾
-//   → 木牌按钮 → 左下角僵尸手
-void drawMenu(Canvas& canvas, int hovered, float t) {
-    // ---- 夜空：分几层压暗，模拟渐变 ----
-    canvas.rect(0, 0, (float)W, (float)H, Style().fill(rgb(18, 20, 34)));
-    canvas.rect(0, 0, (float)W, 300.0f, Style().fill(rgb(26, 30, 52)));
-    canvas.rect(0, 0, (float)W, 180.0f, Style().fill(rgb(34, 40, 68)));
-    canvas.rect(0, 0, (float)W, 90.0f, Style().fill(rgb(44, 52, 84)));
+// ==================== 经典主菜单（白天 · 石板碑） ====================
+//
+// 参照原版第一章的标题画面：
+//     蓝天白云 → 左边大树 → 中景红顶小屋 → 泥地小路 → 右边一块大石板碑
+//     碑上刻着几个模式名，每一行都是可点的
+//     左上角挂一块木牌（原版是用户信息）
 
-    // 星星
-    for (int i = 0; i < 26; ++i) {
-        const unsigned h = (unsigned)(i * 2654435761u);
-        const float sx = (float)((h >> 4) % (unsigned)W);
-        const float sy = (float)((h >> 13) % 260u);
-        const float a = 70.0f + 130.0f * (0.5f + 0.5f * std::sin(t * 1.3f + i * 0.7f));
-        canvas.circle(sx, sy, 1.3f, Style().fill(rgb(255, 255, 245, (int)a)));
-    }
 
-    // 月亮 + 光晕 + 陨石坑
-    canvas.circle(672.0f, 92.0f, 62.0f, Style().fill(rgb(230, 232, 208, 26)));
-    canvas.circle(672.0f, 92.0f, 48.0f, Style().fill(rgb(232, 234, 206, 60)));
-    canvas.circle(672.0f, 92.0f, 38.0f, Style().fill(rgb(244, 244, 222)));
-    canvas.circle(658.0f, 80.0f, 9.0f, Style().fill(rgb(224, 226, 198)));
-    canvas.circle(686.0f, 104.0f, 6.5f, Style().fill(rgb(224, 226, 198)));
-    canvas.circle(664.0f, 108.0f, 4.0f, Style().fill(rgb(224, 226, 198)));
-
-    // 闪电：每 5 秒闪一下
-    const float lt = std::fmod(t, 5.2f);
-    if (lt < 0.10f) {
-        canvas.rect(0, 0, (float)W, (float)H, Style().fill(rgb(220, 226, 255, (int)(70 * (1.0f - lt / 0.10f)))));
-    }
-
-    // ---- 远景山丘 ----
-    canvas.polygon({ Point(0, 360), Point(180, 268), Point(360, 330),
-                     Point(560, 250), Point(800, 320), Point(800, 600), Point(0, 600) },
-                   Style().fill(rgb(30, 36, 46)));
-    // ---- 中景地面 ----
-    canvas.rect(0, 356.0f, (float)W, (float)H - 356.0f, Style().fill(rgb(34, 42, 40)));
-    canvas.polygon({ Point(0, 372), Point(240, 350), Point(520, 372),
-                     Point(800, 344), Point(800, 600), Point(0, 600) },
-                   Style().fill(rgb(44, 54, 46)));
-
-    // ---- 蜿蜒小路：从右下角通向右上的鬼屋 ----
-    for (int i = 0; i < 26; ++i) {
-        const float k = (float)i / 25.0f;
-        const float px = 640.0f - k * 300.0f;
-        const float py = 560.0f - k * 210.0f;
-        const float rw = 44.0f - k * 24.0f;
-        canvas.ellipse(px, py, rw, rw * 0.42f, Style().fill(rgb(74, 66, 62)));
-    }
-
-    // ---- 右边鬼屋 ----
-    {
-        const float hx = 604.0f, hy = 268.0f;
-        // 主体
-        canvas.polygon({ Point(hx, hy), Point(hx + 140.0f, hy - 14.0f),
-                         Point(hx + 140.0f, 372.0f), Point(hx, 372.0f) },
-                       Style().fill(rgb(30, 28, 40)));
-        // 尖顶
-        canvas.polygon({ Point(hx - 14.0f, hy + 4.0f), Point(hx + 56.0f, hy - 74.0f),
-                         Point(hx + 150.0f, hy - 4.0f) },
-                       Style().fill(rgb(24, 22, 34)));
-        // 塔楼
-        canvas.rect(hx + 96.0f, hy - 62.0f, 38.0f, 74.0f, 0.0f, Style().fill(rgb(28, 26, 38)));
-        canvas.polygon({ Point(hx + 74.0f, hy - 62.0f), Point(hx + 115.0f, hy - 108.0f),
-                         Point(hx + 156.0f, hy - 62.0f) },
-                       Style().fill(rgb(22, 20, 30)));
-        // 亮着的窗
-        canvas.rect(hx + 28.0f, hy + 34.0f, 22.0f, 26.0f, 0.0f,
-                    Style().fill(rgb(250, 208, 120, 230)).radius(3.0f));
-        canvas.rect(hx + 74.0f, hy + 40.0f, 20.0f, 24.0f, 0.0f,
-                    Style().fill(rgb(250, 208, 120, 170)).radius(3.0f));
-        canvas.rect(hx + 104.0f, hy - 44.0f, 16.0f, 20.0f, 0.0f,
-                    Style().fill(rgb(250, 208, 120, 200)).radius(3.0f));
-    }
-
-    // ---- 前景墓园：大小、倾斜各不相同，比一排整齐的要像墓地 ----
-    struct Stone { float x, y, w, h, tilt; };
-    const Stone stones[] = {
-        { 60.0f, 470.0f, 60.0f, 96.0f, -6.0f },
-        { 138.0f, 492.0f, 44.0f, 72.0f, 4.0f },
-        { 300.0f, 462.0f, 52.0f, 84.0f, -3.0f },
-        { 372.0f, 500.0f, 38.0f, 62.0f, 7.0f },
-        { 520.0f, 478.0f, 46.0f, 78.0f, -5.0f },
-        { 726.0f, 486.0f, 42.0f, 70.0f, 5.0f },
-    };
-    for (const Stone& s : stones) {
-        drawTombstone(canvas, s.x + s.tilt, s.y, s.w, s.h, false);
-    }
-    // 远处更小的碑，压暗一层
-    for (int i = 0; i < 7; ++i) {
-        const float bx = 40.0f + i * 116.0f;
-        drawTombstone(canvas, bx, 372.0f - 26.0f, 26.0f, 40.0f, false);
-    }
-
-    // ---- 枯树 ----
-    drawDeadTree(canvas, 22.0f, 470.0f, 210.0f, 26.0f);
-    drawDeadTree(canvas, 784.0f, 460.0f, 170.0f, -22.0f);
-
-    // ---- 雾：几条横向半透明带 ----
-    for (int i = 0; i < 3; ++i) {
-        const float fy = 396.0f + i * 52.0f;
-        const float off = std::sin(t * 0.35f + i) * 26.0f;
-        canvas.ellipse(360.0f + off, fy, 520.0f - i * 90.0f, 24.0f,
-                       Style().fill(rgb(180, 200, 210, 22)));
-    }
-
-    // ---- 标题：三层叠出立体感（阴影 / 本色 / 高光）----
-    canvas.textCentered(W / 2 + 4, 122, "植物大战僵尸", 60, rgb(22, 30, 24), FontStyle::Bold);
-    canvas.textCentered(W / 2, 118, "植物大战僵尸", 60, rgb(126, 196, 92), FontStyle::Bold);
-    canvas.textCentered(W / 2 - 1, 116, "植物大战僵尸", 60, rgb(158, 220, 118), FontStyle::Bold);
-    canvas.textCentered(W / 2, 168, "PA2D · 经典版", 17, rgb(150, 168, 140));
-
-    // ---- 木牌按钮 ----
-    const char* labels[3] = { "开始游戏", "玩法说明", "重来一局" };
-    for (int i = 0; i < 3; ++i) {
-        const float bx = SIGN_X0 + i * SIGN_STEP;
-        const float by = SIGN_Y;
-        drawWoodSign(canvas, bx, by, SIGN_W, SIGN_H, hovered == i);
-        canvas.textCentered((int)bx, (int)(by - 9.0f), labels[i], 21,
-                            hovered == i ? rgb(46, 30, 18) : rgb(226, 206, 168), FontStyle::Bold);
-    }
-
-    // ---- 左下角僵尸手 ----
-    drawZombieHand(canvas, 66.0f, 556.0f);
-
-    canvas.textCentered(W / 2, H - 16, "点木牌开始 · 游戏中按 R 重来", 14, rgb(150, 166, 150));
+// 白云：几个圆叠出来的
+void drawCloud(Canvas& canvas, float x, float y, float s, uint8_t alpha) {
+    const Color c = rgb(255, 255, 255, alpha);
+    canvas.circle(x, y, 22.0f * s, Style().fill(c));
+    canvas.circle(x - 26.0f * s, y + 6.0f * s, 17.0f * s, Style().fill(c));
+    canvas.circle(x + 26.0f * s, y + 5.0f * s, 19.0f * s, Style().fill(c));
+    canvas.ellipse(x, y + 12.0f * s, 52.0f * s, 15.0f * s, Style().fill(c));
 }
+
+// 白天的主菜单
+void drawMenu(Canvas& canvas, int hovered, float t) {
+    // ---- 天空：上深下浅 ----
+    canvas.rect(0, 0, (float)W, (float)H, Style().fill(rgb(126, 196, 234)));
+    canvas.rect(0, 0, (float)W, 300.0f, Style().fill(rgb(108, 182, 226)));
+    canvas.rect(0, 0, (float)W, 150.0f, Style().fill(rgb(92, 170, 220)));
+
+    // 云
+    drawCloud(canvas, 160.0f + std::sin(t * 0.15f) * 12.0f, 96.0f, 1.15f, 210);
+    drawCloud(canvas, 620.0f + std::sin(t * 0.11f + 2.0f) * 16.0f, 66.0f, 0.85f, 170);
+    drawCloud(canvas, 400.0f + std::sin(t * 0.09f + 4.0f) * 20.0f, 150.0f, 0.7f, 130);
+
+    // ---- 远山 ----
+    canvas.polygon({ Point(0, 300), Point(200, 236), Point(420, 292),
+                     Point(640, 232), Point(800, 286), Point(800, 600), Point(0, 600) },
+                   Style().fill(rgb(120, 176, 120)));
+
+    // ---- 草地 ----
+    canvas.rect(0, 316.0f, (float)W, (float)H - 316.0f, Style().fill(rgb(104, 176, 74)));
+    canvas.polygon({ Point(0, 360), Point(260, 340), Point(560, 366),
+                     Point(800, 336), Point(800, 600), Point(0, 600) },
+                   Style().fill(rgb(88, 158, 64)));
+
+    // ---- 泥地小路：从画面下沿弯向右后方 ----
+    for (int i = 0; i < 30; ++i) {
+        const float k = (float)i / 29.0f;
+        const float px = 214.0f + std::sin(k * 2.4f) * 90.0f - k * 30.0f;
+        const float py = 596.0f - k * 150.0f;
+        const float rw = 62.0f - k * 26.0f;
+        canvas.ellipse(px, py, rw, rw * 0.34f, Style().fill(rgb(178, 146, 104)));
+    }
+
+    // ---- 中景小屋：红顶奶油墙（坐标按墙的实际范围算，别用偏移拍脑袋）----
+    {
+        const float wallCX = 300.0f, wallCY = 292.0f, wallW = 120.0f, wallH = 80.0f;
+        // 墙
+        canvas.rect(wallCX, wallCY, wallW, wallH, 0.0f, Style().fill(rgb(240, 226, 196)));
+        // 屋顶：从墙角往外各出 8px
+        canvas.polygon({ Point(wallCX - wallW / 2 - 8.0f, wallCY - wallH / 2 + 2.0f),
+                         Point(wallCX, wallCY - wallH / 2 - 40.0f),
+                         Point(wallCX + wallW / 2 + 8.0f, wallCY - wallH / 2 + 2.0f) },
+                       Style().fill(rgb(198, 92, 78)));
+        // 烟囱
+        canvas.rect(wallCX + 34.0f, wallCY - wallH / 2 - 26.0f, 18.0f, 30.0f, 0.0f,
+                    Style().fill(rgb(168, 128, 104)));
+        // 门
+        canvas.rect(wallCX - 26.0f, wallCY + 14.0f, 26.0f, 40.0f, 0.0f,
+                    Style().fill(rgb(150, 106, 74)).radius(3.0f));
+        // 窗
+        canvas.rect(wallCX + 22.0f, wallCY - 6.0f, 22.0f, 22.0f, 0.0f,
+                    Style().fill(rgb(186, 224, 244)).stroke(rgb(150, 106, 74)).width(2.0f).radius(3.0f));
+        // 门前小径
+        canvas.ellipse(wallCX - 26.0f, wallCY + 42.0f, 46.0f, 10.0f, Style().fill(rgb(178, 146, 104)));
+    }
+
+    // ---- 左边大树：树干 + 三团树冠 ----
+    {
+        const float tx = 96.0f;
+        canvas.rect(tx, 284.0f, 44.0f, 268.0f, 0.0f, Style().fill(rgb(122, 88, 58)));
+        canvas.rect(tx + 8.0f, 292.0f, 12.0f, 220.0f, 0.0f, Style().fill(rgb(104, 74, 48)));
+        canvas.circle(tx + 22.0f, 132.0f, 78.0f, Style().fill(rgb(86, 158, 62)));
+        canvas.circle(tx - 26.0f, 176.0f, 56.0f, Style().fill(rgb(74, 144, 54)));
+        canvas.circle(tx + 72.0f, 178.0f, 60.0f, Style().fill(rgb(94, 168, 68)));
+    }
+
+    // ---- 石板碑 ----
+    {
+        // 底座
+        canvas.rect(MON_CX, MON_CY + MON_H / 2 - 14.0f, MON_W + 26.0f, 46.0f, 0.0f,
+                    Style().fill(rgb(96, 100, 112)).radius(8.0f));
+        // 碑身
+        canvas.rect(MON_CX, MON_CY, MON_W, MON_H, 0.0f,
+                    Style().fill(rgb(126, 132, 148)).stroke(rgb(74, 78, 92)).width(4.0f).radius(14.0f));
+        // 碑顶圆弧
+        canvas.ellipse(MON_CX, MON_CY - MON_H / 2 + 8.0f, MON_W * 0.92f, 86.0f,
+                       Style().fill(rgb(138, 144, 160)));
+        // 两侧高光
+        canvas.rect(MON_CX - MON_W / 2 + 16.0f, MON_CY, 14.0f, MON_H - 40.0f, 0.0f,
+                    Style().fill(rgb(150, 156, 172)));
+        // 骷髅
+        canvas.circle(MON_CX, MON_CY - MON_H / 2 + 16.0f, 26.0f, Style().fill(rgb(210, 212, 218)));
+        canvas.ellipse(MON_CX, MON_CY - MON_H / 2 + 34.0f, 30.0f, 16.0f,
+                       Style().fill(rgb(210, 212, 218)));
+        canvas.circle(MON_CX - 10.0f, MON_CY - MON_H / 2 + 14.0f, 7.0f, Style().fill(rgb(52, 54, 64)));
+        canvas.circle(MON_CX + 10.0f, MON_CY - MON_H / 2 + 14.0f, 7.0f, Style().fill(rgb(52, 54, 64)));
+        canvas.ellipse(MON_CX, MON_CY - MON_H / 2 + 30.0f, 8.0f, 6.0f, Style().fill(rgb(52, 54, 64)));
+    }
+
+    // ---- 碑上的三行模式名（可点）----
+    const char* rows[3] = { "冒险模式", "玩法说明", "重新开始" };
+    for (int i = 0; i < 3; ++i) {
+        const float ry = ROW_Y0 + i * ROW_H;
+        const bool lit = (hovered == i);
+        // 刻槽
+        canvas.rect(MON_CX, ry, ROW_W, ROW_H - 10.0f, 0.0f,
+                    Style().fill(lit ? rgb(96, 102, 118) : rgb(108, 114, 130)).radius(6.0f));
+        canvas.rect(MON_CX, ry, ROW_W, ROW_H - 10.0f, 0.0f,
+                    Style().stroke(lit ? rgb(180, 190, 206) : rgb(84, 88, 102)).width(2.0f).radius(6.0f));
+        canvas.textCentered((int)MON_CX, (int)(ry - 12.0f), rows[i], 26,
+                            lit ? rgb(255, 250, 220) : rgb(226, 232, 240), FontStyle::Bold);
+    }
+
+    // ---- 左上角木牌 ----
+    {
+        const float bx = 106.0f, by = 104.0f;
+        canvas.rect(bx + 8.0f, by + 6.0f, 196.0f, 72.0f, 0.0f,
+                    Style().fill(rgb(0, 0, 0, 50)).radius(6.0f));
+        canvas.rect(bx, by, 196.0f, 72.0f, 0.0f,
+                    Style().fill(rgb(146, 108, 68)).stroke(rgb(96, 68, 42)).width(3.0f).radius(6.0f));
+        canvas.text((int)bx + 16, (int)by + 12, "欢迎回来", 17, rgb(226, 206, 168), FontStyle::Bold);
+        canvas.text((int)bx + 16, (int)by + 40, "PA2D 示例", 17, rgb(200, 176, 138));
+    }
+
+    // ---- 标题 ----
+    canvas.textCentered(392, 58, "植物大战僵尸", 44, rgb(40, 62, 36), FontStyle::Bold);
+    canvas.textCentered(390, 55, "植物大战僵尸", 44, rgb(150, 214, 106), FontStyle::Bold);
+
+    canvas.textCentered(W / 2, H - 22, "点石板上的模式开始 · 游戏中按 R 重来", 14, rgb(216, 236, 208));
+}
+
 void drawHelp(Canvas& canvas) {
     canvas.rect(0, 0, (float)W, (float)H, Style().fill(rgb(26, 30, 46)));
     canvas.textCentered(W / 2, 70, "玩法说明", 40, rgb(210, 232, 170), FontStyle::Bold);
@@ -1031,30 +1038,90 @@ void drawHelp(Canvas& canvas) {
 }
 
 // 游戏中顶部的纸质种子卡槽
-void drawSeedTray(Canvas& canvas, const Game& g) {
-    // 木质底条
-    canvas.rect(0, 0, (float)W, (float)pal::headerHeight + 8.0f,
-                Style().fill(rgb(58, 44, 32)));
-    canvas.rect(0, (float)pal::headerHeight + 6.0f, (float)W, 3.0f,
-                Style().fill(rgb(40, 30, 22)));
-
-    // 阳光计数：木框 + 太阳 + 数字
-    canvas.rect(96.0f, 40.0f, 96.0f, 40.0f, 0.0f,
-                Style().fill(rgb(74, 56, 40)).stroke(rgb(38, 28, 20)).width(2.0f).radius(8.0f));
-    canvas.circle(122.0f, 40.0f, 12.0f, Style().fill(rgb(255, 214, 96)));
-    canvas.circle(122.0f, 40.0f, 7.0f, Style().fill(rgb(255, 240, 170)));
-    char sunText[32];
-    std::snprintf(sunText, sizeof(sunText), "%d", g.sun);
-    canvas.text(140, 28, sunText, 22, rgb(255, 236, 180), FontStyle::Bold);
-
-    // 右边的进度
-    char waveText[64];
-    std::snprintf(waveText, sizeof(waveText), "已消灭 %d / %d", g.killed,
-                  ZOMBIE_WAVES * ZOMBIE_PER_WAVE);
-    canvas.text(620, 34, waveText, 15, rgb(198, 186, 164));
+// 顶部：天空 + 白栅栏（原版草坪上方那道）
+void drawTopFence(Canvas& canvas) {
+    canvas.rect(0, 0, (float)W, 92.0f, Style().fill(rgb(148, 204, 238)));
+    // 栅栏板：一块块竖着的白板，顶部切角
+    for (int i = 0; i < 27; ++i) {
+        const float x = 6.0f + i * 30.0f;
+        canvas.polygon({ Point(x, 92.0f), Point(x, 30.0f), Point(x + 9.0f, 20.0f),
+                         Point(x + 18.0f, 30.0f), Point(x + 18.0f, 92.0f) },
+                       Style().fill(rgb(240, 238, 228)));
+        canvas.line(x + 18.0f, 92.0f, x + 18.0f, 20.0f, Style().stroke(rgb(206, 204, 192)).width(1.5f));
+    }
+    // 两道横档
+    canvas.rect(W / 2.0f, 52.0f, (float)W, 11.0f, 0.0f, Style().fill(rgb(228, 226, 214)));
+    canvas.rect(W / 2.0f, 76.0f, (float)W, 9.0f, 0.0f, Style().fill(rgb(214, 212, 202)));
 }
 
-// 左边的房子：屋顶、墙、门廊
+// 草坪外围的泥土带 + 底部砖路
+void drawLawnGround(Canvas& canvas) {
+    // 泥土
+    canvas.rect(W / 2.0f, (92.0f + 470.0f) / 2, (float)W, 378.0f,
+                0.0f, Style().fill(rgb(158, 118, 78)));
+    // 泥土上的小石子
+    for (int i = 0; i < 24; ++i) {
+        const unsigned h = (unsigned)(i * 2246822519u);
+        const float sx = 92.0f + (float)((h >> 6) % 656u);
+        const float sy = 96.0f + (float)((h >> 16) % 370u);
+        if (sx > 96.0f && sx < 744.0f && sy > 96.0f && sy < 456.0f) continue;  // 别画到草坪上
+        canvas.ellipse(sx, sy, 7.0f, 4.5f, Style().fill(rgb(140, 104, 68)));
+    }
+
+    // 底部砖路
+    canvas.rect(W / 2.0f, 492.0f, (float)W, 46.0f, 0.0f, Style().fill(rgb(186, 154, 112)));
+    for (int i = 0; i < 27; ++i) {
+        const float x = i * 30.0f;
+        canvas.line(x, 469.0f, x, 515.0f, Style().stroke(rgb(160, 128, 90)).width(2.0f));
+    }
+    canvas.line(0.0f, 492.0f, (float)W, 492.0f, Style().stroke(rgb(160, 128, 90)).width(2.0f));
+    // 下方草地
+    canvas.rect(W / 2.0f, 560.0f, (float)W, 90.0f, 0.0f, Style().fill(rgb(96, 166, 70)));
+}
+
+// 右上角的「菜单」按钮
+void drawMenuButton(Canvas& canvas) {
+    canvas.rect(736.0f, 34.0f, 96.0f, 34.0f, 0.0f,
+                Style().fill(rgb(122, 78, 46)).stroke(rgb(70, 44, 26)).width(2.0f).radius(6.0f));
+    canvas.textCentered(736, 25, "菜单", 17, rgb(238, 220, 186), FontStyle::Bold);
+}
+
+// 右下角的关卡进度条
+void drawLevelBar(Canvas& canvas, const Game& g) {
+    const float cx = 700.0f, cy = 554.0f;
+    canvas.rect(cx, cy, 186.0f, 32.0f, 0.0f,
+                Style().fill(rgb(72, 62, 52)).stroke(rgb(38, 30, 24)).width(2.0f).radius(8.0f));
+    canvas.text(614, 546, "关卡 1-1", 14, rgb(238, 220, 186));
+
+    // 进度条：从 690 到 786
+    const float bw = 96.0f, bx0 = 690.0f;
+    canvas.rect(bx0 + bw / 2.0f, cy, bw, 12.0f, 0.0f,
+                Style().fill(rgb(44, 38, 32)).radius(6.0f));
+    const int total = ZOMBIE_WAVES * ZOMBIE_PER_WAVE;
+    const float ratio = (total > 0) ? (float)g.killed / (float)total : 0.0f;
+    if (ratio > 0.02f) {
+        const float w = bw * ratio;
+        canvas.rect(bx0 + w / 2.0f, cy, w, 10.0f, 0.0f, Style().fill(rgb(126, 196, 92)).radius(5.0f));
+    }
+}
+// 左上角的木框卡槽（原版就是一块木框，不是整条横栏）
+void drawSeedTray(Canvas& canvas, const Game& g) {
+    const float px = 16.0f, py = 10.0f, pw = 404.0f, ph = 78.0f;
+    canvas.rect(px + 6.0f, py + 7.0f, pw, ph, 0.0f, Style().fill(rgb(0, 0, 0, 70)).radius(10.0f));
+    canvas.rect(px, py, pw, ph, 0.0f,
+                Style().fill(rgb(126, 82, 48)).stroke(rgb(68, 42, 24)).width(3.0f).radius(10.0f));
+    canvas.rect(px, py, pw, ph, 0.0f,
+                Style().stroke(rgb(168, 118, 72)).width(2.0f).radius(10.0f));
+
+    // 阳光计数
+    canvas.rect(96.0f, 46.0f, 92.0f, 38.0f, 0.0f,
+                Style().fill(rgb(74, 56, 40)).stroke(rgb(38, 28, 20)).width(2.0f).radius(8.0f));
+    canvas.circle(120.0f, 46.0f, 12.0f, Style().fill(rgb(255, 214, 96)));
+    canvas.circle(120.0f, 46.0f, 7.0f, Style().fill(rgb(255, 240, 170)));
+    char sunText[32];
+    std::snprintf(sunText, sizeof(sunText), "%d", g.sun);
+    canvas.text(138, 34, sunText, 21, rgb(255, 236, 180), FontStyle::Bold);
+}
 // 左边的房子：木板墙 + 屋檐 + 窗 + 门
 void drawHouse(Canvas& canvas) {
     const float hx = 96.0f;          // 草坪左边界
@@ -1146,12 +1213,15 @@ void draw(Canvas& canvas, const Game& g, float t) {
 
     canvas.clear(rgb(26, 30, 46));
 
-    // 经典版布局：左边房子、中间草坪、顶上卡槽、右侧墓碑
-    drawHouse(canvas);
+    // 经典版布局：天空+栅栏 → 泥地 → 草坪 → 砖路 → 木框卡槽 → 菜单 → 关卡条
+    drawTopFence(canvas);
+    drawLawnGround(canvas);
     drawLawn(canvas, t);
     drawLawnTombstones(canvas);
     drawSeedTray(canvas, g);
     drawCards(canvas, g);
+    drawMenuButton(canvas);
+    drawLevelBar(canvas, g);
 
 
     // 植物：按格子顺序画，后面的自然压住前面的
