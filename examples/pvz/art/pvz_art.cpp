@@ -754,138 +754,275 @@ void drawZombieHand(Canvas& canvas, float x, float y) {
     }
 }
 
-// ==================== 经典主菜单（白天 · 石板碑） ====================
-//
-// 参照原版第一章的标题画面：
-//     蓝天白云 → 左边大树 → 中景红顶小屋 → 泥地小路 → 右边一块大石板碑
-//     碑上刻着几个模式名，每一行都是可点的
-//     左上角挂一块木牌（原版是用户信息）
-
-
 // 白云：几个圆叠出来的
 void drawCloud(Canvas& canvas, float x, float y, float s, uint8_t alpha) {
     const Color c = rgb(255, 255, 255, alpha);
     canvas.circle(x, y, 22.0f * s, Style().fill(c));
     canvas.circle(x - 26.0f * s, y + 6.0f * s, 17.0f * s, Style().fill(c));
     canvas.circle(x + 26.0f * s, y + 5.0f * s, 19.0f * s, Style().fill(c));
-    canvas.ellipse(x, y + 12.0f * s, 52.0f * s, 15.0f * s, Style().fill(c));
+    canvas.ellipse(x, y + 12.0f * s, 52.0f * s, 15.0f * s, 0.0f, Style().fill(c));
 }
 
-// 白天的主菜单
-void drawMenu(Canvas& canvas, int hovered, float t) {
-    // ---- 天空：上深下浅 ----
-    canvas.rect(0, 0, (float)W, (float)H, Style().fill(rgb(126, 196, 234)));
-    canvas.rect(0, 0, (float)W, 300.0f, Style().fill(rgb(108, 182, 226)));
-    canvas.rect(0, 0, (float)W, 150.0f, Style().fill(rgb(92, 170, 220)));
+// ==================== 主菜单 ====================
+//
+// 结构不变（天空 / 大树 / 小屋 / 小路 / 石板碑 + 木牌 / 标题），
+// 但把不动的部分烘进一张 Canvas，每帧只 blit —— 这样草地、树冠、石头纹理
+// 都可以画得很细，而不影响帧率。每帧只重画云、飞鸟和三行模式名。
 
-    // 云
-    drawCloud(canvas, 160.0f + std::sin(t * 0.15f) * 12.0f, 96.0f, 1.15f, 210);
-    drawCloud(canvas, 620.0f + std::sin(t * 0.11f + 2.0f) * 16.0f, 66.0f, 0.85f, 170);
-    drawCloud(canvas, 400.0f + std::sin(t * 0.09f + 4.0f) * 20.0f, 150.0f, 0.7f, 130);
+// 静态背景：除了云、飞鸟和悬停高亮，其余全画在这里
+void buildMenuBackground(Canvas& bg) {
+    // ---- 天空：四层压暗 ----
+    bg.rect(0, 0, (float)W, (float)H, Style().fill(rgb(138, 202, 236)));
+    bg.rect(0, 0, (float)W, 300.0f, Style().fill(rgb(122, 190, 230)));
+    bg.rect(0, 0, (float)W, 170.0f, Style().fill(rgb(104, 178, 224)));
+    bg.rect(0, 0, (float)W, 80.0f, Style().fill(rgb(90, 166, 218)));
+    // 右上角的太阳光晕
+    for (int i = 5; i >= 1; --i) {
+        const float k = (float)i / 5.0f;
+        bg.circle(706.0f, 62.0f, 46.0f + k * 62.0f,
+                  Style().fill(rgb(255, 250, 210, (int)(12 + 10 * (1.0f - k)))));
+    }
+    bg.circle(706.0f, 62.0f, 34.0f, Style().fill(rgb(255, 252, 226)));
+    bg.circle(706.0f, 62.0f, 26.0f, Style().fill(rgb(255, 255, 244)));
 
-    // ---- 远山 ----
-    canvas.polygon({ Point(0, 300), Point(200, 236), Point(420, 292),
-                     Point(640, 232), Point(800, 286), Point(800, 600), Point(0, 600) },
-                   Style().fill(rgb(120, 176, 120)));
+    // ---- 远山：两层 ----
+    bg.polygon({ Point(0, 316), Point(150, 250), Point(330, 300),
+                 Point(520, 238), Point(700, 296), Point(800, 258),
+                 Point(800, 600), Point(0, 600) },
+               Style().fill(rgb(126, 180, 126)));
+    bg.polygon({ Point(0, 348), Point(210, 300), Point(430, 344),
+                 Point(660, 292), Point(800, 330), Point(800, 600), Point(0, 600) },
+               Style().fill(rgb(110, 168, 110)));
 
     // ---- 草地 ----
-    canvas.rect(0, 316.0f, (float)W, (float)H - 316.0f, Style().fill(rgb(104, 176, 74)));
-    canvas.polygon({ Point(0, 360), Point(260, 340), Point(560, 366),
-                     Point(800, 336), Point(800, 600), Point(0, 600) },
-                   Style().fill(rgb(88, 158, 64)));
-
-    // ---- 泥地小路：从画面下沿弯向右后方 ----
-    for (int i = 0; i < 30; ++i) {
-        const float k = (float)i / 29.0f;
-        const float px = 214.0f + std::sin(k * 2.4f) * 90.0f - k * 30.0f;
-        const float py = 596.0f - k * 150.0f;
-        const float rw = 62.0f - k * 26.0f;
-        canvas.ellipse(px, py, rw, rw * 0.34f, Style().fill(rgb(178, 146, 104)));
+    bg.rect(0, 360.0f, (float)W, (float)H - 360.0f, Style().fill(rgb(104, 176, 74)));
+    bg.polygon({ Point(0, 380), Point(260, 356), Point(560, 384),
+                 Point(800, 352), Point(800, 600), Point(0, 600) },
+               Style().fill(rgb(92, 164, 66)));
+    // 草丛（在整块草地上撒）
+    for (int i = 0; i < 150; ++i) {
+        unsigned h = (unsigned)(i * 2654435761u);
+        const float tx = (float)((h >> 5) % (unsigned)W);
+        const float ty = 386.0f + (float)((h >> 15) % 214u);
+        tuft(bg, tx, ty, h, 4, ((h >> 22) & 1u) ? rgb(112, 186, 80) : rgb(84, 154, 60));
+    }
+    // 小花
+    for (int i = 0; i < 24; ++i) {
+        unsigned h = (unsigned)(i * 2246822519u);
+        const float fx = (float)((h >> 7) % (unsigned)W);
+        const float fy = 392.0f + (float)((h >> 17) % 200u);
+        const bool white = ((h >> 25) & 1u) != 0;
+        bg.circle(fx, fy, 1.8f, Style().fill(white ? rgb(248, 248, 228) : rgb(252, 226, 120)));
     }
 
-    // ---- 中景小屋：红顶奶油墙（坐标按墙的实际范围算，别用偏移拍脑袋）----
+    // ---- 泥地小路：从画面下沿弯向右后方，带石子 ----
+    for (int i = 0; i < 34; ++i) {
+        const float k = (float)i / 33.0f;
+        const float px = 214.0f + std::sin(k * 2.4f) * 92.0f - k * 34.0f;
+        const float py = 596.0f - k * 156.0f;
+        const float rw = 62.0f - k * 26.0f;
+        bg.ellipse(px, py, rw, rw * 0.34f, 0.0f, Style().fill(rgb(182, 150, 108)));
+    }
+    for (int i = 0; i < 26; ++i) {
+        unsigned h = (unsigned)(i * 1664525u + 1013904223u);
+        const float k = (float)((h >> 8) % 30u) / 29.0f;
+        const float px = 214.0f + std::sin(k * 2.4f) * 92.0f - k * 34.0f + (float)((h >> 16) % 40u) - 20.0f;
+        const float py = 596.0f - k * 156.0f + (float)((h >> 20) % 12u) - 6.0f;
+        bg.ellipse(px, py, 4.0f + (float)((h >> 24) % 3u), 2.6f, 0.0f,
+                   Style().fill(rgb(150, 118, 80)));
+    }
+
+    // ---- 中景小屋 ----
     {
         const float wallCX = 300.0f, wallCY = 292.0f, wallW = 120.0f, wallH = 80.0f;
-        // 墙
-        canvas.rect(wallCX, wallCY, wallW, wallH, 0.0f, Style().fill(rgb(240, 226, 196)));
-        // 屋顶：从墙角往外各出 8px
-        canvas.polygon({ Point(wallCX - wallW / 2 - 8.0f, wallCY - wallH / 2 + 2.0f),
-                         Point(wallCX, wallCY - wallH / 2 - 40.0f),
-                         Point(wallCX + wallW / 2 + 8.0f, wallCY - wallH / 2 + 2.0f) },
-                       Style().fill(rgb(198, 92, 78)));
+        // 墙 + 底部阴影
+        bg.rect(wallCX, wallCY, wallW, wallH, 0.0f, Style().fill(rgb(242, 228, 198)));
+        bg.rect(wallCX, wallCY + wallH / 2 - 6.0f, wallW, 12.0f, 0.0f,
+                Style().fill(rgb(214, 198, 168)));
+        // 屋顶：出檐
+        bg.polygon({ Point(wallCX - wallW / 2 - 12.0f, wallCY - wallH / 2 + 2.0f),
+                     Point(wallCX, wallCY - wallH / 2 - 44.0f),
+                     Point(wallCX + wallW / 2 + 12.0f, wallCY - wallH / 2 + 2.0f) },
+                   Style().fill(rgb(200, 92, 76)));
+        // 屋面暗侧
+        bg.polygon({ Point(wallCX, wallCY - wallH / 2 - 44.0f),
+                     Point(wallCX + wallW / 2 + 12.0f, wallCY - wallH / 2 + 2.0f),
+                     Point(wallCX + 6.0f, wallCY - wallH / 2 + 2.0f) },
+                   Style().fill(rgb(168, 72, 60)));
+        // 檐口
+        bg.rect(wallCX, wallCY - wallH / 2 + 3.0f, wallW + 24.0f, 7.0f, 0.0f,
+                Style().fill(rgb(120, 58, 48)));
         // 烟囱
-        canvas.rect(wallCX + 34.0f, wallCY - wallH / 2 - 26.0f, 18.0f, 30.0f, 0.0f,
-                    Style().fill(rgb(168, 128, 104)));
-        // 门
-        canvas.rect(wallCX - 26.0f, wallCY + 14.0f, 26.0f, 40.0f, 0.0f,
-                    Style().fill(rgb(150, 106, 74)).radius(3.0f));
-        // 窗
-        canvas.rect(wallCX + 22.0f, wallCY - 6.0f, 22.0f, 22.0f, 0.0f,
-                    Style().fill(rgb(186, 224, 244)).stroke(rgb(150, 106, 74)).width(2.0f).radius(3.0f));
-        // 门前小径
-        canvas.ellipse(wallCX - 26.0f, wallCY + 42.0f, 46.0f, 10.0f, Style().fill(rgb(178, 146, 104)));
+        bg.rect(wallCX + 36.0f, wallCY - wallH / 2 - 30.0f, 18.0f, 32.0f, 0.0f,
+                Style().fill(rgb(172, 132, 106)));
+        bg.rect(wallCX + 36.0f, wallCY - wallH / 2 - 30.0f, 18.0f, 32.0f, 0.0f,
+                Style().stroke(rgb(130, 96, 74)).width(1.6f));
+        // 门 + 门框
+        bg.rect(wallCX - 26.0f, wallCY + 14.0f, 28.0f, 42.0f, 0.0f,
+                Style().fill(rgb(134, 92, 60)).stroke(rgb(92, 60, 38)).width(2.0f).radius(3.0f));
+        bg.circle(wallCX - 16.0f, wallCY + 20.0f, 1.8f, Style().fill(rgb(226, 190, 120)));
+        // 两扇窗
+        for (int i = 0; i < 2; ++i) {
+            const float wx = wallCX + 6.0f + i * 30.0f, wy = wallCY - 8.0f;
+            bg.rect(wx, wy, 22.0f, 22.0f, 0.0f,
+                    Style().fill(rgb(188, 226, 244)).stroke(rgb(134, 92, 60)).width(2.0f).radius(2.0f));
+            bg.line(wx, wy - 11.0f, wx, wy + 11.0f, Style().stroke(rgb(134, 92, 60)).width(1.6f));
+            bg.line(wx - 11.0f, wy, wx + 11.0f, wy, Style().stroke(rgb(134, 92, 60)).width(1.6f));
+        }
+        // 门前石阶
+        bg.ellipse(wallCX - 26.0f, wallCY + 44.0f, 48.0f, 10.0f, 0.0f, Style().fill(rgb(182, 150, 108)));
     }
 
-    // ---- 左边大树：树干 + 三团树冠 ----
+    // ---- 左边大树：树干 + 七团树冠 ----
     {
         const float tx = 96.0f;
-        canvas.rect(tx, 284.0f, 44.0f, 268.0f, 0.0f, Style().fill(rgb(122, 88, 58)));
-        canvas.rect(tx + 8.0f, 292.0f, 12.0f, 220.0f, 0.0f, Style().fill(rgb(104, 74, 48)));
-        canvas.circle(tx + 22.0f, 132.0f, 78.0f, Style().fill(rgb(86, 158, 62)));
-        canvas.circle(tx - 26.0f, 176.0f, 56.0f, Style().fill(rgb(74, 144, 54)));
-        canvas.circle(tx + 72.0f, 178.0f, 60.0f, Style().fill(rgb(94, 168, 68)));
+        // 树干
+        bg.rect(tx, 286.0f, 46.0f, 274.0f, 0.0f, Style().fill(rgb(124, 90, 58)));
+        // 树皮纹
+        for (int i = 0; i < 5; ++i) {
+            const float lx = tx - 14.0f + i * 7.0f;
+            bg.line(lx, 176.0f, lx + 1.5f, 418.0f, Style().stroke(rgb(102, 72, 44)).width(1.6f));
+        }
+        // 根部的扩张
+        bg.ellipse(tx, 420.0f, 40.0f, 12.0f, 0.0f, Style().fill(rgb(112, 80, 50)));
+        // 树冠：两层，先暗后亮
+        const float cx0 = tx, cy0 = 150.0f;
+        bg.circle(cx0 - 34.0f, cy0 + 30.0f, 54.0f, Style().fill(rgb(78, 148, 56)));
+        bg.circle(cx0 + 40.0f, cy0 + 32.0f, 56.0f, Style().fill(rgb(78, 148, 56)));
+        bg.circle(cx0, cy0 - 4.0f, 64.0f, Style().fill(rgb(78, 148, 56)));
+        bg.circle(cx0 - 20.0f, cy0 + 6.0f, 58.0f, Style().fill(rgb(92, 166, 64)));
+        bg.circle(cx0 + 26.0f, cy0 + 10.0f, 54.0f, Style().fill(rgb(92, 166, 64)));
+        bg.circle(cx0 + 2.0f, cy0 - 26.0f, 48.0f, Style().fill(rgb(104, 180, 72)));
+        bg.circle(cx0 - 14.0f, cy0 - 34.0f, 34.0f, Style().fill(rgb(118, 194, 82)));
+        // 树冠底部压暗
+        bg.ellipse(cx0, cy0 + 46.0f, 96.0f, 22.0f, 0.0f, Style().fill(rgb(62, 124, 46, 150)));
     }
 
     // ---- 石板碑 ----
     {
         // 底座
-        canvas.rect(MON_CX, MON_CY + MON_H / 2 - 14.0f, MON_W + 26.0f, 46.0f, 0.0f,
-                    Style().fill(rgb(96, 100, 112)).radius(8.0f));
+        bg.rect(MON_CX, MON_CY + MON_H / 2 - 12.0f, MON_W + 30.0f, 48.0f, 0.0f,
+                Style().fill(rgb(98, 102, 114)).radius(10.0f));
+        bg.rect(MON_CX, MON_CY + MON_H / 2 - 26.0f, MON_W + 14.0f, 26.0f, 0.0f,
+                Style().fill(rgb(120, 124, 138)));
         // 碑身
-        canvas.rect(MON_CX, MON_CY, MON_W, MON_H, 0.0f,
-                    Style().fill(rgb(126, 132, 148)).stroke(rgb(74, 78, 92)).width(4.0f).radius(14.0f));
-        // 碑顶圆弧
-        canvas.ellipse(MON_CX, MON_CY - MON_H / 2 + 8.0f, MON_W * 0.92f, 86.0f,
-                       Style().fill(rgb(138, 144, 160)));
-        // 两侧高光
-        canvas.rect(MON_CX - MON_W / 2 + 16.0f, MON_CY, 14.0f, MON_H - 40.0f, 0.0f,
-                    Style().fill(rgb(150, 156, 172)));
-        // 骷髅（专门的渲染函数，碑顶居中）
-        drawSkull(canvas, MON_CX, MON_CY - MON_H / 2 + 22.0f, 1.0f);
-        canvas.ellipse(MON_CX, MON_CY - MON_H / 2 + 30.0f, 8.0f, 6.0f, Style().fill(rgb(52, 54, 64)));
+        bg.rect(MON_CX, MON_CY, MON_W, MON_H, 0.0f,
+                Style().fill(rgb(128, 134, 150)).stroke(rgb(70, 74, 88)).width(4.0f).radius(14.0f));
+        // 顶部圆弧
+        bg.ellipse(MON_CX, MON_CY - MON_H / 2 + 10.0f, MON_W * 0.94f, 92.0f,
+                   Style().fill(rgb(140, 146, 162)));
+        // 左右斜角高光/暗边
+        bg.rect(MON_CX - MON_W / 2 + 14.0f, MON_CY, 12.0f, MON_H - 46.0f, 0.0f,
+                Style().fill(rgb(152, 158, 174)));
+        bg.rect(MON_CX + MON_W / 2 - 14.0f, MON_CY, 12.0f, MON_H - 46.0f, 0.0f,
+                Style().fill(rgb(104, 108, 122)));
+        // 石头颗粒
+        for (int i = 0; i < 90; ++i) {
+            unsigned h = (unsigned)(i * 2654435761u);
+            const float sx = MON_CX - MON_W / 2 + 12.0f + (float)((h >> 6) % (unsigned)(MON_W - 24));
+            const float sy = MON_CY - MON_H / 2 + 20.0f + (float)((h >> 16) % (unsigned)(MON_H - 40));
+            const int v = (int)((h >> 24) % 16u);
+            bg.circle(sx, sy, 1.2f + (float)((h >> 12) % 2u),
+                      Style().fill(rgb((uint8_t)(120 + v), (uint8_t)(126 + v), (uint8_t)(142 + v))));
+        }
+        // 骷髅
+        drawSkull(bg, MON_CX, MON_CY - MON_H / 2 + 34.0f, 1.0f);
     }
 
-    // ---- 碑上的三行模式名（可点）----
+    // ---- 标题：三层叠印 ----
+    bg.textCentered(W / 2 + 3, 60, "植物大战僵尸", 46, rgb(34, 56, 30), FontStyle::Bold);
+    bg.textCentered(W / 2, 57, "植物大战僵尸", 46, rgb(130, 200, 92), FontStyle::Bold);
+    bg.textCentered(W / 2 - 1, 55, "植物大战僵尸", 46, rgb(166, 226, 124), FontStyle::Bold);
+
+    // ---- 底部提示：烘进背景 ----
+    bg.textCentered(W / 2, H - 20, "点石板上的模式开始 · 游戏中按 R 重来", 14, rgb(228, 244, 220));
+}
+
+// 左上角木牌：挂在树上（画在云之后，否则会被云挡住）
+void drawMenuSign(Canvas& canvas) {
+    // ---- 左上角木牌：木板 + 板缝 + 钉子 + 两根绳 ----
+    {
+        const float bx = 130.0f, by = 118.0f, bw = 200.0f, bh = 76.0f;
+        canvas.line(bx - 52.0f, by - bh / 2 + 6.0f, bx - 30.0f, by - bh / 2 - 30.0f,
+                Style().stroke(rgb(96, 74, 48)).width(3.0f));
+        canvas.line(bx + 52.0f, by - bh / 2 + 6.0f, bx + 30.0f, by - bh / 2 - 30.0f,
+                Style().stroke(rgb(96, 74, 48)).width(3.0f));
+        canvas.rect(bx + 6.0f, by + 7.0f, bw, bh, 0.0f, Style().fill(rgb(0, 0, 0, 60)).radius(8.0f));
+        canvas.rect(bx, by, bw, bh, 0.0f,
+                Style().fill(rgb(150, 112, 70)).stroke(rgb(96, 68, 42)).width(3.0f).radius(8.0f));
+        for (int i = 0; i < 3; ++i) {
+            const float ly = by - bh / 2 + 20.0f + i * 18.0f;
+            canvas.line(bx - bw / 2 + 8.0f, ly, bx + bw / 2 - 8.0f, ly,
+                    Style().stroke(rgb(126, 92, 56)).width(2.0f));
+        }
+        for (int sx = -1; sx <= 1; sx += 2) {
+            for (int sy = -1; sy <= 1; sy += 2) {
+                canvas.circle(bx + sx * (bw / 2 - 12.0f), by + sy * (bh / 2 - 12.0f), 3.0f,
+                          Style().fill(rgb(198, 180, 142)));
+            }
+        }
+        canvas.text((int)(bx - bw / 2 + 18), (int)(by - 22.0f), "欢迎回来", 18,
+                rgb(72, 48, 28), FontStyle::Bold);
+        canvas.text((int)(bx - bw / 2 + 18), (int)(by + 6.0f), "PA2D 示例", 16, rgb(96, 68, 44));
+    }
+
+}
+
+// 主菜单：blit 静态背景 + 画会动的东西
+void drawMenu(Canvas& canvas, int hovered, float t) {
+    static Canvas menuBg(W, H, rgb(0, 0, 0));
+    static bool menuBuilt = false;
+    if (!menuBuilt) {
+        buildMenuBackground(menuBg);
+        menuBuilt = true;
+    }
+    canvas.blit(menuBg, 0, 0);
+
+    // ---- 云：几团缓慢漂移 ----
+    struct Cloud { float x, y, s, speed, alpha; };
+    const Cloud clouds[4] = {
+        { 160.0f, 96.0f, 1.15f, 6.0f, 210.0f },
+        { 470.0f, 150.0f, 0.72f, 4.2f, 140.0f },
+        { 640.0f, 74.0f, 0.92f, 5.1f, 170.0f },
+        { 300.0f, 60.0f, 0.60f, 3.4f, 120.0f },
+    };
+    for (const Cloud& c : clouds) {
+        const float x = std::fmod(c.x + t * c.speed, (float)W + 240.0f) - 120.0f;
+        drawCloud(canvas, x, c.y, c.s, (uint8_t)c.alpha);
+    }
+
+    // ---- 飞鸟：两只慢慢扇翅 ----
+    for (int i = 0; i < 2; ++i) {
+        const float bx = std::fmod(220.0f + i * 260.0f + t * (18.0f + i * 5.0f), (float)W + 160.0f) - 80.0f;
+        const float by = 110.0f + i * 42.0f + std::sin(t * 1.2f + i) * 5.0f;
+        const float flap = std::sin(t * 5.0f + i * 1.7f) * 4.0f;
+        const Color bird = rgb(70, 84, 78, 210);
+        canvas.line(bx - 9.0f, by + flap, bx, by, Style().stroke(bird).width(2.2f));
+        canvas.line(bx, by, bx + 9.0f, by + flap, Style().stroke(bird).width(2.2f));
+    }
+
+    // ---- 木牌（在云之后画，才不会被遮住）----
+    drawMenuSign(canvas);
+
+    // ---- 三行模式名：悬停时整行提亮 ----
     const char* rows[3] = { "冒险模式", "玩法说明", "重新开始" };
     for (int i = 0; i < 3; ++i) {
         const float ry = ROW_Y0 + i * ROW_H;
         const bool lit = (hovered == i);
-        // 刻槽
         canvas.rect(MON_CX, ry, ROW_W, ROW_H - 10.0f, 0.0f,
-                    Style().fill(lit ? rgb(96, 102, 118) : rgb(108, 114, 130)).radius(6.0f));
+                    Style().fill(lit ? rgb(92, 98, 116) : rgb(110, 116, 132)).radius(6.0f));
+        // 刻槽内阴影：上沿暗、下沿亮
+        canvas.rect(MON_CX, ry - (ROW_H - 10.0f) / 2 + 2.0f, ROW_W, 4.0f, 0.0f,
+                    Style().fill(rgb(72, 76, 92, 170)));
+        canvas.rect(MON_CX, ry + (ROW_H - 10.0f) / 2 - 3.0f, ROW_W, 3.0f, 0.0f,
+                    Style().fill(rgb(160, 166, 182, 120)));
         canvas.rect(MON_CX, ry, ROW_W, ROW_H - 10.0f, 0.0f,
-                    Style().stroke(lit ? rgb(180, 190, 206) : rgb(84, 88, 102)).width(2.0f).radius(6.0f));
+                    Style().stroke(lit ? rgb(196, 206, 222) : rgb(86, 90, 104)).width(2.0f).radius(6.0f));
         canvas.textCentered((int)MON_CX, (int)(ry - 12.0f), rows[i], 26,
-                            lit ? rgb(255, 250, 220) : rgb(226, 232, 240), FontStyle::Bold);
+                            lit ? rgb(255, 252, 224) : rgb(228, 234, 242), FontStyle::Bold);
     }
-
-    // ---- 左上角木牌 ----
-    {
-        const float bx = 106.0f, by = 104.0f;
-        canvas.rect(bx + 8.0f, by + 6.0f, 196.0f, 72.0f, 0.0f,
-                    Style().fill(rgb(0, 0, 0, 50)).radius(6.0f));
-        canvas.rect(bx, by, 196.0f, 72.0f, 0.0f,
-                    Style().fill(rgb(146, 108, 68)).stroke(rgb(96, 68, 42)).width(3.0f).radius(6.0f));
-        canvas.text((int)bx + 16, (int)by + 12, "欢迎回来", 17, rgb(226, 206, 168), FontStyle::Bold);
-        canvas.text((int)bx + 16, (int)by + 40, "PA2D 示例", 17, rgb(200, 176, 138));
-    }
-
-    // ---- 标题 ----
-    canvas.textCentered(392, 58, "植物大战僵尸", 44, rgb(40, 62, 36), FontStyle::Bold);
-    canvas.textCentered(390, 55, "植物大战僵尸", 44, rgb(150, 214, 106), FontStyle::Bold);
-
-    canvas.textCentered(W / 2, H - 22, "点石板上的模式开始 · 游戏中按 R 重来", 14, rgb(216, 236, 208));
 }
+
 
 void drawHelp(Canvas& canvas) {
     canvas.rect(0, 0, (float)W, (float)H, Style().fill(rgb(26, 30, 46)));
